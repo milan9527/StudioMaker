@@ -1,0 +1,66 @@
+:root { color-scheme:dark; --gold:#f2ce90; --edge:#e8c49335 }
+* { box-sizing:border-box }
+body { margin:0; background:#080605; color:#ffefdc; font:16px/1.6 system-ui,sans-serif }
+main,video,#intro { position:fixed; inset:0; width:100%; height:100% }
+video { object-fit:contain; background:black }
+#panorama { position:absolute; inset:0; overflow:hidden; background:#100c09; touch-action:none; cursor:grab; outline:none; user-select:none }
+#panorama:active { cursor:grabbing }
+#cube { width:100%; height:100%; pointer-events:none }
+#hint { position:absolute; bottom:8%; left:50%; transform:translateX(-50%); text-align:center; background:#150d0acc; border-radius:2em; padding:.5em 1.2em; pointer-events:none; white-space:nowrap; font-size:14px }
+#hint:empty { display:none }
+button,input { color:inherit; font:inherit; border:1px solid var(--edge); border-radius:40px; padding:.7em 1.4em; background:#150d0ac4 }
+a,button,summary { cursor:pointer; text-decoration:none; color:var(--gold) }
+button:hover,button[aria-current] { background:#53371e }
+header,.row { display:flex; align-items:center; justify-content:space-between }
+header { position:absolute; top:0; width:100%; padding: max(16px,env(safe-area-inset-top)) 4% 38px; background:linear-gradient(#000b,transparent); transition:opacity .4s; pointer-events:none }
+header>* { pointer-events:auto }
+header a { font-size:14px; letter-spacing:.03em; color:#fff6e8 }
+.quiet header:not(:focus-within) { opacity:0 }
+.quiet header:not(:focus-within)>* { pointer-events:none }
+nav { white-space:nowrap }
+nav button,.row button { padding:.4em .75em; min-width:40px }
+button:disabled { opacity:.45; cursor:default }
+#intro { background:linear-gradient(90deg,#100a06 4%,#130b05ee 23%,transparent 66%),url('/media/jobs/kizil-reborn-v1/poster.jpg') 25vw center / cover no-repeat; padding-left:8vw; align-content:center }
+small { color:var(--gold); letter-spacing:.38em }
+h1,h2 { font-family:"Songti SC","Noto Serif SC",serif; font-weight:400; letter-spacing:.07em }
+h1 { margin:.16em 0 0; font-size:clamp(36px,6vw,108px) }
+#intro p { color:#efdfc8; margin:.3em 0 2em; letter-spacing:.08em }
+#intro .fine { margin:1.6em 0 0; color:#d0bfa7; font-size:13px }
+#begin { background:var(--gold); color:#281506; margin-right:.55em }
+#begin:hover { background:#ffe5b1 }
+#error { position:absolute; bottom:18%; left:8%; background:#26190a; padding:1em }
+dialog { margin:0 0 0 auto; height:100%; max-height:100%; width:min(100%,456px); max-width:100%; background:#191411; color:inherit; border:none; padding:0 22px 12px; overflow:auto }
+dialog[open] { display:flex; flex-direction:column; gap:12px }
+dialog::backdrop { background:#0009 }
+h2 { margin:16px 0 }
+summary { font-size:15px }
+article { font-size:14px; max-height:29dvh; overflow:auto; overflow-wrap:anywhere; color:#e0d5c8 }
+article a { text-decoration:underline; display:inline-block; margin:5px 0 }
+#search { border-radius:8px; padding:.65em 1em }
+#rows { overflow:auto; min-height:130px; flex:auto }
+#rows button { display:flex; align-items:center; text-align:left; gap:14px; width:100%; padding:10px; border:none; border-radius:6px }
+#rows button:not(:hover,[aria-current]) { background:none }
+#rows span { flex:none; width:32%; aspect-ratio:16/9; border-radius:4px; background-image:url('/media/jobs/kizil-reborn-v1/sheet.jpg') }
+#rows em { display:block; color:#c3b3a2; font:13px/1.9 system-ui }
+@media(max-aspect-ratio:1/1) {
+  #intro { background:linear-gradient(0deg,#100a06 28%,transparent 71%),url('/media/jobs/kizil-reborn-v1/poster.jpg') center top / auto 69% no-repeat,#100a06; padding:0 0 8vh; text-align:center; align-content:end }
+  h1 { font-size:11vw }
+  nav button { font-size:13px; padding:.55em }
+  header a { font-size:12px }
+}
+@media(max-height:520px) {
+  #intro { padding-top:36px }
+  #intro p { margin-bottom:.65em }
+  #intro .fine { margin-top:.7em }
+  #intro button { padding:.45em 1em }
+}
+#loop[aria-pressed=true] { color:#281506; background:var(--gold) }
+@media(max-width:490px) {
+  header:has(nav:not([hidden])) a { font-size:0 }
+  header:has(nav:not([hidden])) a::before { content:'‹'; font-size:24px }
+  nav button { min-width:32px; padding:.45em }
+}
+@media(max-width:385px) {
+  nav { font-size:10px }
+  nav button { min-width:28px; font-size:12px; padding:.55em .32em }
+}

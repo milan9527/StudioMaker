@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#100c09">
+  <title>克孜尔石窟 · 入窟漫游 | StudioMaker</title>
+  <link rel="stylesheet" href="/kizil.css">
+  <script src="/kizil.js" defer></script>
+</head>
+<body>
+  <main>
+    <video id="film" playsinline preload="metadata" aria-label="克孜尔石窟第一人称漫游，无对白"
+      poster="/media/jobs/kizil-reborn-v1/poster.jpg" src="/media/jobs/kizil-reborn-v1/film.mp4"></video>
+    <div id="panorama" tabindex="0" aria-label="全景，拖动或使用方向键环顾，按 Esc 返回影片" hidden>
+      <canvas id="cube" aria-hidden="true" hidden></canvas>
+      <span id="hint" role="status"></span>
+    </div>
+    <section id="intro">
+      <small>龟 兹　 /　KIZIL</small>
+      <h1>克孜尔石窟</h1>
+      <p>第一人称漫游　·　34 分 48 秒</p>
+      <button id="begin">▶　入窟漫游</button>
+      <button class="list">选窟进入</button>
+      <p class="fine">348 段三维场景　含想象复原</p>
+    </section>
+    <header>
+      <a href="/">‹　StudioMaker</a>
+      <nav hidden>
+        <button id="look">环顾</button>
+        <button id="loop" aria-pressed="false">单窟循环</button>
+        <button id="prev" aria-label="上一窟">‹</button>
+        <button class="list" id="current">目录</button>
+        <button id="next" aria-label="下一窟">›</button>
+      </nav>
+    </header>
+    <p id="error" role="alert" hidden></p>
+  </main>
+  <dialog aria-label="选窟进入">
+    <div class="row"><h2>选窟进入</h2><button id="close" aria-label="关闭目录">×</button></div>
+    <details>
+      <summary>关于复原与图像来源</summary>
+      <article>
+        <p>按龟兹研究数据库（Kucha Information System）中克孜尔的 348 条记录编排，含分窟、附号及增编。镜头按编号切换，顺序与实地路线有别。</p>
+        <p>模型优先参考主室实测尺寸与顶式。资料缺失的部分借用其他洞窟比例，窟型不明时也会想象补建。塑像、家具、灯光、颜色和壁画位置为艺术设计。壁画取自 Wikimedia Commons，经裁剪、调色并跨窟借用，部分保留残损。</p>
+        <a href="/media/jobs/kizil-reborn-v1/film.mp4">完整影片 MP4</a>　<a href="/media/jobs/kizil-5d5359e3f6a325e8aae6/index.html">查阅图录版</a>
+      </article>
+    </details>
+    <details id="info"><summary>本窟资料</summary><article></article></details>
+    <input id="search" type="search" placeholder="搜索窟号、区域或模型类型" aria-label="筛选洞窟">
+    <div id="rows"></div>
+  </dialog>
+</body>
+</html>
