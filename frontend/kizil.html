@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#100c09">
   <title>克孜尔石窟 · 入窟漫游 | StudioMaker</title>
   <link rel="stylesheet" href="/kizil.css">
+  <script src="/kizil-live.js" defer></script>
   <script src="/kizil.js" defer></script>
 </head>
 <body>
@@ -16,18 +17,35 @@
       <canvas id="cube" aria-hidden="true" hidden></canvas>
       <span id="hint" role="status"></span>
     </div>
+    <audio id="music" preload="none" loop src="/media/jobs/kizil-reborn-v3/music.m4a"></audio>
+    <canvas id="room" tabindex="0" hidden aria-label="拖动或用方向键环顾，滚轮或双指缩放，空格暂停或继续"></canvas>
+    <span id="loading" role="status" hidden>正在载入洞窟…</span>
+    <div id="guide" hidden>
+      <div id="stops">
+        <button data-time="16">正面</button><button data-time="30">左壁</button><button data-time="47">窟顶</button><button data-time="62">右壁</button><button data-time="73">回望</button><button data-time="80">地面</button>
+      </div>
+      <div class="transport">
+        <button id="pause">暂停</button>
+        <input id="seek" type="range" min="0" max="84" step=".1" value="0" aria-label="本窟进度">
+        <button id="less" aria-label="缩小">−</button><button id="more" aria-label="放大">＋</button>
+        <button id="sound" aria-pressed="true">音乐开</button>
+        <button id="full" hidden>全屏</button>
+      </div>
+    </div>
     <section id="intro">
       <small>龟 兹　 /　KIZIL</small>
       <h1>克孜尔石窟</h1>
-      <p>第一人称漫游　·　34 分 48 秒</p>
+      <p>第一人称漫游　·　每窟 84 秒</p>
       <button id="begin">▶　入窟漫游</button>
       <button class="list">选窟进入</button>
-      <p class="fine">348 段三维场景　含想象复原</p>
+      <p class="fine">拖动环顾　·　双指或滚轮放大<br>348 段三维场景　含想象复原</p>
+      <p class="fine"><a href="/media/jobs/kizil-reborn-v3/cave38.mp4">第 38 窟 · 配乐样片 ↗</a></p>
     </section>
     <header>
       <a href="/">‹　StudioMaker</a>
       <nav hidden>
-        <button id="look">环顾</button>
+        <button id="mode">快速版</button>
+        <button id="look" hidden>环顾</button>
         <button id="loop" aria-pressed="false">单窟循环</button>
         <button id="prev" aria-label="上一窟">‹</button>
         <button class="list" id="current">目录</button>
@@ -44,7 +62,7 @@
         <p>按龟兹研究数据库（Kucha Information System）中克孜尔的 348 条记录编排，含分窟、附号及增编。镜头按编号切换，顺序与实地路线有别。</p>
         <p>模型优先参考主室实测尺寸与顶式。资料缺失的部分借用其他洞窟比例，窟型不明时也会想象补建。塑像、家具、灯光、颜色和壁画位置为艺术设计。壁画取自 Wikimedia Commons，经裁剪、调色并跨窟借用，部分保留残损。</p>
         <p>造像采用克利夫兰艺术博物馆的五件外地藏品作参考，从正面照片估算浮雕起伏。这些造像与克孜尔各窟原有造像的形制、年代可能有差异。泥灰、砂岩和木材纹理来自 <a href="https://polyhaven.com/textures" target="_blank" rel="noopener">Poly Haven</a>（CC0）。</p>
-        <a href="/media/jobs/kizil-reborn-v2/film.mp4">完整影片 MP4</a>　<a href="/media/jobs/kizil-5d5359e3f6a325e8aae6/index.html">查阅图录版</a>
+        <a href="/media/jobs/kizil-reborn-v2/film.mp4">快速版 MP4 · 34 分 48 秒</a>　<a href="/media/jobs/kizil-5d5359e3f6a325e8aae6/index.html">查阅图录版</a>
       </article>
     </details>
     <details id="info"><summary>本窟资料</summary><article></article></details>

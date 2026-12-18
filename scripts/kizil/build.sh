@@ -8,6 +8,22 @@ if [[ ${1:-} != --mux ]]; then
   arch=-march=native
   if [[ $(uname -m) == aarch64 ]]; then arch=-mcpu=native; fi
   build=(g++ -std=gnu++17 -O3 -ffast-math "$arch" -Wno-narrowing "$src/walk.cpp")
+  if [[ ${1:-} == --live ]]; then
+    mkdir -p mesh
+    "${build[@]}" -DPANORAMA -DLIVE -o live
+    ./live 0 347
+    python "$src/live.py"
+    python "$src/score.py"
+    ./ffmpeg -loglevel error -y -i score.wav -c:a aac -b:a 160k -movflags faststart music.m4a
+    "${build[@]}" -DPANORAMA -DPREVIEW -o preview
+    # Scene index 55 is cave 38 in sources.json.
+    node "$src/camera.cjs" 55 24 | ./preview 55 55 | ./ffmpeg -loglevel error -y \
+      -f rawvideo -pix_fmt rgba -s 1280x720 -r 24 -i - -i music.m4a \
+      -af 'afade=t=out:st=81:d=3' -c:v libx264 -crf 17 -preset veryfast \
+      -pix_fmt yuv420p -c:a aac -b:a 160k -shortest -movflags faststart cave38.mp4
+    ./ffmpeg -loglevel error -y -ss 13 -i cave38.mp4 -frames:v 1 -q:v 2 poster.jpg
+    exit 0
+  fi
   "${build[@]}" -o walk
   "${build[@]}" -DPANORAMA -o cube
   python "$src/panorama.py"

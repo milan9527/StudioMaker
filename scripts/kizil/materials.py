@@ -201,8 +201,19 @@ with open("jobs", "w") as jobs:
             ]
             if num == 38:
                 arts[1] = 27
+            if num == 17:
+                arts[1] = 128
+            if num == 77:
+                arts[3] = 79
             if num == 100:
                 arts[:2] = arts[1::-1]
+        # Keep a separate front panel and avoid duplicating a single panel
+        # across the entire width of a wall.
+        front = 0
+        if arts[0]:
+            front = r.choice([k for k in (230, 235, 148, 218, 344, 352, 387, 398) if k not in arts])
+        s["walls"] = [*arts, front]
+        used.add(front)
         used.update(arts)
         s.update(
             model=cn[typ],
@@ -211,8 +222,11 @@ with open("jobs", "w") as jobs:
             shape=rcn[s["roof"]],
             dims=dims,
             donor=d["n"] if not (all(s["measure"]) and s["roof"]) else "",
-            art=list(dict.fromkeys(filter(bool, arts))),
+            art=list(dict.fromkeys(filter(bool, s["walls"]))),
             own=ref,
+            same=list(dict.fromkeys(filter(bool, [ref, *{
+                17: [128], 38: [27, 119], 77: [79], 85: [293], 118: [39]
+            }.get(num, [])]))),
         )
         figure = 0
         if typ in (2, 6, 7) or (typ == 1 and i % 4 != 2):
@@ -220,7 +234,7 @@ with open("jobs", "w") as jobs:
                 13 + i % 2 if typ == 7 or i % 5 == 1 else [10, 11, 12, 10, 11][i % 5]
             )
             s["figure"] = references[figure]
-        print(i, typ, roof, *dims, s["spring"], *s["corr"], *arts, figure, file=jobs)
+        print(i, typ, roof, *dims, s["spring"], *s["corr"], *arts, figure, front, file=jobs)
 credits = {i: sources["files"][str(i)] for i in used if i}
 for i, credit in credits.items():
     fetch(i, credit[0])
@@ -297,7 +311,16 @@ for i in sorted(used - {0}):
             int(t * l)
             for t, l in zip(crop.get(i, (0.025, 0.025, 0.975, 0.975)), p.size * 2)
         )
-    ).resize((N, N), 1)
+    )
+    # Preserve fine pigment and outlines for zooming in WebGL.
+    if max(p.size) > N:
+        hd = p.copy()
+        hd.thumbnail((2048, 2048), Image.Resampling.LANCZOS)
+        hd = ImageEnhance.Color(ImageOps.autocontrast(hd, cutoff=0.7)).enhance(1.08)
+        grain = np.asarray(Image.fromarray(stone.astype("f")).resize(hd.size))
+        pixels = np.asarray(hd) * [0.81, 0.78, 0.73] + [17, 12, 9] + grain[..., None] * 0.52
+        Image.fromarray(pixels.clip(0, 255).astype("uint8")).save(f"textures/{i}.webp", quality=93)
+    p = p.resize((N, N), 1)
     p = ImageEnhance.Color(ImageOps.autocontrast(p, cutoff=0.7)).enhance(1.08)
     save(i, np.array(p) * [0.81, 0.78, 0.73] + [17, 12, 9] + stone[:, :, None] * 0.52)
 # Beaded lotus frieze and concentric mandorla

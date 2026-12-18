@@ -12,6 +12,7 @@ let active = -1;
 let resume = false;
 let repeat = null;
 let hideTimer;
+let live = true, running = false, chamber, loading, path, pose, blend;
 
 const panorama = find('#panorama');
 const cube = find('#cube');
@@ -83,6 +84,7 @@ function drawView() {
 }
 
 function visit(index) {
+  if (live) return enter(index);
   if (panorama.hidden) return play(index);
   if (drawer.open) drawer.close();
   if (index !== active) {
@@ -174,7 +176,7 @@ function report(message) {
 function showControls() {
   document.body.classList.remove('quiet');
   clearTimeout(hideTimer);
-  if (!film.paused) hideTimer = setTimeout(() => document.body.classList.add('quiet'), 2200);
+  if (live ? path && !drawer.open : !film.paused) hideTimer = setTimeout(() => document.body.classList.add('quiet'), 2200);
 }
 
 function play(index) {
@@ -214,9 +216,9 @@ film.onseeking = () => {
 };
 film.onended = () => { if (repeat !== null) play(repeat); };
 
-function position() {
+function position(index) {
   if (!caves.length) return;
-  const i = Math.min(caves.length - 1, Math.floor(film.currentTime / seconds));
+  const i = index ?? Math.min(caves.length - 1, Math.floor(film.currentTime / seconds));
   if (active === i) return;
   active = i;
   find('#current').textContent = caves[i].n + ' 窟 · 目录';
@@ -250,7 +252,8 @@ function showInfo(c) {
   }
   for (const id of c.art) {
     const [file, author, license] = files[id];
-    const label = id === c.own ? '同号参考' : '纹样参考';
+    const places = ['左壁','右壁','窟顶','饰带','正壁'].filter((_,i) => c.walls[i] === id);
+    const label = (places.join('、') || '装饰') + ((c.same || [c.own]).includes(id) ? ' · 同号参考' : ' · 纹样参考');
     source(article, 'https://commons.wikimedia.org/wiki/File:' + file,
       label + ' · ' + decodeURIComponent(file).replaceAll('_', ' ') + ' — ' + author + ' · ' + license);
   }
@@ -273,7 +276,7 @@ function filter() {
     title.textContent = c.n + ' 窟';
     const caption = document.createElement('em');
     const stamp = new Date(i * seconds * 1000).toISOString().slice(14, 19);
-    caption.textContent = stamp + '　' + c.region + ' · ' + c.model;
+    caption.textContent = (live ? '' : stamp + '　') + c.region + ' · ' + c.model;
     title.append(caption);
     btn.append(thumb, title);
     if (i === active) btn.setAttribute('aria-current', 'true');
@@ -285,7 +288,8 @@ function filter() {
 }
 
 function openList() {
-  resume = !film.paused;
+  resume = live ? running : !film.paused;
+  if (live) run(false);
   film.pause();
   search.value = '';
   drawer.showModal();
@@ -298,25 +302,242 @@ function openList() {
 
 rows.textContent = '正在读取目录…';
 search.oninput = filter;
-find('#begin').onclick = () => play(0);
+find('#begin').onclick = () => visit(active);
 find('#close').onclick = () => drawer.close();
 find('#prev').onclick = () => visit(Math.max(0, active - 1));
 find('#next').onclick = () => visit(Math.min(caves.length - 1, active + 1));
 document.querySelectorAll('.list').forEach(btn => btn.onclick = openList);
-drawer.onclose = () => { if (resume) play(); };
+drawer.onclose = () => { if (resume) live ? run(true) : play(); };
 drawer.onclick = e => { if (e.clientX < drawer.getBoundingClientRect().left) drawer.close(); };
-film.ontimeupdate = position;
+film.ontimeupdate = () => { if (!live) position(); };
 film.onplay = () => { showControls(); repeatScene(); };
 film.onpause = showControls;
 document.onpointermove = document.onpointerdown = document.onkeydown = showControls;
-film.onerror = () => report('影片暂时无法播放，请刷新页面或更换浏览器。');
+film.onerror = () => !live && report('影片暂时无法播放，请刷新页面或更换浏览器。');
 if (film.error) film.onerror();
-fetch('/media/jobs/kizil-reborn-v2/tour.json').then(r => r.json()).then(tour => {
+find('#begin').disabled = true;
+fetch(tourRoot + 'tour.json').then(r => r.json()).then(tour => {
   ({caves, files} = tour);
-  position();
+  const requested = new URLSearchParams(location.search).get('cave');
+  position(Math.max(0, caves.findIndex(c => c.n === requested)));
+  if (active) find('#begin').textContent = '▶　进入 ' + caves[active].n + ' 窟';
+  find('#begin').disabled = false;
   if (find('#intro').hidden) find('nav').hidden = false;
   if (drawer.open) {
     filter();
     showInfo(caves[active]);
   }
-}).catch(() => { rows.textContent = '目录加载失败，请刷新页面。'; });
+}).catch(() => { report('目录加载失败，请刷新页面。'); });
+
+// Real-time walk. Music continues during a close look, independently of the camera.
+const room = find('#room'), guide = find('#guide'), seek = find('#seek');
+const music = find('#music'), sound = find('#sound'), mode = find('#mode');
+let elapsed = 0, lastTick = 0, animation, withMusic = true;
+const pointers = new Map();
+
+function run(value) {
+  running = value;
+  find('#pause').textContent = running ? '暂停' : '继续';
+  lastTick = performance.now();
+  showControls();
+}
+
+function soundtrack() {
+  if (!live || !withMusic) music.pause();
+  else music.play().catch(e => {
+    if (e.name !== 'AbortError') {
+      withMusic = false;
+      soundtrack();
+    }
+  });
+  sound.setAttribute('aria-pressed', String(withMusic));
+  sound.textContent = withMusic ? '音乐开' : '音乐关';
+}
+sound.onclick = () => {
+  withMusic = !withMusic;
+  soundtrack();
+  sound.blur();
+};
+
+function tick(now) {
+  if (!live || !path) return;
+  const dt = Math.min(.25, Math.max(0, (now - lastTick) / 1000));
+  lastTick = now;
+  if (blend) {
+    blend.t = Math.min(1, blend.t + dt / blend.duration);
+    pose = interpolate(blend.from, blend.to, blend.t);
+    if (blend.t === 1) blend = null;
+  } else if (running) {
+    elapsed = Math.min(tourDuration, elapsed + dt);
+    if (elapsed === tourDuration) {
+      if (repeat !== null) elapsed = 0;
+      else if (active < caves.length - 1) return enter(active + 1);
+      else run(false);
+    }
+    pose = guided(path, elapsed);
+    seek.value = elapsed;
+  }
+  chamber.draw(pose, now / 1000);
+  animation = requestAnimationFrame(tick);
+}
+
+async function enter(index) {
+  if (drawer.open) {
+    resume = false;
+    drawer.close();
+  }
+  live = true;
+  film.pause();
+  film.hidden = look.hidden = find('#intro').hidden = find('#error').hidden = true;
+  mode.textContent = '快速版';
+  find('nav').hidden = false;
+  room.hidden = guide.hidden = true;
+  find('#loading').hidden = false;
+  position(index);
+  if (repeat !== null) repeat = index;
+  mode.blur();
+  soundtrack();
+  cancelAnimationFrame(animation);
+  loading?.abort();
+  loading = new AbortController();
+  const {signal} = loading;
+  path = blend = null;
+  pointers.clear();
+  run(false);
+  try {
+    chamber ||= new Chamber(room);
+    const route = await chamber.load(index,signal);
+    if (signal.aborted) return;
+    path = route;
+    elapsed = 0;
+    seek.value = 0;
+    pose = guided(path, 0);
+    find('#loading').hidden = true;
+    room.hidden = guide.hidden = false;
+    if (!drawer.open) room.focus({preventScroll:true});
+    else resume = true;
+    run(!drawer.open);
+    tick(performance.now());
+  } catch (e) {
+    if (signal.aborted) return;
+    console.warn(e);
+    fast();
+    report('三维场景未能载入，已切换到快速版。点击「环顾」可查看全景。');
+    setTimeout(() => { find('#error').hidden = true; }, 6000);
+  }
+}
+
+function fast() {
+  loading?.abort();
+  cancelAnimationFrame(animation);
+  path = null;
+  live = false;
+  run(false);
+  soundtrack();
+  room.hidden = guide.hidden = find('#loading').hidden = true;
+  film.hidden = look.hidden = false;
+  mode.textContent = '漫游';
+  play(active);
+  if (film.error) film.onerror();
+}
+
+mode.onclick = () => {
+  if (live) return fast();
+  panorama.hidden = true;
+  atlas = pixels = frame = null;
+  look.textContent = '环顾';
+  find('#loop').hidden = false;
+  enter(active);
+};
+
+function glide(time, follow) {
+  elapsed = time;
+  seek.value = elapsed;
+  const target = guided(path,time);
+  const from = pose.slice();
+  // Take the short turn even after several free rotations.
+  from[3] += Math.round((target[3] - from[3]) / (2*Math.PI)) * 2*Math.PI;
+  blend = {from, to:target, t:0, duration:.9};
+  run(follow);
+  room.focus({preventScroll:true});
+}
+
+find('#pause').onclick = () => {
+  if (running) run(false);
+  else glide(elapsed >= tourDuration ? 0 : elapsed, true);
+  find('#pause').blur();
+};
+find('#stops').onclick = e => {
+  if (e.target.dataset.time) glide(Number(e.target.dataset.time),false);
+};
+seek.oninput = () => {
+  run(false);
+  blend = null;
+  elapsed = seek.valueAsNumber;
+  pose = guided(path,elapsed);
+};
+
+function inspect(dx,dy,factor=1) {
+  run(false);
+  blend = null;
+  pose[3] += dx;
+  pose[4] = Math.max(-halfPi,Math.min(halfPi,pose[4] + dy));
+  pose[5] = Math.max(.7,Math.min(5,pose[5]*factor));
+}
+room.addEventListener('webglcontextlost', e => {
+  e.preventDefault();
+  chamber = null;
+  if (live && !find('#intro').hidden) fast();
+});
+const full = find('#full');
+full.hidden = !document.fullscreenEnabled;
+full.onclick = async () => {
+  full.blur();
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  } catch {
+    full.hidden = true;
+  }
+};
+document.addEventListener('fullscreenchange', () => {
+  full.textContent = document.fullscreenElement ? '退出' : '全屏';
+});
+find('#more').onclick = () => inspect(0,0,1.25);
+find('#less').onclick = () => inspect(0,0,.8);
+room.onwheel = e => {
+  e.preventDefault();
+  inspect(0,0,Math.exp(-e.deltaY*.001));
+};
+function spacing() {
+  const [a,b] = pointers.values();
+  return Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY));
+}
+room.onpointerdown = e => {
+  room.focus({preventScroll:true});
+  room.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId,e);
+};
+room.onpointermove = e => {
+  const prev = pointers.get(e.pointerId);
+  if (!prev) return;
+  const gap = pointers.size === 2 && spacing();
+  pointers.set(e.pointerId,e);
+  if (gap) return inspect(0,0,spacing()/gap);
+  const scale = 1 / (Math.max(room.clientWidth*.45,room.clientHeight*.54)*pose[5]);
+  inspect((prev.clientX-e.clientX)*scale,(e.clientY-prev.clientY)*scale);
+};
+room.onlostpointercapture = e => pointers.delete(e.pointerId);
+room.onkeydown = e => {
+  if (e.key === ' ') {
+    e.preventDefault();
+    return find('#pause').click();
+  }
+  const step = .12 / pose[5];
+  const move = {ArrowUp:[0,step],ArrowDown:[0,-step],ArrowLeft:[-step,0],ArrowRight:[step,0],
+    '+':[0,0,1.25],'-':[0,0,.8]}[e.key];
+  if (move) {
+    e.preventDefault();
+    inspect(...move);
+  }
+};

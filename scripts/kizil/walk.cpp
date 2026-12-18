@@ -1,7 +1,7 @@
 // Offline perspective renderer. Units are metres, +Z points into the chamber.
 #include <bits/stdc++.h>
 using namespace std;
-#ifdef PANORAMA
+#if defined(PANORAMA) && !defined(PREVIEW)
 constexpr int W = 1024, H = W, N = W * H;
 #else
 constexpr int W = 1280, H = 720, N = W * H;
@@ -68,10 +68,10 @@ V tint(int hex) {
   return {(hex >> 16) / 255.f, ((hex >> 8) & 255) / 255.f, (hex & 255) / 255.f};
 }
 B alpha[1024 * 1024];
-int figure, idx, kind, roof, A, Bm, C, E;
+int front, figure, idx, kind, roof, A, Bm, C, E;
 float R, D, h, wall, lw, lh, rw, rh, base, door, eye, entry;
 bool sacred;
-float aim;
+float aim, targetX, targetZ, sizeOfFigure;
 mt19937 rng;
 float rnd() { return rng() / float(rng.max()); }
 template <class F>
@@ -360,6 +360,10 @@ void tri(P a, P b, P c, int mat) {
                  lerp(buf[K + X], buf[K + J], f), g);
       }
       V color = o.c * (k * vignette[j]);
+#ifdef PREVIEW
+      if (mat >= 15)
+        color = color * 1.38f;
+#endif
       pixels[j] = chan((t & 255) * color.x) |
                   (chan(((t >> 8) & 255) * color.y) << 8) |
                   (chan((t >> 16) * color.z) << 16);
@@ -443,7 +447,7 @@ void render(V eyePos, float yaw, float pitch, float fade, float time) {
 }
 // Recessed clay niche with concentric mouldings and a depth-mapped relief.
 void buddha(V origin, float s, bool standing) {
-  constexpr int m = 112, n = 160;
+  constexpr int m = 192, n = 272;
   string file = "textures/" + to_string(figure);
   float aspect, z[(m + 1) * (n + 1)];
   ifstream data(file + ".mesh", ios::binary);
@@ -617,7 +621,18 @@ void room() {
     band(.947f, .772f, E, max(1.f, round(len / ht * (E == 79 ? 5 : 2))));
     band(.772f, .738f, 9, max(1.f, round(len / ht * 13)));
     bool wide = art == 59 || art == 312 || art == 414 || art == 391;
-    band(.738f, .18f, art, max(1.f, round(len / ht * (wide ? .93f : 1.83f))));
+    int count = clamp(int(round(len / ht * (wide ? .93f : 1.73f))), 1, 9);
+    if (count % 2 == 0) ++count;
+    V step = a * (1.f / count);
+    V down{0, -.558f * ht, 0};
+    for (int i = 0; i < count; ++i) {
+      int panel = (i - count / 2 + 9) % 3;
+      int mat = panel == 0 ? art : panel == 1 ? (art == front ? A : front)
+                                               : (art == Bm ? A : Bm);
+      V corner = p + V{0, y + .738f * ht, 0} + step * i;
+      plane(corner, step * .979f, down, mat);
+      plane(corner + step * .979f, step * .021f, down, 0, 1, 1, 0x953e27);
+    }
     band(.18f, .112f, trim, max(1.f, round(len / ht * 7)));
     band(.112f, 0, 0, len, 0x9c4933);
   };
@@ -636,7 +651,14 @@ void room() {
           return trans ? V{R * (2 * v - 1), y, .5f * D * (1 + sin(a))}
                        : V{R * sin(a), y, D * v};
         },
-        sacred ? 2 : R, trans ? max(1.f, round(2 * R / D)) : reps);
+        sacred ? 1 : R, trans ? max(1.f, round(2 * R / D)) : reps);
+    // Keep the painted central bands on the crown of the vault.
+    if (sacred) {
+      for (auto p = mesh.end() - 55 * 29; p != mesh.end(); ++p) {
+        if (!trans && int(reps) % 2 == 0)
+          p->v += .5f;
+      }
+    }
   } else {
     float cap = roof == 4 ? .18f : roof == 7 ? .29f : rise ? .45f : 1;
     if (rise)
@@ -696,9 +718,11 @@ void room() {
     plane({-R, h, D}, {2 * R, 0, 0}, {0, -rise, 0}, sacred ? E : 0,
           E == 79 ? 3 : 1, 1);
   float width = L + F, mid = (F - L) / 2;
-  panels({-L, 0, D}, {width, 0, 0}, 0, base, A);
+  panels({-L, 0, D}, {width, 0, 0}, 0, base, front);
   furnishings = triangles.size();
   aim = eye;
+  targetX = sizeOfFigure = 0;
+  targetZ = D;
   if (kind == 0 || kind == 4) {
     domestic();
     return;
@@ -714,6 +738,9 @@ void room() {
     plane({mid - w / 2, .755f * plinth, z - .256f * s}, {w, 0, 0},
           {0, -.61f * plinth, 0}, 4, 2, 1, 0x957657);
     float y = plinth;
+    targetX = mid;
+    targetZ = z - .15f * s;
+    sizeOfFigure = s;
     buddha({mid, y, z}, s, stand);
     aim = y + (stand ? 1.17f : .59f) * s;
     for (int k : {-1, 1})
@@ -742,7 +769,7 @@ int main(int argc, char **argv) {
           1.09f - .18f * (sq(x / (W * .5f) - 1) + sq(y / (H * .5f) - 1));
   ifstream file("jobs");
   while (file >> idx >> kind >> roof >> R >> D >> h >> wall >> lw >> lh >> rw >>
-         rh >> A >> Bm >> C >> E >> figure) {
+         rh >> A >> Bm >> C >> E >> figure >> front) {
     if (idx < atoi(argv[1]) || idx > atoi(argv[2]))
       continue;
     R *= .5f;
@@ -772,6 +799,39 @@ int main(int argc, char **argv) {
     for (float y : {.28f, .82f})
       box(0, y, -2.36f, 12, .087f, .115f, 1);
     shade();
+#ifdef PREVIEW
+    V sample;
+    float yaw, pitch, time;
+    while (cin >> sample.x >> sample.y >> sample.z >> yaw >> pitch >> focal >> time)
+      render(sample, yaw, pitch, min({1.f, time * 2, 84.f - time}), time);
+    return 0;
+#elif defined(LIVE)
+    // Little-endian header, interleaved vertices, then delta-coded index
+    // buffers grouped by material. The browser decompresses HTTP gzip.
+    map<int, vector<int>> groups;
+    for (auto t : triangles)
+      groups[t.mat].insert(groups[t.mat].end(), {t.a, t.b, t.c});
+    ofstream out("mesh/" + to_string(idx) + ".bin", ios::binary);
+    float info[] = {R, D, h, eye, aim, base, targetX, targetZ, sizeOfFigure,
+                    float(mesh.size()), float(groups.size()), float(lamps.size())};
+    out.write((char *)info, sizeof info);
+    out.write((char *)lamps.data(), lamps.size() * sizeof(V));
+    static_assert(sizeof(P) == 32);
+    out.write((char *)mesh.data(), mesh.size() * sizeof(P));
+    for (auto &[mat, ids] : groups) {
+      int count = ids.size(), previous = 0;
+      out.write((char *)&mat, 4);
+      out.write((char *)&count, 4);
+      for (int &id : ids) {
+        int next = id;
+        id -= previous;
+        previous = next;
+      }
+      out.write((char *)ids.data(), count * 4);
+    }
+    if (!out) return 1;
+    continue;
+#endif
     fill_n(vignette, N, 1.f);
     focal = W * .5f;
     V pos{0, eye, min(D * .19f, 1.3f)};

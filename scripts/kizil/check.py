@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 
 base = sys.argv[1].rstrip("/")
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(args=["--no-sandbox"])
+    browser = pw.chromium.launch(args=["--no-sandbox", "--enable-unsafe-swiftshader"])
     page = browser.new_page(viewport={"width": 1280, "height": 800})
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
@@ -14,7 +14,35 @@ with sync_playwright() as pw:
     page.locator('.gate-actions a[href="/kizil.html"]').click()
     page.wait_for_function("document.querySelector('video')?.duration === 2088")
     page.locator("#begin").click()
+    page.wait_for_function("live && path && running && !music.paused")
+    assert page.evaluate("active === 0 && !room.hidden && film.paused")
+    page.mouse.move(500, 400)
+    page.locator('[data-time="47"]').click()
+    page.wait_for_function("!running && !blend && pose[4] > 1.56")
+    page.mouse.move(700, 300)
+    page.mouse.down()
+    page.mouse.move(390, 160, steps=3)
+    page.mouse.up()
+    page.wait_for_function("pose[3] > .1 && pose[4] < 1.56")
+    mag = page.evaluate("pose[5]")
+    page.mouse.wheel(0, -200)
+    page.wait_for_function(f"pose[5] > {mag}")
+    page.set_viewport_size({"width": 320, "height": 660})
+    page.wait_for_function("room.width === 320")
+    assert page.evaluate("""['nav','#stops','.transport'].every(
+        s => find(s).scrollWidth <= find(s).clientWidth)""")
+    page.mouse.move(120, 300)
+    page.locator("#sound").click()
+    assert page.evaluate("music.paused")
+    page.locator("#sound").click()
+    page.wait_for_function("!music.paused")
+    page.locator("#pause").click()
+    page.wait_for_function("running && !blend && elapsed > 47")
+    page.set_viewport_size({"width": 1280, "height": 800})
+    page.mouse.move(310, 410)
+    page.locator("#mode").click()
     page.wait_for_function("film.currentTime > 0.2")
+    assert page.evaluate("!live && music.paused")
     page.locator("#current").click()
     page.wait_for_selector("#rows button")
     assert page.locator("#rows button").count() == 348
@@ -69,5 +97,5 @@ with sync_playwright() as pw:
     assert not errors, errors
     browser.close()
     print(
-        "PASS 348 scenes, 2088 s, 720p, seek, repeat, next, panorama, drag, mobile, last scene"
+        "PASS 3D tour, music, zoom, 348 scenes, 2088 s, 720p, seek, repeat, next, panorama, drag, mobile, last scene"
     )

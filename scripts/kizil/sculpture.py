@@ -86,7 +86,11 @@ for i, accession in references.items():
     gray += 0.35 * (gray - ndi.gaussian_filter(gray, 2))
     gold = (gray[..., None] * [210, 178, 136] + [39, 28, 20]).clip(0, 255)
     folder = Path("textures")
-    rgb = Image.fromarray(gold.astype("uint8")).resize((1024, 1024), 1)
+    original = Image.fromarray(gold.astype("uint8"))
+    rgb = original.resize((1024, 1024), 1)
+    original.putalpha(Image.fromarray(silhouette.astype("uint8") * 255))
+    original.thumbnail((2048, 2048), Image.Resampling.LANCZOS)
+    original.save(folder / f"{i}.webp", quality=94)
     (folder / str(i)).write_bytes(rgb.tobytes())
     alpha = Image.fromarray(silhouette.astype("uint8") * 255).resize((1024, 1024), 1)
     (folder / f"{i}.alpha").write_bytes(alpha.tobytes())
@@ -95,7 +99,7 @@ for i, accession in references.items():
     lo, hi = np.percentile(depth_map[silhouette], [3, 97])
     volume = np.clip((depth_map - lo) / (hi - lo), 0, 1)
     volume = 0.62 * volume + 0.38 * np.sqrt(np.clip(dist / (W * 0.19), 0, 1))
-    fine = (113, 161)
+    fine = (193, 273)
     grid = np.array(Image.fromarray(volume.astype("f")).resize(fine, 3))
     outside = np.array(alpha.resize(fine, 2)) < 128
     grid[ndi.binary_erosion(outside, iterations=2)] = -1
