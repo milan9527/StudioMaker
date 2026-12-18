@@ -113,7 +113,7 @@ function visit(index) {
   image.onerror = () => {
     if (image === atlas) hint.textContent = '全景加载失败，请返回影片后重试';
   };
-  image.src = '/media/jobs/kizil-reborn-v1/panorama/' + index + '.jpg';
+  image.src = '/media/jobs/kizil-reborn-v2/panorama/' + index + '.jpg';
 }
 
 look.onclick = () => {
@@ -244,6 +244,10 @@ function showInfo(c) {
     (c.type !== c.model ? '窟型含推测。' : '') + '造像与陈设含想象。';
   article.append(model);
   source(article, 'https://kucha.saw-leipzig.de/cave/' + c.id, '查看洞窟档案 ↗');
+  if (c.figure) {
+    source(article, 'https://www.clevelandart.org/art/' + c.figure,
+      '造像参考（外地藏品） · 克利夫兰艺术博物馆 ' + c.figure + ' · CC0 ↗');
+  }
   for (const id of c.art) {
     const [file, author, license] = files[id];
     const label = id === c.own ? '同号参考' : '纹样参考';
@@ -307,7 +311,7 @@ film.onpause = showControls;
 document.onpointermove = document.onpointerdown = document.onkeydown = showControls;
 film.onerror = () => report('影片暂时无法播放，请刷新页面或更换浏览器。');
 if (film.error) film.onerror();
-fetch('/media/jobs/kizil-reborn-v1/tour.json').then(r => r.json()).then(tour => {
+fetch('/media/jobs/kizil-reborn-v2/tour.json').then(r => r.json()).then(tour => {
   ({caves, files} = tour);
   position();
   if (find('#intro').hidden) find('nav').hidden = false;

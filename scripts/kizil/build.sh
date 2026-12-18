@@ -4,6 +4,7 @@ set -euo pipefail
 src="$(cd "$(dirname "$0")" && pwd)"
 if [[ ${1:-} != --mux ]]; then
   python "$src/materials.py"
+  python "$src/sculpture.py"
   arch=-march=native
   if [[ $(uname -m) == aarch64 ]]; then arch=-mcpu=native; fi
   build=(g++ -std=gnu++17 -O3 -ffast-math "$arch" -Wno-narrowing "$src/walk.cpp")

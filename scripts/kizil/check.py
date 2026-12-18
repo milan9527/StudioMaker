@@ -19,6 +19,11 @@ with sync_playwright() as pw:
     page.wait_for_selector("#rows button")
     assert page.locator("#rows button").count() == 348
     assert page.evaluate("film.paused")
+    assert (
+        page.locator('#info a[href="https://www.clevelandart.org/art/1967.39"]').count()
+        == 1
+    )
+    assert "kizil-reborn-v2/" in page.evaluate("film.currentSrc")
     page.fill("#search", "38")
     page.locator("#rows button").first.click()
     page.wait_for_function(
@@ -46,17 +51,23 @@ with sync_playwright() as pw:
     assert "38A" in page.locator("#info summary").inner_text()
     assert page.evaluate("document.documentElement.scrollWidth <= 320")
     page.locator("#rows button").last.click()
-    page.wait_for_function("active === 347 && !cube.hidden && !pending && cube.width === 320")
+    page.wait_for_function(
+        "active === 347 && !cube.hidden && !pending && cube.width === 320"
+    )
     assert page.locator("#next").is_disabled()
     page.locator("#prev").click()
     page.wait_for_function("active === 346 && !cube.hidden && !pending")
     page.locator("#next").click()
     page.wait_for_function("active === 347 && !cube.hidden && !pending")
     page.locator("#look").click()
-    page.wait_for_function("film.currentTime > 2082 && film.readyState >= 2 && !film.paused")
+    page.wait_for_function(
+        "film.currentTime > 2082 && film.readyState >= 2 && !film.paused"
+    )
     assert page.evaluate(
         "!film.error && film.videoWidth === 1280 && film.videoHeight === 720"
     )
     assert not errors, errors
     browser.close()
-    print("PASS 348 scenes, 2088 s, 720p, seek, repeat, next, panorama, drag, mobile, last scene")
+    print(
+        "PASS 348 scenes, 2088 s, 720p, seek, repeat, next, panorama, drag, mobile, last scene"
+    )

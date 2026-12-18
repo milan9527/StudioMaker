@@ -67,7 +67,8 @@ U pixels[N];
 V tint(int hex) {
   return {(hex >> 16) / 255.f, ((hex >> 8) & 255) / 255.f, (hex & 255) / 255.f};
 }
-int idx, kind, roof, A, Bm, C, E;
+B alpha[1024 * 1024];
+int figure, idx, kind, roof, A, Bm, C, E;
 float R, D, h, wall, lw, lh, rw, rh, base, door, eye, entry;
 bool sacred;
 float aim;
@@ -93,8 +94,8 @@ void grid(int m, int n, int mat, F fun, float us = 1, float vs = 1,
 }
 void plane(V p, V a, V b, int mat, float u = 1, float v = 1, int col = 0xffffff,
            float power = 1) {
-  int m = clamp(int(7 * sqrt(a.len2())), 1, 32),
-      n = clamp(int(7 * sqrt(b.len2())), 1, 32);
+  int m = clamp(int(15 * sqrt(a.len2())), 1, 64),
+      n = clamp(int(15 * sqrt(b.len2())), 1, 64);
   grid(
       m, n, mat, [&](float x, float y) { return p + a * x + b * y; }, u, v, col,
       power);
@@ -103,7 +104,7 @@ void box(float x, float y, float z, float w, float ht, float d, int mat,
          int col = 0xffffff, float f = 1) {
   V p{x - w / 2, y + ht, z - d / 2}, a{w, 0, 0}, b{0, -ht, 0}, c{0, 0, d};
   plane(p, a, b, mat, 1, 1, col, f);
-  plane(p, a, c, mat, 1, 1, col, 1.12 * f);
+  plane(p, a, c, mat, 1, 1, col, 1.02 * f);
   plane(p, c, b, mat, 1, 1, col, .78 * f);
   plane(p + a, c, b, mat, 1, 1, col, .88 * f);
   plane(p + b, a, c, mat, 1, 1, col, .6 * f);
@@ -166,7 +167,60 @@ void lamp(V p, float s) {
   ell(q, .04f * s, .112f * s, .04f * s, 0xffe187, .12f, 4);
   lamps.push_back(q);
 }
+// Bake soft directional shadows onto the chamber and its contents once per
+// visit. Shear the light frustum so depth is measured along Z in metres.
+size_t furnishings, endProps;
+vector<float> occlusion() {
+  const int N = 512, samples = 14;
+  vector<float> shadow(mesh.size()), depth(N * N);
+  vector<V> proj(mesh.size());
+  float size = max({2 * R, h, D * .7f}), scale = (N - 4) / size;
+  for (int k = 0; k < samples; k++) {
+    float a = k * 2.39996f, r = sqrt((k + .5f) / samples);
+    float sx = .30f + r * .48f * cos(a), sy = -.46f + .41f * r * sin(a);
+    fill(depth.begin(), depth.end(), 1e6f);
+    for (size_t i = 0; i < mesh.size(); i++) {
+      auto p = mesh[i].p;
+      proj[i] = {N * .5f + scale * (p.x - sx * (p.z - D * .72f)),
+                 N * .5f + scale * (p.y - h * .45f - sy * (p.z - D * .72f)),
+                 p.z};
+    }
+    for (size_t i = furnishings; i < endProps; ++i) {
+      auto t = triangles[i];
+      V p = proj[t.a], b = proj[t.b], c = proj[t.c];
+      int x0 = max(0, (int)ceil(min({p.x, b.x, c.x}))),
+          x1 = min(N - 1, (int)floor(max({p.x, b.x, c.x})));
+      int y0 = max(0, (int)ceil(min({p.y, b.y, c.y}))),
+          y1 = min(N - 1, (int)floor(max({p.y, b.y, c.y})));
+      b = b - p;
+      c = c - p;
+      float det = b.x * c.y - c.x * b.y;
+      if (abs(det) < 1e-6f)
+        continue;
+      float inv = 1.f / det;
+      for (int y = y0; y <= y1; y++)
+        for (int x = x0; x <= x1; x++) {
+          float u = ((x - p.x) * c.y - (y - p.y) * c.x) * inv,
+                v = ((y - p.y) * b.x - (x - p.x) * b.y) * inv;
+          if (u >= 0 && v >= 0 && u + v <= 1) {
+            float &z = depth[y * N + x];
+            z = min(z, p.z + b.z * u + c.z * v);
+          }
+        }
+    }
+    for (size_t i = 0; i < mesh.size(); i++) {
+      V p = proj[i];
+      int x = int(p.x + .5f), y = int(p.y + .5f);
+      if (x >= 0 && y >= 0 && x < N && y < N) {
+        float delta = (p.z - depth[y * N + x]) * scale;
+        shadow[i] += ease((delta - 1.7f) * .16f) / samples;
+      }
+    }
+  }
+  return shadow;
+}
 void shade() {
+  auto shadow = occlusion();
   view.resize(mesh.size());
   vector<V> normal(mesh.size());
   for (auto t : triangles)
@@ -206,11 +260,24 @@ void shade() {
       if (q.y > aim && sacred)
         light *= .945f;
     }
-    float glow = 0;
-    for (auto l : lamps)
-      glow += .68f / (1 + 11 * (l - q).len2());
-    p.c = {p.c.x * (light + glow), p.c.y * (light * .95f + glow * .56f),
-           p.c.z * (light * .86f + glow * .19f)};
+    // Cool skylight, a warmer shaft through the entrance and local oil lamps.
+    float occ = shadow[i - 1], glow = 0;
+    for (auto l : lamps) {
+      glow += .61f / (1 + 14 * (l - q).len2());
+      float d2 = sq(l.x - q.x) + sq(l.z - q.z);
+      if (q.y < l.y - .09f && d2 < .09f)
+        light *= 1 - .63f * exp(-210 * d2);
+    }
+    float sun = ease((door - abs(q.x - .37f * q.z)) / .29f + .5f) *
+                ease((entry - q.y - .61f * q.z) / .38f + .5f);
+    if (q.z < 0)
+      sun = 0;
+    float key = exp(-sq((q.x / R + .34f) * 1.25f) - sq((y - .61f) * 2.05f));
+    float direct = (.19f + .44f * key + .47f * sun) * (1 - .89f * occ);
+    float sky = .44f - .15f * occ;
+    p.c = {p.c.x * (light * (sky + direct) + glow),
+           p.c.y * (light * (sky * 1.05f + direct * .89f) + glow * .49f),
+           p.c.z * (light * (sky * 1.17f + direct * .69f) + glow * .15f)};
   }
 }
 P mixp(P a, P b, float t) {
@@ -226,7 +293,11 @@ P project(P a) {
   a.c = a.c * k;
   return a;
 }
-inline int chan(float x) { return clamp(int(x), 0, 255); }
+inline int chan(float x) {
+  if (x > 184)
+    x = 255.f - 5041.f / (x - 113.f);
+  return max(0, int(x));
+}
 void tri(P a, P b, P c, int mat) {
   if (a.p.y > b.p.y)
     swap(a, b);
@@ -268,8 +339,12 @@ void tri(P a, P b, P c, int mat) {
          j++, o.p.z += dz, o.u += du, o.v += dv, o.c = o.c + dc) {
       if (depth[j] >= o.p.z)
         continue;
-      depth[j] = o.p.z;
       float k = 1 / o.p.z;
+      if (mat >= 10 && mat <= 14 &&
+          alpha[clamp(int(o.v * k * 1024), 0, 1023) * 1024 +
+                clamp(int(o.u * k * 1024), 0, 1023)] < 128)
+        continue;
+      depth[j] = o.p.z;
       U t = 0xffffff;
       if (buf) {
         float u = o.u * k * w, v = o.v * k * w;
@@ -366,176 +441,54 @@ void render(V eyePos, float yaw, float pitch, float fade, float time) {
   }
   fwrite(pixels, sizeof(pixels), 1, stdout);
 }
+// Recessed clay niche with concentric mouldings and a depth-mapped relief.
 void buddha(V origin, float s, bool standing) {
-  // Local coordinates run from lotus seat to ushnisha.
-  auto pt = [&](float x, float y, float z) { return origin + V{x, y, z} * s; };
-  int flesh = idx % 4 == 0 ? 0xefbe83 : idx % 4 == 3 ? 0xffcf85 : 0xebb36d;
-  int robe = (int[]){0xb04020, 0xd97923, 0xa83818, 0xcd5b24, 0xe79b3d}[idx % 5];
-  if (idx % 9 == 0)
-    robe = 0x41716d;
-  int hair = 0x242032, ink = 0x4b2118;
-  auto oval = [&](float x, float y, float z, float a, float b, float c, int co,
-                  float tilt = 0, float f = 1, int n = 18) {
-    ell(pt(x, y, z), s * a, s * b, s * c, co, tilt, f, n, max(6, n / 2));
-  };
-  auto ln = [&](V a, V b, float r, float t, int c) {
-    tube(origin + a * s, origin + b * s, s * r, s * t, c);
-  };
-  float offset = standing ? .68f : 0;
-  // A painted aureole behind the head
-  grid(
-      96, 8, 6,
-      [&](float a, float b) {
-        return pt(.356f * b * sin(a * PI * 2),
-                  .835f + .356f * b * cos(a * PI * 2), .175f);
-      },
-      1, 1, 0xffffff, 1.36);
-  for (int i = mesh.size() - 97 * 9; i < (int)mesh.size(); i++) {
-    auto &p = mesh[i];
-    p.u = .5f + (p.p.x - origin.x) / (.712f * s);
-    p.v = .5f - ((p.p.y - origin.y) / s - .835f) / .712f;
-  }
-  if (standing) {
+  constexpr int m = 112, n = 160;
+  string file = "textures/" + to_string(figure);
+  float aspect, z[(m + 1) * (n + 1)];
+  ifstream data(file + ".mesh", ios::binary);
+  if (!data.read((char *)&aspect, 4).read((char *)z, sizeof z) ||
+      !ifstream(file + ".alpha", ios::binary).read((char *)alpha, sizeof alpha))
+    abort();
+  float height = s * (standing ? 1.79f : figure == 12 ? 1.15f : 1.05f);
+  float width = height * aspect;
+  float rx = s * (standing ? .46f : .475f), ry = height * .36f;
+  float top = height * 1.058f - ry;
+  for (int j = 0; j < 5; ++j) {
+    float r[] = {0, .87, .90, .925, .99, 1};
+    float dz[] = {.181, .163, .13, .159, .124, .18};
+    int colors[] = {0x52332b, 0xa6784c, 0x522c1b, 0xddad70, 0x674024};
     grid(
-        64, 38, -1,
+        60, j ? 2 : 14, 0,
         [&](float u, float v) {
-          float a = 2 * PI * u, r = .192f - .042f * v +
-                                    .009f * cos(18 * a + v * 2) +
-                                    .008f * sin(42 * v);
-          return pt(r * sin(a), -.605f + .99f * v - .018f * cos(3 * a),
-                    -r * .66f * cos(a));
+          float a = (u - .5f) * PI, k = r[j] + (r[j + 1] - r[j]) * v;
+          return origin + V{rx * k * sin(a), top + ry * k * cos(a),
+                            s * (dz[j] + (dz[j + 1] - dz[j]) * v)};
         },
-        1, 1, robe);
-    for (int k : {-1, 1})
-      oval(k * .085f, -.628f, -.053f, .069f, .05f, .143f, flesh);
-  } else {
-    oval(0, .112f, .002f, .399f, .112f, .187f, robe, 0, 1, 44);
-    for (int k : {-1, 1}) {
-      oval(k * .188f, .12f, -.082f, .226f, .099f, .126f, robe, k * .072f, 1,
-           34);
-      oval(k * .083f, .176f, -.142f, .163f, .04f, .078f, flesh, k * .18f);
-      for (int i = 0; i < 6; i++) {
-        float t = i * .014f;
-        oval(k * (.237f - t), .087f + t, -.118f, .149f - t * .4f, .018f, .099f,
-             robe, .06f * k, 1.22f);
+        2, 1, colors[j]);
+    for (int sign : {-1, 1})
+      plane(origin + V{sign * rx * r[j], top, s * dz[j]},
+            {sign * rx * (r[j + 1] - r[j]), 0, s * (dz[j + 1] - dz[j])},
+            {0, -top, 0}, 0, 1, 1, colors[j]);
+  }
+  tex[figure].load(figure);
+  int start = mesh.size();
+  for (int j = 0; j <= n; j++)
+    for (int i = 0; i <= m; i++) {
+      int t = j * (m + 1) + i;
+      float u = float(i) / m, v = float(j) / n;
+      V pos = origin + V{width * (u - .5f), height * (.992f - v),
+                         s * (.052f - .258f * z[t])};
+      mesh.push_back({pos, .002f + .996f * u, .002f + .996f * v,
+                      V{1, 1, 1} * (1.04f - .32f * ease((v - .82f) * 6))});
+      if (i && j && z[t] >= 0 && z[t - m - 2] >= 0) {
+        int a = start + t;
+        if (z[t - m - 1] >= 0)
+          triangles.push_back({a - m - 2, a - m - 1, a, figure});
+        if (z[t - 1] >= 0)
+          triangles.push_back({a - m - 2, a, a - 1, figure});
       }
     }
-  }
-  // Pleated shoulder mantle
-  grid(
-      72, 72, -1,
-      [&](float u, float v) {
-        float a = 2 * PI * u, x = sin(a), y = .105f + .57f * v;
-        float r = .178f + .043f * pow(sin(PI * v), 3) - .07f * pow(v, 9);
-        float fold = sin(73 * v - 10 * x * x + 9 * x + 4 * sin(v * 7));
-        float d =
-            .14f + .021f * sin(PI * v) - .055f * pow(v, 10) + .009f * fold;
-        return pt(x * r, y, -cos(a) * d);
-      },
-      1, 1, robe);
-  for (int j = 0; j < 3; j++) {
-    grid(
-        48, 4, -1,
-        [&](float u, float v) {
-          float x = u * 2 - 1;
-          return pt(x * .181f,
-                    .50f + .092f * x * x + .038f * x + .01f * v + j * .019f,
-                    -.169f * sqrt(1 - .71f * x * x) - .005f * sin(v * PI));
-        },
-        1, 1, j == 2 ? gold : robe, 1.09f);
-  }
-  for (int k : {-1, 1}) {
-    bool up = k < 0 && idx % 3 != 1;
-    V a{.164f * k, .578f, 0}, b{.234f * k, .325f, -.07f},
-        c{up         ? -.177f
-          : standing ? .214f
-                     : .045f,
-          up         ? .484f
-          : standing ? .06f
-                     : .247f,
-          up ? -.217f : -.203f};
-    oval(a.x, a.y, a.z, .094f, .095f, .118f, robe);
-    ln(a, b, .095f, .061f, robe);
-    oval(b.x, b.y, b.z, .062f, .065f, .062f, robe);
-    ln(b, c, .061f, .036f, up ? flesh : robe);
-    for (int j = 0; j < 6; j++) {
-      float f = .13f * j;
-      ln(a + (b - a) * f, a + (b - a) * (f + .08f), .1f - .034f * f,
-         .097f - .034f * f, robe);
-    }
-    if (up) {
-      oval(c.x, .531f, c.z, .045f, .06f, .024f, flesh);
-      for (int j = -2; j < 2; j++)
-        oval(c.x + .018f * (j + .5f), .59f - .008f * abs(j), c.z, .010f, .047f,
-             .012f, flesh, .05f * j);
-      oval(c.x + .043f, .541f, c.z, .013f, .033f, .017f, flesh, -.61f);
-    } else {
-      oval(c.x, c.y, c.z, .073f, .028f, .044f, flesh);
-      for (int j = 0; j < 4; j++)
-        oval(c.x - k * .061f, c.y + .01f * j - .012f, c.z - .013f * j, .046f,
-             .008f, .012f, flesh);
-    }
-  }
-  ln({0, .61f, 0}, {0, .772f, 0}, .102f, .088f, flesh);
-  for (int j = 0; j < 3; j++)
-    oval(0, .665f + .017f * j, 0, .096f, .009f, .099f, flesh, 0, .87f);
-  // Rounded jaw, cheeks and forehead
-  grid(
-      48, 40, -1,
-      [&](float u, float v) {
-        float a = PI * 2 * u, b = (v - .5f) * PI;
-        float w = .14f * cos(b) * (.95f + .18f * sin(b));
-        return pt(w * sin(a), .825f + .157f * sin(b),
-                  -.015f - .133f * cos(b) * cos(a) + .032f * min(0.f, sin(b)));
-      },
-      1, 1, flesh);
-  oval(0, .912f, .014f, .151f, .11f, .157f, hair, 0, 1, 34);
-  oval(0, 1.012f, .021f, .074f, .071f, .074f, hair);
-  for (int j = 0; j < 6; j++)
-    for (int k = 0; k < 19 - j * 2; k++) {
-      float a = (k + .5f * (j % 2)) / (18 - j * 2) * PI * 1.28f - PI * .64f,
-            b = .29f * j;
-      oval(.148f * sin(a) * cos(b), .905f + .117f * sin(b) - .017f * sq(sin(a)),
-           .006f - .151f * cos(a) * cos(b), .019f, .019f, .02f, hair, 0, 1.3f,
-           8);
-    }
-  for (int k : {-1, 1}) {
-    oval(k * .143f, .797f, .0f, .025f, .075f, .032f, flesh, -.16f * k);
-    oval(k * .145f, .806f, -.021f, .013f, .044f, .014f, 0xb36435, -.16f * k);
-    oval(k * .134f, .733f, -.009f, .021f, .032f, .024f, flesh);
-    for (int j = 0; j < 2; j++)
-      grid(
-          24, 3, -1,
-          [&](float u, float v) {
-            float x = .016f + .081f * u;
-            float y = (j ? .816f : .841f) + (j ? -.008f : .013f) * sin(PI * u) +
-                      .008f * v * sin(PI * u) + .005f * u;
-            float f = (y - .825f) / .157f;
-            return pt(k * x, y,
-                      -.019f -
-                          .133f * sqrt(1 - f * f -
-                                       sq(x / (.14f * (.95f + .18f * f)))) +
-                          .032f * min(0.f, f));
-          },
-          1, 1, ink);
-  }
-  oval(0, .802f, -.146f, .013f, .041f, .019f, flesh);
-  oval(0, .773f, -.148f, .02f, .013f, .018f, flesh);
-  for (int k : {-1, 1}) {
-    oval(.012f * k, .744f, -.148f, .018f, .006f, .007f, 0xa73721, .105f * k);
-    oval(.018f * k, .776f, -.149f, .01f, .006f, .009f, flesh);
-  }
-  oval(0, .741f, -.15f, .028f, .0022f, .006f, ink);
-  oval(0, .736f, -.145f, .023f, .005f, .008f, 0xce6242);
-  oval(0, .866f, -.148f, .006f, .006f, .006f, 0xffe18c, 0, 1.6f);
-  float z = -offset;
-  for (int j = 0; j < 2; j++)
-    for (int k = 0; k < 22; k++) {
-      float a = (k + .5f * j) * PI / 11;
-      oval(.398f * sin(a), z - .061f - .058f * j, -.215f * cos(a), .065f, .062f,
-           .045f, j ? 0xb34129 : gold, -sin(a) * .48f);
-    }
-  oval(0, z - .012f, 0, .435f, .03f, .241f, gold, 0, 1, 48);
 }
 void domestic() {
   int side = idx % 2 ? 1 : -1;
@@ -641,13 +594,13 @@ void room() {
         lip * 2, 2);
     box(k * (door + .4f * lip), 0, -lip, 1.45f * lip, entry, lip * 3, 1);
     plane({k * door - .053f * sc, entry, -lip * 2.52f}, {.106f * sc, 0, 0},
-          {0, -entry, 0}, sacred ? trim : 1, 1, sacred ? 9 : 1);
+          {0, -entry, 0}, 1, 1, 1);
   }
   box(0, entry, -lip, 2 * door, h + 4, 2 * lip, 2);
   box(0, entry, -lip, door * 2.55f, .16f * sc, lip * 3, 1);
   if (sacred)
     plane({-door * 1.22f, entry + .146f * sc, -lip * 2.51f},
-          {door * 2.44f, 0, 0}, {0, -.134f * sc, 0}, trim, 5);
+          {door * 2.44f, 0, 0}, {0, -.134f * sc, 0}, 1, 1);
   auto panels = [&](V p, V a, float y, float ht, int art) {
     float len = sqrt(a.len2());
     auto band = [&](float top, float bottom, int mat, float us,
@@ -744,25 +697,25 @@ void room() {
           E == 79 ? 3 : 1, 1);
   float width = L + F, mid = (F - L) / 2;
   panels({-L, 0, D}, {width, 0, 0}, 0, base, A);
+  furnishings = triangles.size();
   aim = eye;
   if (kind == 0 || kind == 4) {
     domestic();
     return;
   }
-  bool stand = kind == 7 || idx % 5 == 1;
-  bool statue = pillar || kind == 6 || idx % 4 != 2;
-  if (statue) {
-    float s = min({width * (stand ? 1.19f : .951f), D * (stand ? 1.22f : .85f),
+  bool stand = figure >= 13;
+  if (figure) {
+    float s = min({width * (stand ? 1.0f : .951f), D * (stand ? 1.22f : .85f),
                    h * (stand ? .435f : .62f)});
     float plinth = min(h * .16f, s * .226f), z = D - s * .201f;
     float w = min(width, s * .99f);
-    box(mid, 0, z, w, plinth, s * .51f, 2, 0xde9254);
+    box(mid, 0, z, w, plinth, s * .51f, 2, 0x996e53);
     box(mid, .78f * plinth, z, w * 1.05f, .22f * plinth, s * .58f, 4);
     plane({mid - w / 2, .755f * plinth, z - .256f * s}, {w, 0, 0},
-          {0, -.61f * plinth, 0}, trim, 4);
-    float y = plinth + s * (stand ? .857f : .177f);
+          {0, -.61f * plinth, 0}, 4, 2, 1, 0x957657);
+    float y = plinth;
     buddha({mid, y, z}, s, stand);
-    aim = y + .627f * s;
+    aim = y + (stand ? 1.17f : .59f) * s;
     for (int k : {-1, 1})
       lamp({mid + k * .403f * w, plinth, z - .24f * s}, s * .184f);
   } else {
@@ -789,7 +742,7 @@ int main(int argc, char **argv) {
           1.09f - .18f * (sq(x / (W * .5f) - 1) + sq(y / (H * .5f) - 1));
   ifstream file("jobs");
   while (file >> idx >> kind >> roof >> R >> D >> h >> wall >> lw >> lh >> rw >>
-         rh >> A >> Bm >> C >> E) {
+         rh >> A >> Bm >> C >> E >> figure) {
     if (idx < atoi(argv[1]) || idx > atoi(argv[2]))
       continue;
     R *= .5f;
@@ -798,6 +751,7 @@ int main(int argc, char **argv) {
     triangles.clear();
     lamps.clear();
     room();
+    endProps = triangles.size();
 #ifdef PANORAMA
     // A speculative sunlit terrace and distant sandstone ridges beyond the
     // door.
@@ -836,7 +790,7 @@ int main(int argc, char **argv) {
       float z = (small ? -1.35f * R : -.92f) * (1 - u) +
                 (small ? -.18f * R
                        : min(4.1f, D * (kind == 7 ? .18f
-                                        : sacred  ? .315f
+                                        : sacred  ? .26f
                                                   : .46f))) *
                     u;
       float step = min(.018f, .015f * eye) * sin(PI * t);

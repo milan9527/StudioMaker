@@ -10,6 +10,7 @@ from urllib.parse import unquote
 from urllib.request import Request, urlopen
 
 import numpy as np
+from figures import references
 from PIL import Image, ImageDraw, ImageEnhance, ImageOps
 
 sources = json.loads(Path(__file__).with_name("sources.json").read_text())
@@ -213,7 +214,13 @@ with open("jobs", "w") as jobs:
             art=list(dict.fromkeys(filter(bool, arts))),
             own=ref,
         )
-        print(i, typ, roof, *dims, s["spring"], *s["corr"], *arts, file=jobs)
+        figure = 0
+        if typ in (2, 6, 7) or (typ == 1 and i % 4 != 2):
+            figure = (
+                13 + i % 2 if typ == 7 or i % 5 == 1 else [10, 11, 12, 10, 11][i % 5]
+            )
+            s["figure"] = references[figure]
+        print(i, typ, roof, *dims, s["spring"], *s["corr"], *arts, figure, file=jobs)
 credits = {i: sources["files"][str(i)] for i in used if i}
 for i, credit in credits.items():
     fetch(i, credit[0])
@@ -247,7 +254,20 @@ def noise(x=1, y=1):
     return a
 
 
-stone = noise()
+def surface(name):
+    # Poly Haven, CC0. Preserve the local contrast of the scanned surface.
+    path = Path(name + ".jpg")
+    if not path.exists():
+        url = f"https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/{name}/{name}_diff_1k.jpg"
+        with urlopen(url, timeout=90) as response:
+            path.write_bytes(response.read())
+    a = np.asarray(Image.open(path).convert("L").resize((N, N)), dtype=float)
+    return (a - a.mean()) / a.std()
+
+
+stone = (
+    surface("clay_plaster") * 14 + surface("rough_plaster_broken") * 14 + noise() * 0.21
+)
 
 
 def save(i, a):
@@ -258,9 +278,9 @@ def tone(i, field, color):
     save(i, (1 + field[:, :, None] / 145) * color)
 
 
-tone(0, stone, [184, 134, 90])
-tone(1, noise(0.16, 1.6), [121, 60, 32])
-tone(2, noise(0.37, 1), [188, 142, 99])
+tone(0, stone, [173, 145, 114])
+tone(1, surface("wood_table_worn") * 39, [109, 70, 46])
+tone(2, surface("sandstone_cracks") * 26, [165, 142, 117])
 Y, X = np.mgrid[:N, :N]
 tone(
     3,
@@ -269,7 +289,7 @@ tone(
     + 12 * np.cos(0.09817 * Y) * np.sign(np.sin(0.19635 * X)),
     [190, 145, 91],
 )
-tone(4, stone * 0.45, [206, 161, 96])
+tone(4, surface("old_sandstone_02") * 23, [173, 135, 91])
 for i in sorted(used - {0}):
     p = Image.open(art / str(i)).convert("RGB")
     p = p.crop(
@@ -278,8 +298,8 @@ for i in sorted(used - {0}):
             for t, l in zip(crop.get(i, (0.025, 0.025, 0.975, 0.975)), p.size * 2)
         )
     ).resize((N, N), 1)
-    p = ImageEnhance.Color(ImageOps.autocontrast(p, cutoff=0.7)).enhance(1.64)
-    save(i, np.array(p) * [0.90, 0.83, 0.73] + [19, 13, 11] + stone[:, :, None] * 0.29)
+    p = ImageEnhance.Color(ImageOps.autocontrast(p, cutoff=0.7)).enhance(1.08)
+    save(i, np.array(p) * [0.81, 0.78, 0.73] + [17, 12, 9] + stone[:, :, None] * 0.52)
 # Beaded lotus frieze and concentric mandorla
 for i in [5, 6, 9]:
     p = Image.new("RGB", (N, N), "#163c50" if i == 5 else "#852e1b")
@@ -352,4 +372,7 @@ for i in [5, 6, 9]:
                 dr.rectangle((0, y, N, y + t), fill=c)
             for x in range(32, N, 64):
                 disk(x, 102 if j == 0 else N - 102, 21, "#ffe296")
-    save(i, np.array(p) + stone[:, :, None] * 0.57)
+    save(
+        i,
+        np.array(ImageEnhance.Color(p).enhance(0.63)) * 0.67 + stone[:, :, None] * 0.73,
+    )

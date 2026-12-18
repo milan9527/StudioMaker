@@ -20,7 +20,7 @@ header a { font-size:14px; letter-spacing:.03em; color:#fff6e8 }
 nav { white-space:nowrap }
 nav button,.row button { padding:.4em .75em; min-width:40px }
 button:disabled { opacity:.45; cursor:default }
-#intro { background:linear-gradient(90deg,#100a06 4%,#130b05ee 23%,transparent 66%),url('/media/jobs/kizil-reborn-v1/poster.jpg') 25vw center / cover no-repeat; padding-left:8vw; align-content:center }
+#intro { background:linear-gradient(90deg,#100a06 24%,#130b05de 32%,transparent 66%),url('/media/jobs/kizil-reborn-v2/poster.jpg') calc(50% + 24vw) center / cover no-repeat; padding-left:8vw; align-content:center }
 small { color:var(--gold); letter-spacing:.38em }
 h1,h2 { font-family:"Songti SC","Noto Serif SC",serif; font-weight:400; letter-spacing:.07em }
 h1 { margin:.16em 0 0; font-size:clamp(36px,6vw,108px) }
@@ -40,10 +40,10 @@ article a { text-decoration:underline; display:inline-block; margin:5px 0 }
 #rows { overflow:auto; min-height:130px; flex:auto }
 #rows button { display:flex; align-items:center; text-align:left; gap:14px; width:100%; padding:10px; border:none; border-radius:6px }
 #rows button:not(:hover,[aria-current]) { background:none }
-#rows span { flex:none; width:32%; aspect-ratio:16/9; border-radius:4px; background-image:url('/media/jobs/kizil-reborn-v1/sheet.jpg') }
+#rows span { flex:none; width:32%; aspect-ratio:16/9; border-radius:4px; background-image:url('/media/jobs/kizil-reborn-v2/sheet.jpg') }
 #rows em { display:block; color:#c3b3a2; font:13px/1.9 system-ui }
 @media(max-aspect-ratio:1/1) {
-  #intro { background:linear-gradient(0deg,#100a06 28%,transparent 71%),url('/media/jobs/kizil-reborn-v1/poster.jpg') center top / auto 69% no-repeat,#100a06; padding:0 0 8vh; text-align:center; align-content:end }
+  #intro { background:linear-gradient(0deg,#100a06 28%,transparent 71%),url('/media/jobs/kizil-reborn-v2/poster.jpg') center top / auto 69% no-repeat,#100a06; padding:0 0 8vh; text-align:center; align-content:end }
   h1 { font-size:11vw }
   nav button { font-size:13px; padding:.55em }
   header a { font-size:12px }
