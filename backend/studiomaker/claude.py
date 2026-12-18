@@ -1,17 +1,13 @@
-"""Shared Claude Opus 5.5 client (Amazon Bedrock, Messages API via Mantle)."""
+"""Shared Claude Opus 5.5 client (Amazon Bedrock, Messages API via Bedrock Runtime)."""
 import time
 
 import anthropic
-from anthropic import AnthropicBedrockMantle, BetaFallbackState, BetaRefusalFallbackMiddleware
+from anthropic import AnthropicBedrock
 
 from . import config
 from .models import ModelError
 
-client = AnthropicBedrockMantle(
-    aws_region=config.CLAUDE_REGION,
-    # Bedrock has no server-side refusal fallback; retry declined requests on Opus 5 client-side
-    middleware=[BetaRefusalFallbackMiddleware([{"model": config.CLAUDE_FALLBACK_MODEL}])],
-)
+client = AnthropicBedrock(aws_region=config.CLAUDE_REGION)
 
 
 class ClaudeError(ModelError):
@@ -38,16 +34,15 @@ def _wrap(e: Exception) -> ClaudeError:
 def parse(*, system, messages, output_format, effort: str | None = None, max_tokens: int = 16000):
     """Structured output: returns a validated instance of output_format."""
     try:
-        with BetaFallbackState():
-            response = client.beta.messages.parse(
-                model=config.CLAUDE_MODEL,
-                max_tokens=max_tokens,
-                thinking={"type": "adaptive"},
-                output_config={"effort": effort or config.CLAUDE_EFFORT},
-                system=system,
-                messages=messages,
-                output_format=output_format,
-            )
+        response = client.beta.messages.parse(
+            model=config.CLAUDE_MODEL,
+            max_tokens=max_tokens,
+            thinking={"type": "adaptive"},
+            output_config={"effort": effort or config.CLAUDE_EFFORT},
+            system=system,
+            messages=messages,
+            output_format=output_format,
+        )
     except anthropic.APIError as e:
         raise _wrap(e) from e
     _check(response)
@@ -75,16 +70,15 @@ def complete(*, system, messages, effort: str | None = None, max_tokens: int = 1
     """
     for attempt in range(attempts):
         try:
-            with BetaFallbackState():
-                with client.beta.messages.stream(
-                    model=config.CLAUDE_MODEL,
-                    max_tokens=max_tokens,
-                    thinking={"type": "adaptive"},
-                    output_config={"effort": effort or config.CLAUDE_EFFORT},
-                    system=system,
-                    messages=messages,
-                ) as stream:
-                    response = stream.get_final_message()
+            with client.beta.messages.stream(
+                model=config.CLAUDE_MODEL,
+                max_tokens=max_tokens,
+                thinking={"type": "adaptive"},
+                output_config={"effort": effort or config.CLAUDE_EFFORT},
+                system=system,
+                messages=messages,
+            ) as stream:
+                response = stream.get_final_message()
             break
         except anthropic.APIError as e:
             if attempt + 1 < attempts and _retryable(e):

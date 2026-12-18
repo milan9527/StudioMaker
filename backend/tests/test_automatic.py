@@ -2,6 +2,8 @@
 
 Run: PYTHONPATH=backend .venv/bin/python -m unittest discover -s backend/tests -v
 """
+import io
+import json
 import os
 import tempfile
 import unittest
@@ -19,8 +21,9 @@ import openai
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
+import agent
 import app
-from studiomaker import astra, catalog, claude, director, models, pipeline, store
+from studiomaker import astra, catalog, claude, config, director, models, pipeline, remote, store
 from studiomaker.auth import User, current_user
 from studiomaker.storyboard import Storyboard
 
@@ -32,6 +35,45 @@ def sample_plan(**changes):
     )
     values.update(changes)
     return director.VideoPlan.model_validate(values)
+
+
+class AgentCoreTests(unittest.TestCase):
+    def setUp(self):
+        self.client = TestClient(agent.app)
+        self.arn = "arn:aws:bedrock-agentcore:us-east-1:123456789012:runtime/test"
+        self.args = dict(system="画面", messages=[{"role": "user", "content": "纸飞机"}], effort="high")
+
+    def round_trip(self, **request):
+        self.assertEqual(request["agentRuntimeArn"], self.arn)
+        # AgentCore and ECS run in separate containers with different environments.
+        with patch.object(config, "AGENT_RUNTIME_ARN", ""):
+            response = self.client.post("/invocations", json=json.loads(request["payload"]))
+        response.raise_for_status()
+        return {"response": io.BytesIO(response.content)}
+
+    def test_remote_models(self):
+        plan = sample_plan()
+        answer = ("HTML", [{"type": "text", "text": "HTML"}])
+        with patch.object(config, "AGENT_RUNTIME_ARN", self.arn), \
+                patch.object(remote.runtime, "invoke_agent_runtime", side_effect=self.round_trip) as invoke, \
+                patch.object(astra, "parse", return_value=plan) as parse, \
+                patch.object(claude, "complete", return_value=answer) as complete:
+            model = models.provider(models.ModelId.ASTRA)
+            self.assertEqual(model.parse(output_format=director.VideoPlan, **self.args), plan)
+            parse.assert_called_once_with(output_format=director.VideoPlan, **self.args)
+            self.assertEqual(models.provider(models.ModelId.CLAUDE).complete(**self.args), answer)
+            complete.assert_called_once_with(**self.args)
+            self.assertEqual(len({call.kwargs["runtimeSessionId"] for call in invoke.call_args_list}), 2)
+
+    def test_errors_and_unsupported_formats(self):
+        with patch.object(config, "AGENT_RUNTIME_ARN", self.arn), \
+                patch.object(remote.runtime, "invoke_agent_runtime", side_effect=self.round_trip), \
+                patch.object(astra, "complete", side_effect=models.ModelError("拒绝访问")):
+            with self.assertRaisesRegex(models.ModelError, "拒绝访问"):
+                remote.RemoteModel(models.ModelId.ASTRA).complete(**self.args)
+        response = self.client.post("/invocations", json=dict(
+            model=models.ModelId.ASTRA, output_format="Unknown", **self.args))
+        self.assertEqual(response.status_code, 422)
 
 
 class DirectorTests(unittest.TestCase):
@@ -200,7 +242,7 @@ class ProductionTests(unittest.TestCase):
             create.return_value.output_text = sample_plan().storyboard.model_dump_json()
             board = client.post("/api/storyboard", json={"idea": "故事", "model": models.ModelId.ASTRA})
             self.assertEqual(board.status_code, 200)
-            self.assertEqual(create.call_args.kwargs["model"], models.ModelId.ASTRA)
+            self.assertEqual(create.call_args.kwargs["model"], "us.openai.gpt-6.3-astra")
             self.assertTrue(create.call_args.kwargs["text"]["format"]["strict"])
         job = client.post("/api/jobs", json={"storyboard": board.json(),
                                              "settings": {"model": models.ModelId.ASTRA}}).json()

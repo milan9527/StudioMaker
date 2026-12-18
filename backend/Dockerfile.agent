@@ -1,0 +1,10 @@
+FROM public.ecr.aws/docker/library/python:3.12-slim
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt && useradd --create-home --uid 1000 app
+COPY studiomaker ./studiomaker
+COPY agent.py .
+USER app
+ENV PYTHONUNBUFFERED=1
+EXPOSE 8080
+CMD ["uvicorn", "agent:app", "--host", "0.0.0.0", "--port", "8080"]

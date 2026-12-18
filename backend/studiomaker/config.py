@@ -5,10 +5,10 @@ from pathlib import Path
 AWS_REGION = os.getenv("AWS_REGION", "us-east-1")
 
 # Bedrock models
+AGENT_RUNTIME_ARN = os.getenv("AGENT_RUNTIME_ARN", "")
 CLAUDE_REGION = os.getenv("CLAUDE_REGION", "us-east-1")
 ASTRA_REGION = os.getenv("ASTRA_REGION", CLAUDE_REGION)
-CLAUDE_MODEL = os.getenv("CLAUDE_MODEL", "anthropic.claude-opus-5-5")
-CLAUDE_FALLBACK_MODEL = os.getenv("CLAUDE_FALLBACK_MODEL", "anthropic.claude-opus-5")
+CLAUDE_MODEL = os.getenv("CLAUDE_MODEL", "us.anthropic.claude-opus-5-5")
 CLAUDE_EFFORT = os.getenv("CLAUDE_EFFORT", "high")
 
 # Shot animation (the model writes HTML, headless Chromium renders it)
@@ -19,7 +19,7 @@ MIN_SHOT_SECONDS = 3.0
 # Text-to-speech
 POLLY_REGION = os.getenv("POLLY_REGION", "us-east-1")
 
-# Shared state (provisioned by the CDK stack)
+# Shared state (DynamoDB, SQS and S3)
 JOBS_TABLE = os.getenv("JOBS_TABLE", "studiomaker-jobs")
 JOBS_QUEUE_URL = os.getenv("JOBS_QUEUE_URL", "")
 # Finished videos, served by CloudFront under /media/*; resumable segments under work/

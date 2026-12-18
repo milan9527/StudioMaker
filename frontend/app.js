@@ -758,8 +758,11 @@ async function loadAppVersion() {
 }
 
 async function boot() {
-  loadAppVersion();
   AUTH = await (await fetch("/config.json", { cache: "no-store" })).json();
+  if (AUTH.androidEnabled === false) {
+    document.querySelector(".app-card").classList.add("hidden");
+    $("btnApp").classList.add("hidden");
+  } else loadAppVersion();
   bindEvents();
   try { await handleRedirect(); } catch (e) { $("authError").textContent = e.message; }
   if (!(await accessToken())) { $("gate").classList.remove("hidden"); return; }

@@ -1,4 +1,6 @@
-"""GPT-6.3 Astra through Amazon Bedrock Mantle's Responses API."""
+"""GPT-6.3 Astra through Amazon Bedrock Runtime's Responses API."""
+import logging
+
 import openai
 from openai.providers import bedrock
 from pydantic import ValidationError
@@ -6,7 +8,7 @@ from pydantic import ValidationError
 from . import config
 from .models import ModelError, ModelId
 
-client = openai.OpenAI(provider=bedrock(region=config.ASTRA_REGION, endpoint="mantle"))
+client = openai.OpenAI(provider=bedrock(region=config.ASTRA_REGION, endpoint="runtime"))
 
 
 def _input(messages: list) -> list:
@@ -43,7 +45,7 @@ def _format(output_format) -> dict:
 
 
 def _generate(system, messages, effort, max_tokens, output_format=None):
-    params = dict(model=ModelId.ASTRA.value, instructions=system, input=_input(messages),
+    params = dict(model="us." + ModelId.ASTRA.value, instructions=system, input=_input(messages),
                   reasoning={"effort": effort or "high"}, max_output_tokens=max_tokens, store=False)
     try:
         if output_format:
@@ -53,6 +55,7 @@ def _generate(system, messages, effort, max_tokens, output_format=None):
                 response = stream.get_final_response()
     except openai.APIStatusError as exc:
         if exc.status_code in (401, 403):
+            logging.warning("Bedrock Runtime denied access: %s", exc.message)
             raise ModelError("Bedrock 拒绝访问 GPT-6.3 Astra，请检查账号的模型访问权限或改选 Claude。") from exc
         raise ModelError(f"GPT-6.3 Astra API error {exc.status_code}: {exc.message}") from exc
     except openai.OpenAIError as exc:

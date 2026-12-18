@@ -11,14 +11,14 @@
 
 在网页创作输入框下方的「模型」菜单选择模型。「一句话成片」和模板分镜都支持选择。任务会保存模型，重试时沿用原选择。旧任务和未指定模型的请求默认使用 Claude Opus 5.5。
 
-| 模型 | Bedrock 模型 ID | Mantle 接口 |
+| 模型 | Bedrock 模型 ID | Bedrock Runtime 接口 |
 |---|---|---|
 | Claude Opus 5.5 | `anthropic.claude-opus-5-5` | Messages |
 | GPT-6.3 Astra | `openai.gpt-6.3-astra` | Responses |
 
 `GET /api/catalog` 的 `models` 返回可选模型列表。自动成片 `POST /api/jobs/automatic` 传 `output.model`，手动生成分镜 `POST /api/storyboard` 传 `model`，提交分镜制作 `POST /api/jobs` 传 `settings.model`，值均为表中的模型 ID。
 
-默认区域为 `us-east-1`，`ASTRA_REGION` 默认沿用 `CLAUDE_REGION`。目录中列出的模型仍需账号获准访问。Astra 未开通时会提示权限错误，可改选 Claude 重新提交。
+默认区域为 `us-east-1`，`ASTRA_REGION` 默认沿用 `CLAUDE_REGION`。服务调用时使用带 `us.` 前缀的美国跨区域推理配置，账号需获准访问所选模型。Astra 未开通时会提示权限错误，可改选 Claude 重新提交。
 
 ## 架构（前后端分离）
 
@@ -28,14 +28,14 @@
                         │ /media/*  → S3 媒体桶   (OAC，私有)  成片 mp4 / 缩略图       │
                         │ /api/*    → VPC Origin → 内部 ALB → ECS Fargate「API」       │
                         └───────────────────────────────────────────────────────────┘
-API (FastAPI) ── 手动模式：所选模型 生成可编辑分镜
+API (FastAPI) ── 手动模式生成可编辑分镜
      │  写任务 → DynamoDB          发消息 → SQS
      ▼
 ECS Fargate「Worker」(按队列深度 0..3 自动伸缩，渲染中开启 Task Scale-in Protection)
   自动模式：根据原始要求生成故事线、分镜、风格和声音方案，保存后直接进入制作
   每个镜头并行：
      1. Polly 配音 → 由旁白时长决定镜头时长
-     2.模型编写可逐帧定位的 HTML 动画（window.renderFrame(t) / CSS 动画）
+     2. 模型编写可逐帧定位的 HTML 动画（window.renderFrame(t) / CSS 动画）
      3. Playwright Chromium 逐帧截图 → ffmpeg 编码（断网沙箱）
         渲染报错 / 空白 / 静止 → 把错误发回模型修复（最多 2 次）
      4. 抽 4 张关键帧给模型审片 → 不满意则改代码重渲染（1 轮）
@@ -43,10 +43,12 @@ ECS Fargate「Worker」(按队列深度 0..3 自动伸缩，渲染中开启 Task
   → 拼接成片上传 S3 媒体桶，状态写回 DynamoDB
 ```
 
+- ECS API 和 Worker 都通过 IAM 调用 Bedrock AgentCore Runtime。AgentCore 将请求转发到所选 Bedrock 模型，返回分镜、动画代码或审片结果。
 - ALB 是 **internal**，只允许 CloudFront origin-facing 前缀列表访问，不暴露公网。
 - 前端与 API 同域，无 CORS。
 - **用户登录**：Amazon Cognito 托管登录页 + OAuth2 授权码 + PKCE；API 校验 Cognito access token
   （签名、issuer、client_id、过期）。任务按用户隔离（DynamoDB `by_owner` 索引），每人最多同时渲染 3 个视频。
+- 持有 CloudFront 成片或缩略图完整链接的人无需登录即可查看。S3 桶禁止公开访问，CloudFront 对媒体桶只有 `media/*` 的读取权限。
 - 每个镜头的 HTML 和片段存 S3 `work/`（7 天过期），失败重试只重做失败镜头。
 
 ## 功能
@@ -106,7 +108,7 @@ ECS Fargate「Worker」(按队列深度 0..3 自动伸缩，渲染中开启 Task
 | `backend/app.py` | API 服务 |
 | `backend/worker.py` | SQS 消费者（渲染任务） |
 | `backend/studiomaker/models.py`、`astra.py` | 模型目录与路由、GPT-6.3 Astra 客户端 |
-| `backend/studiomaker/claude.py` | Bedrock Mantle 客户端（自适应思考、流式、拒答回退到 Opus 5） |
+| `backend/studiomaker/claude.py` | Bedrock Runtime 客户端（自适应思考、流式） |
 | `backend/studiomaker/storyboard.py` | 分镜 + 设计规范（Pydantic 结构化输出） |
 | `backend/studiomaker/director.py` | 自由输入的自动内容编排、风格与配音方案 |
 | `backend/studiomaker/animator.py` | 镜头动画代码编写 / 报错修复 / 关键帧审片 |
@@ -114,9 +116,12 @@ ECS Fargate「Worker」(按队列深度 0..3 自动伸缩，渲染中开启 Task
 | `backend/studiomaker/tts.py` | Polly 配音 |
 | `backend/studiomaker/compose.py` | ffmpeg 剪辑与字幕 |
 | `backend/studiomaker/pipeline.py` / `store.py` | 任务编排 / DynamoDB 状态 |
-| `infra/` | CDK (TypeScript) 全部基础设施 |
+| `backend/agent.py`、`backend/studiomaker/remote.py` | AgentCore 模型服务与 ECS 客户端 |
+| `scripts/deploy_aws.py` | 直接调用 AWS API 部署网页与后端 |
 
 ## Android 客户端
+
+以下步骤适用于已配置 Android 构建和登录的环境。网页部署脚本未配置 Android 应用客户端与 CodeBuild，默认隐藏 APK 下载入口。
 
 `android/` 是原生 Kotlin + Jetpack Compose（Material 3）客户端，与网页端共用同一套 API 和 Cognito 用户池：
 
@@ -137,23 +142,33 @@ android/build.sh     # 打包源码 → CodeBuild → 签名 APK → 发布到 /
 网页登录页有扫码下载卡片，登录后顶栏「Android 客户端」会弹出二维码。二维码是静态文件 `frontend/android-qr.svg`，
 CloudFront 域名变化时运行 `.venv/bin/python scripts/make_android_qr.py https://<新域名>` 重新生成（需 `pip install segno`）。
 
-## 部署
+## 部署到 us-east-1
+
+`scripts/deploy_aws.py` 使用 boto3 直接创建或更新资源，无需 CloudFormation。保留的旧版 `infra/` 不参与此流程。
+在具备 AWS 部署权限的 Linux ARM64 主机上运行，需能执行 `sudo docker`。使用默认 VPC 和 us-east-1a、us-east-1b 的默认子网，需有公网出口。
+先确认目标账号和 Bedrock 模型权限。脚本会复用名为 `studiomaker` 的资源并更新角色策略、桶策略、CloudFront 分配及登录配置，建议为此应用使用独立环境。
 
 ```bash
-cd infra && npm install
-npx cdk deploy StudioMaker          # us-east-1，输出 Url 和 UserPoolId
+aws sts get-caller-identity
+python3 -m venv .venv
+.venv/bin/pip install -r backend/requirements.txt
+.venv/bin/python -u scripts/deploy_aws.py
 ```
 
-默认**关闭自助注册**（每个任务都消耗模型 token），由管理员创建用户，Cognito 会把临时密码发到用户邮箱，首次登录时修改：
+部署脚本构建 ECS 与 AgentCore 两个 ARM64 镜像，推送到 ECR，并输出站点地址和 Cognito 用户池 ID。
+ECS 的 `AGENT_RUNTIME_ARN` 指向模型服务。AgentCore 容器和本地开发环境保持该变量为空，直接访问 Bedrock。
+只发布网页时可用以下命令同步静态文件和 Cognito 回调地址。
 
 ```bash
-aws cognito-idp admin-create-user --user-pool-id <UserPoolId> \
+PYTHONPATH=scripts .venv/bin/python -c 'from deploy_aws import frontend; frontend("<CloudFront 域名>")'
+```
+
+默认关闭自助注册。管理员可用真实邮箱创建用户，Cognito 将发送临时密码，用户首次登录时修改。
+
+```bash
+aws cognito-idp admin-create-user --region us-east-1 --user-pool-id <UserPoolId> \
   --username alice@example.com --user-attributes Name=email,Value=alice@example.com Name=email_verified,Value=true
 ```
-
-开放注册：`npx cdk deploy -c selfSignUp=true`。用户可在登录页"忘记密码"自助重置；MFA（TOTP）为可选。
-
-部署前请在 Bedrock（us-east-1）开通所选模型的访问权限。只改前端时同样 `cdk deploy`。
 
 ## 本地验证
 
@@ -174,12 +189,11 @@ node --input-type=module --check < frontend/app.js
 | 变量 | 默认 | 说明 |
 |---|---|---|
 | `CLAUDE_EFFORT` | `high` | 生成分镜的推理强度（渲染强度由前端"制作精度"决定） |
-| `MAX_PARALLEL_SHOTS` | `6` | 同时编写/渲染的镜头数 |
+| `MAX_PARALLEL_SHOTS` | `2` | 部署时同时编写/渲染的镜头数（本地默认 4） |
 | `MAX_FIX_ATTEMPTS` | `2` | 渲染报错后让模型修复的次数 |
 
 ## 成本与耗时
 
-- 只有模型 token 费用（+ Polly），没有按视频秒数计费。每个镜头约 1 次编写 + 1 次审片调用。
-- effort=high 时编写一个镜头约 5–10 分钟，镜头并行；4 镜头 44 秒的视频实测约 14 分钟出片。
-- 常驻成本：NAT Gateway ×1、内部 ALB、API Fargate 任务 ×1（Worker 空闲时缩到 0，首个任务冷启动约 3 分钟）。
-- 媒体桶与任务表设为 RETAIN，`cdk destroy` 后需手动删除。
+- 按用量计费的项目包括 Bedrock 推理、AgentCore 运行时、Polly、渲染任务、存储及流量。每个镜头通常需要 1 次编写和 1 次审片，修复会增加调用。
+- 内部 ALB、常驻 API Fargate 任务及公网 IPv4 持续计费。任务通过公网 IPv4 出站，安全组限制入站。Worker 空闲时缩到 0，再次提交任务会有冷启动时间。
+- 脚本未提供一键销毁功能。停用时需单独清理云资源，注意保留需要的 S3 成片和 DynamoDB 任务记录。
