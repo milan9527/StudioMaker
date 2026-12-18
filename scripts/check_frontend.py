@@ -20,7 +20,7 @@ from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "backend"))
-from studiomaker import catalog
+from studiomaker import catalog, models
 
 
 class QuietHandler(SimpleHTTPRequestHandler):
@@ -36,10 +36,11 @@ def main():
     board = copy.deepcopy(catalog.TEMPLATE_BY_ID["bedtime-story"].storyboard)
     job = dict(id="ui-test", status="queued", mode="automatic", requirements="自定义故事",
                created_at=time.time(), storyboard={**board, "title": "自定义故事", "shots": []},
-               shots=[], settings=dict(resolution="720p", fps=24, quality="standard",
+               shots=[], settings=dict(model=models.ModelId.ASTRA, resolution="720p", fps=24, quality="standard",
                                       narration=True, voice="Zhiyu", speech_rate=90, subtitles=True, subtitle_size="m"),
                error=None, video_url=None, thumbnail_url=None, duration=None)
     submissions = []
+    briefs = []
     errors = []
     reject = [True]
     job_reads = []
@@ -51,7 +52,7 @@ def main():
         elif path == "/media/app/latest.json":
             data = {"version": "test"}
         elif path == "/api/catalog":
-            data = dict(templates=[t.model_dump() for t in catalog.TEMPLATES],
+            data = dict(models=models.MODELS, templates=[t.model_dump() for t in catalog.TEMPLATES],
                         styles=[s.model_dump(exclude={"brief"}) for s in catalog.STYLES], voices=catalog.VOICES)
         elif path == "/api/jobs/automatic":
             if reject[0]:
@@ -69,6 +70,7 @@ def main():
         elif path == "/api/jobs":
             data = [job]
         elif path == "/api/storyboard":
+            briefs.append(route.request.post_data_json)
             data = board
         elif path.endswith(".mp4"):
             route.fulfill(status=204)
@@ -144,6 +146,9 @@ def main():
             page.locator("#btnResumeTemplate").click()
             expect(page.locator("#btnStoryboard")).to_be_visible()
             expect(page.locator("#scene0")).to_have_value("保留我编辑过的镜头")
+            expect(page.locator("#btnOutput")).to_be_hidden()
+            expect(page.locator("#optModel")).to_have_value(models.ModelId.CLAUDE.value)
+            page.locator("#optModel").select_option(models.ModelId.ASTRA.value)
             page.locator('.tabs [data-tab="sound"]').click()
             page.locator("#optLanguage").select_option("ja-JP")
             page.locator("#modeAutomatic").click()
@@ -157,6 +162,8 @@ def main():
             page.locator("#btnChooseTemplate").click()
             page.locator('.rail [data-view="create"]').click()
             expect(page.locator("#idea")).to_have_value("")
+            expect(page.locator("#optModel")).to_have_value(models.ModelId.CLAUDE.value)
+            page.locator("#optModel").select_option(models.ModelId.ASTRA.value)
             page.locator("#idea").fill("给小学生讲光合作用，15秒竖屏，无旁白")
             page.locator("#btnAutomatic").click()
             expect(page.locator(".toast.err").last).to_contain_text("最多同时制作")
@@ -167,7 +174,9 @@ def main():
             expect(page.locator("#btnAutomatic")).to_be_disabled()
             assert len(submissions) == 1
             assert set(submissions[0]) == {"idea", "output"}  # previously selected template must not leak
-            assert set(submissions[0]["output"]) == {"resolution", "fps", "quality"}
+            assert set(submissions[0]["output"]) == {"model", "resolution", "fps", "quality"}
+            assert submissions[0]["output"]["model"] == models.ModelId.ASTRA
+            expect(page.locator("#optModel")).to_be_disabled()
 
             # Refresh starts empty even with a submitted job. Only explicitly opening the
             # library item resumes it; the server-side job continues independently.
@@ -184,7 +193,10 @@ def main():
             expect(page.locator("#automaticStatus")).to_contain_text("编排")
             job["status"], job["error"] = "failed", "测试规划失败"
             expect(page.locator("#btnPlanRetry")).to_be_visible()
+            page.locator("#optModel").select_option(models.ModelId.CLAUDE.value)
+            expect(page.locator("#btnPlanRetry")).to_contain_text("GPT-6.3 Astra")
             page.locator("#btnPlanRetry").click()
+            expect(page.locator("#optModel")).to_have_value(models.ModelId.ASTRA.value)
             expect(page.locator("#automaticStatus")).to_contain_text("排队")
             job.update(status="rendering", storyboard=board, shots=[{"status": "voice"} for _ in board["shots"]])
             expect(page.locator("#board")).to_be_visible()
@@ -228,6 +240,10 @@ def main():
                 page.locator("#btnChooseTemplate").click()
                 page.locator("#btnResumeTemplate").click()
                 expect(page.locator("#scene0")).to_have_value("保留我编辑过的镜头")
+            expect(page.locator("#optModel")).to_have_value(models.ModelId.ASTRA.value)
+            page.locator("#btnStoryboard").click()
+            expect(page.locator("#btnStoryboard")).to_be_enabled()
+            assert briefs[-1]["model"] == models.ModelId.ASTRA
             assert not errors, errors
             browser.close()
         print("PASS: empty startup with legacy automatic draft, empty refresh and Create navigation, explicit template/library opening, output panel, legacy migration, 33 templates, automatic lifecycle, 320/390/768px layouts")

@@ -1,4 +1,4 @@
-"""Claude Opus 5.5 writes each shot as a deterministic, code-driven HTML animation.
+"""The selected model writes each shot as a deterministic, code-driven HTML animation.
 
 The contract mirrors frame-accurate renderers such as Remotion: every frame is a pure
 function of time, so a headless browser can seek to any t and screenshot it.
@@ -6,7 +6,7 @@ function of time, so a headless browser can seek to any t and screenshot it.
 import base64
 import re
 
-from . import claude
+from . import models
 from .storyboard import Storyboard
 
 SYSTEM_PROMPT = """You are a senior motion designer who builds animations in code. You write one
@@ -75,31 +75,31 @@ def extract_html(text: str) -> str:
     m = re.search(r"```(?:html)?\s*\n(.*?)```", text, re.S)
     html = (m.group(1) if m else text).strip()
     if "<html" not in html.lower() and "<body" not in html.lower() and "<svg" not in html.lower():
-        raise claude.ClaudeError("Claude did not return an HTML document")
+        raise models.ModelError("Model did not return an HTML document")
     return html
 
 
 def write_shot(sb: Storyboard, index: int, duration: float, width: int, height: int,
-               effort: str | None = None) -> tuple[list, str]:
+               effort: str | None = None, *, model: models.ModelId) -> tuple[list, str]:
     """Returns (conversation so far, html) so follow-up fixes can continue the same thread."""
     messages = [{"role": "user", "content": [_context_block(sb), _shot_block(sb, index, duration, width, height)]}]
-    text, content = claude.complete(system=SYSTEM_PROMPT, messages=messages, effort=effort)
+    text, content = models.provider(model).complete(system=SYSTEM_PROMPT, messages=messages, effort=effort)
     return messages + [{"role": "assistant", "content": content}], extract_html(text)
 
 
-def fix_errors(messages: list, errors: list[str], effort: str | None = None) -> tuple[list, str]:
-    """Send render errors back to Claude and get a corrected document."""
+def fix_errors(messages: list, errors: list[str], effort: str | None = None, *, model: models.ModelId) -> tuple[list, str]:
+    """Send render errors back to the model and get a corrected document."""
     report = "\n".join(f"- {e}" for e in errors[:15])
     messages = messages + [{"role": "user", "content":
         f"Rendering this shot failed or looked wrong:\n{report}\n\n"
         "Fix the problems and reply with the complete corrected HTML document."}]
-    text, content = claude.complete(system=SYSTEM_PROMPT, messages=messages, effort=effort)
+    text, content = models.provider(model).complete(system=SYSTEM_PROMPT, messages=messages, effort=effort)
     return messages + [{"role": "assistant", "content": content}], extract_html(text)
 
 
 def review(messages: list, keyframes: list[tuple[float, bytes]],
-           effort: str | None = None) -> tuple[list, str | None]:
-    """Show Claude rendered keyframes; returns a revised HTML document, or None if it approves."""
+           effort: str | None = None, *, model: models.ModelId) -> tuple[list, str | None]:
+    """Show the model rendered keyframes; returns a revised HTML document, or None if it approves."""
     content: list = []
     for t, jpeg in keyframes:
         content.append({"type": "text", "text": f"Frame at t={t:.1f}s:"})
@@ -112,7 +112,7 @@ def review(messages: list, keyframes: list[tuple[float, bytes]],
         "design system. If the shot is good, reply with exactly APPROVED. Otherwise reply with "
         "the complete improved HTML document in a ```html block.")})
     messages = messages + [{"role": "user", "content": content}]
-    text, content = claude.complete(system=SYSTEM_PROMPT, messages=messages, effort=effort)
+    text, content = models.provider(model).complete(system=SYSTEM_PROMPT, messages=messages, effort=effort)
     if "```" not in text and "APPROVED" in text:
         return messages, None
     return messages + [{"role": "assistant", "content": content}], extract_html(text)

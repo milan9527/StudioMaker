@@ -5,6 +5,7 @@ import anthropic
 from anthropic import AnthropicBedrockMantle, BetaFallbackState, BetaRefusalFallbackMiddleware
 
 from . import config
+from .models import ModelError
 
 client = AnthropicBedrockMantle(
     aws_region=config.CLAUDE_REGION,
@@ -13,7 +14,7 @@ client = AnthropicBedrockMantle(
 )
 
 
-class ClaudeError(RuntimeError):
+class ClaudeError(ModelError):
     pass
 
 

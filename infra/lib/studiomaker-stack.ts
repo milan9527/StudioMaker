@@ -21,7 +21,7 @@ import * as sqs from 'aws-cdk-lib/aws-sqs';
  *   /*        -> S3 frontend bucket (OAC)
  *   /media/*  -> S3 media bucket (OAC)
  *   /api/*    -> VPC origin -> internal ALB -> ECS Fargate API service
- * SQS -> ECS Fargate worker service (scales on queue depth, 0..N): Claude writes each shot as an
+ * SQS -> ECS Fargate worker service (scales on queue depth, 0..N): the selected model writes each shot as an
  *        HTML animation, headless Chromium renders it, ffmpeg adds voice-over and subtitles
  * DynamoDB job table shared by API and worker. Cognito user pool for sign-in (managed login, PKCE).
  */
@@ -192,7 +192,7 @@ export class StudioMakerStack extends cdk.Stack {
     for (const role of [api.taskDefinition.taskRole, worker.taskDefinition.taskRole]) {
       jobsTable.grantReadWriteData(role);
       jobsQueue.grantSendMessages(role);
-      // Claude Opus 5.5 via the Bedrock Mantle (Messages API) endpoint
+      // Bedrock Mantle serves Claude Messages and GPT Responses
       role.addToPrincipalPolicy(new iam.PolicyStatement({
         actions: ['bedrock-mantle:CreateInference', 'bedrock-mantle:Get*', 'bedrock-mantle:List*'],
         resources: [`arn:aws:bedrock-mantle:us-east-1:${this.account}:project/*`],

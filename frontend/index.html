@@ -97,6 +97,7 @@
           <textarea id="idea" rows="4" maxlength="4000" placeholder="你想创作什么视频？&#10;描述主题、受众或画面，也可以直接粘贴素材。"></textarea>
           <div class="input-meta"><span>可指定时长、画幅、风格与配音</span><span class="num" id="ideaCount">0 / 4000</span></div>
           <div class="bar">
+            <label class="model-picker">模型<select id="optModel" aria-label="生成模型"></select></label>
             <button class="output-trigger" id="btnOutput" type="button" aria-expanded="false" aria-controls="videoSettings"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg><span id="outputSummary">1080p · 精细</span><span class="chevron">⌄</span></button>
             <span class="hint" id="briefHint">准备好，就开始创作</span>
             <button class="btn secondary hidden" id="btnStoryboard">先生成分镜</button>
@@ -140,7 +141,7 @@
           </div>
           <div class="field design-box">
             <div class="storyline hidden" id="storylineBox"><b>故事线</b><p id="storyline"></p><span id="creativeChoices" class="hint"></span></div>
-            <label for="design">设计规范<span class="hint">　所有镜头共享的配色、字体、角色与动效，Claude 会严格遵守</span></label>
+            <label for="design">设计规范<span class="hint">　所有镜头共享的配色、字体、角色与动效</span></label>
             <textarea class="input" id="design" rows="3"></textarea>
           </div>
           <div class="shots" id="shots"></div>
@@ -207,11 +208,11 @@
             <label class="switch"><span class="label">烧录字幕</span><input type="checkbox" id="optSubtitles" checked></label>
             <div class="field" id="subtitleSizeField"><span class="label">字幕字号</span><div class="segmented" data-key="subtitle_size" data-options="s,m,l" data-labels="小,中,大"></div></div>
           </div>
-          <p class="hint hidden" id="noNarrationHint">关闭旁白后，画面文字承担叙述，每个镜头由 Claude 决定时长。</p>
+          <p class="hint hidden" id="noNarrationHint">关闭旁白后，画面文字承担叙述，每个镜头由模型决定时长。</p>
         </div>
 
         <div class="panel hidden" data-panel="brand">
-          <p class="hint">填写后，Claude 会在结尾加入品牌落版，并使用品牌色。</p>
+          <p class="hint">填写后，模型会在结尾加入品牌落版，并使用品牌色。</p>
           <div class="field"><label for="brandName">品牌名称</label><input class="input" id="brandName" maxlength="60"></div>
           <div class="field"><label for="brandSlogan">口号</label><input class="input" id="brandSlogan" maxlength="120"></div>
           <div class="field"><label for="brandCta">行动号召</label><input class="input" id="brandCta" maxlength="120" placeholder="例如：立即下载 / 扫码报名"></div>

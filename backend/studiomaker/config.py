@@ -4,15 +4,16 @@ from pathlib import Path
 
 AWS_REGION = os.getenv("AWS_REGION", "us-east-1")
 
-# Claude (storyboard / script writer)
+# Bedrock models
 CLAUDE_REGION = os.getenv("CLAUDE_REGION", "us-east-1")
+ASTRA_REGION = os.getenv("ASTRA_REGION", CLAUDE_REGION)
 CLAUDE_MODEL = os.getenv("CLAUDE_MODEL", "anthropic.claude-opus-5-5")
 CLAUDE_FALLBACK_MODEL = os.getenv("CLAUDE_FALLBACK_MODEL", "anthropic.claude-opus-5")
 CLAUDE_EFFORT = os.getenv("CLAUDE_EFFORT", "high")
 
-# Shot animation (Claude writes HTML, headless Chromium renders it)
+# Shot animation (the model writes HTML, headless Chromium renders it)
 MAX_PARALLEL_SHOTS = int(os.getenv("MAX_PARALLEL_SHOTS", "4"))
-MAX_FIX_ATTEMPTS = int(os.getenv("MAX_FIX_ATTEMPTS", "2"))      # render errors sent back to Claude
+MAX_FIX_ATTEMPTS = int(os.getenv("MAX_FIX_ATTEMPTS", "2"))      # render errors sent back to the model
 MIN_SHOT_SECONDS = 3.0
 
 # Text-to-speech

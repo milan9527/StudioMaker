@@ -7,17 +7,20 @@ import tempfile
 import unittest
 from contextlib import ExitStack
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 os.environ["AWS_ACCESS_KEY_ID"] = "offline-test"
 os.environ["AWS_SECRET_ACCESS_KEY"] = "offline-test"
 os.environ["AWS_EC2_METADATA_DISABLED"] = "true"
 
+import httpx
+import openai
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
 import app
-from studiomaker import catalog, director, pipeline, store
+from studiomaker import astra, catalog, claude, director, models, pipeline, store
 from studiomaker.auth import User, current_user
 from studiomaker.storyboard import Storyboard
 
@@ -67,7 +70,7 @@ class DirectorTests(unittest.TestCase):
             director.AutomaticRequest(idea="   ")
 
     def test_output_preferences_survive_automatic_choices(self):
-        with patch.object(director.claude, "parse", return_value=sample_plan(narration=False)) as parse:
+        with patch.object(claude, "parse", return_value=sample_plan(narration=False)) as parse:
             board, settings = director.plan_video("无旁白睡前故事", store.RenderSettings(resolution="720p", fps=24, quality="standard"))
         self.assertEqual((settings.resolution, settings.fps, settings.quality), ("720p", 24, "standard"))
         self.assertFalse(settings.narration)
@@ -184,6 +187,72 @@ class ProductionTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             self.create()
         self.assertEqual(next(iter(self.jobs.values())).status, "failed")
+
+    def test_manual_selection_and_legacy_job(self):
+        app.app.dependency_overrides[current_user] = lambda: User("alice", "alice")
+        self.addCleanup(app.app.dependency_overrides.clear)
+        client = TestClient(app.app)
+        self.assertEqual(client.get("/api/catalog").json()["models"], models.MODELS)
+        invalid = client.post("/api/storyboard", json={"idea": "故事", "model": "unknown"})
+        self.assertEqual(invalid.status_code, 422)
+        with patch.object(astra.client.responses, "create") as create:
+            create.return_value.status = "completed"
+            create.return_value.output_text = sample_plan().storyboard.model_dump_json()
+            board = client.post("/api/storyboard", json={"idea": "故事", "model": models.ModelId.ASTRA})
+            self.assertEqual(board.status_code, 200)
+            self.assertEqual(create.call_args.kwargs["model"], models.ModelId.ASTRA)
+            self.assertTrue(create.call_args.kwargs["text"]["format"]["strict"])
+        job = client.post("/api/jobs", json={"storyboard": board.json(),
+                                             "settings": {"model": models.ModelId.ASTRA}}).json()
+        self.assertEqual(job["settings"].pop("model"), models.ModelId.ASTRA)
+        self.assertEqual(store.Job.model_validate(job).settings.model, models.ModelId.CLAUDE)
+
+    def test_astra_access_denied(self):
+        app.app.dependency_overrides[current_user] = lambda: User("alice", "alice")
+        self.addCleanup(app.app.dependency_overrides.clear)
+        denied = openai.AuthenticationError("unavailable", body=None, response=httpx.Response(
+            401, request=httpx.Request("POST", "https://example.com/v1/responses")))
+        with patch.object(astra.client.responses, "create", side_effect=denied):
+            response = TestClient(app.app).post("/api/storyboard", json={
+                "idea": "故事", "model": models.ModelId.ASTRA})
+        self.assertEqual(response.status_code, 502)
+        self.assertIn("模型访问权限", response.json()["detail"])
+
+    def test_astra_automatic_retry(self):
+        app.app.dependency_overrides[current_user] = lambda: User("alice", "alice")
+        self.addCleanup(app.app.dependency_overrides.clear)
+        response = TestClient(app.app).post("/api/jobs/automatic", json={
+            "idea": "故事", "output": {"model": models.ModelId.ASTRA}})
+        self.assertEqual(response.status_code, 202)
+        jid = response.json()["id"]
+        with patch.object(astra.client.responses, "create") as create, \
+                patch.object(pipeline, "_render_shot", side_effect=self.rendered):
+            create.return_value.status = "incomplete"
+            pipeline.run_job(jid)
+            self.assertEqual(self.jobs[jid].status, "failed")
+            pipeline.retry_job(self.jobs[jid])
+            create.return_value.status = "completed"
+            create.return_value.output_text = sample_plan().model_dump_json()
+            pipeline.run_job(jid)
+            self.assertEqual(create.call_count, 2)
+            self.assertEqual(self.jobs[jid].status, "done")
+            self.assertEqual(self.jobs[jid].settings.model, models.ModelId.ASTRA)
+
+    def test_astra_animation_repair_and_review(self):
+        job = pipeline.start_job(sample_plan().storyboard, owner="alice",
+                                 settings=store.RenderSettings(model=models.ModelId.ASTRA))
+        with patch.object(pipeline.renderer, "render") as render, \
+                patch.object(astra.client.responses, "stream") as stream:
+            render.side_effect = [SimpleNamespace(errors=["bad frame"]),
+                                  SimpleNamespace(errors=[], keyframes=[(0.0, b"jpeg")])]
+            stream.return_value.__enter__.return_value.get_final_response.side_effect = [
+                SimpleNamespace(status="completed", output_text=t)
+                for t in ("<html>first</html>", "<html>fixed</html>", "APPROVED")]
+            self.assertEqual(pipeline._animate(job, 0, 5, Path("unused.mp4")), "<html>fixed</html>")
+            self.assertEqual(stream.call_count, 3)
+            turns = stream.call_args.kwargs["input"]
+            self.assertEqual(turns[-2], {"role": "assistant", "content": "<html>fixed</html>"})
+            self.assertEqual(turns[-1]["content"][1]["image_url"], "data:image/jpeg;base64,anBlZw==")
 
     def test_api_validation_capacity_and_ownership(self):
         app.app.dependency_overrides[current_user] = lambda: User("alice", "alice")

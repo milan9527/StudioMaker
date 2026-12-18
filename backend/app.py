@@ -1,4 +1,4 @@
-"""StudioMaker API service (Claude Opus 5.5 storyboard + animation render jobs).
+"""StudioMaker API service (Bedrock storyboard + animation render jobs).
 
 Served behind CloudFront at /api/*; the static frontend lives in S3.
 Run locally:  uvicorn app:app --port 8000
@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 
 from studiomaker import catalog, pipeline, store
 from studiomaker.auth import User, current_user
-from studiomaker.claude import ClaudeError
+from studiomaker.models import MODELS, ModelError
 from studiomaker.director import AutomaticRequest
 from studiomaker.storyboard import Brief, Storyboard, generate_storyboard
 
@@ -36,14 +36,14 @@ def me(user: User = Depends(current_user)):
 @app.get("/api/catalog")
 def get_catalog(user: User = Depends(current_user)):
     return {"templates": catalog.TEMPLATES, "styles": [s.model_dump(exclude={"brief"}) for s in catalog.STYLES],
-            "voices": catalog.VOICES}
+            "voices": catalog.VOICES, "models": MODELS}
 
 
 @app.post("/api/storyboard", response_model=Storyboard)
 def create_storyboard(brief: Brief, user: User = Depends(current_user)):
     try:
         return generate_storyboard(brief)
-    except ClaudeError as e:
+    except ModelError as e:
         raise HTTPException(status_code=502, detail=str(e))
 
 

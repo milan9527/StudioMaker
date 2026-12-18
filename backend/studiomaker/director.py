@@ -1,18 +1,11 @@
 """Plan a complete video from free-form requirements, without a template."""
 import json
-from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
 
-from . import catalog, claude
-from .store import RenderSettings
+from . import catalog, models
+from .store import OutputSettings, RenderSettings
 from .storyboard import SYSTEM_PROMPT, Storyboard
-
-
-class OutputSettings(BaseModel):
-    resolution: Literal["720p", "1080p"] = "1080p"
-    fps: Literal[24, 30] = 30
-    quality: Literal["standard", "fine", "ultra"] = "fine"
 
 
 class AutomaticRequest(BaseModel):
@@ -94,7 +87,7 @@ def plan_video(idea: str, settings: RenderSettings) -> tuple[Storyboard, RenderS
         "styles": [s.model_dump() for s in catalog.STYLES],
         "voices": catalog.VOICES,
     }
-    plan = claude.parse(
+    plan = models.provider(settings.model).parse(
         system=SYSTEM_PROMPT + DIRECTOR_PROMPT,
         messages=[{"role": "user", "content": json.dumps(context, ensure_ascii=False)}],
         output_format=VideoPlan,
