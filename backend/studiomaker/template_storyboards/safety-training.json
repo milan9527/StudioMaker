@@ -1,0 +1,36 @@
+{
+  "title": "这封紧急邮件，先别急着点",
+  "language": "zh-CN",
+  "voice_gender": "female",
+  "aspect_ratio": "16:9",
+  "style_id": "lineart",
+  "storyline": "这封紧急邮件，先别急着点 → 看清发件人，而不只是名字 → 链接和附件，多核实一步 → 换一条渠道确认 → 保留线索，按流程报告",
+  "design": "Single-weight line-art drawn on screen: SVG strokes animated with stroke-dashoffset like a whiteboard explainer, minimal spot color fills. Palette: background #FFFFFF, primary #222831, accent #3A86FF, secondary #FFBE0B, text #E5E5E5. Use Noto Sans CJK SC for Chinese text, bold headlines at 7% of frame height and regular labels at 4%. Keep the bottom 16% clear for subtitles and a 7% safe margin around the frame. Recurring objects and characters must keep identical colors, proportions and distinguishing details throughout all shots. Use a single focal illustration occupying about 55% of the frame, with small supporting labels. Reveal elements in narration order using gentle ease-in-out transforms; end each shot with a settled composition that flows into the next. Prefer simple paths and flat layered shading over costly blur filters. All illustrations are schematic, built from code, with no external assets.",
+  "shots": [
+    {
+      "scene": "Headline in Chinese: “这封紧急邮件，先别急着点”. Draw an email card with a generic masked sender and exaggerated 紧急 label. A pointer stops before the button; a pause circle appears. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "收到一封要求立刻重置密码的邮件，先停一下。制造紧迫感，是可疑消息常见的手法。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “看清发件人，而不只是名字”. Magnify the sender area into separate 显示名称 and 完整地址 boxes. Underline the domain portion of a clearly illustrative example.invalid address. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "显示名称可以被模仿。检查完整的发件地址和上下文，但地址看起来正确，也不代表邮件一定可信。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “链接和附件，多核实一步”. A button label lifts to expose a symbolic destination card. Draw a detour to an existing trusted bookmark; keep all links illustrative and non-clickable. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "不要因为按钮写着登录，就直接输入账号。对不确定的链接或附件，先通过已知入口查证。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “换一条渠道确认”. Split the screen into the suspicious mail and a known contact card. A phone icon bridges to the known contact while the reply arrow remains inactive. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "如果邮件涉及转账、密码或敏感资料，通过原有电话、内部系统等独立渠道确认，不要只回复这封邮件。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “保留线索，按流程报告”. Draw a final checklist: 暂停操作, 独立核实, 按流程报告. Fold the mail into an evidence folder and send it to a generic 安全支持 icon. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "发现异常，保留邮件并按组织的安全流程报告。已经操作过，也要及时说明，让支持人员尽快处理。",
+      "seconds": 8.0
+    }
+  ]
+}

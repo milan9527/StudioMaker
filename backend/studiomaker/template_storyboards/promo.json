@@ -1,0 +1,29 @@
+{
+  "title": "优选好物 双十一全场5折",
+  "language": "zh-CN",
+  "voice_gender": "female",
+  "aspect_ratio": "9:16",
+  "design": "Memphis pop style on a cream background #FFF4E0. Colors: hot pink #FF3E8A (primary), sunny yellow #FFD23F (accent), cyan #2EC4F1 (secondary), purple #7B2FF7 (pop shapes) and black #111111 (outlines and text). Every shape has a thick black outline about 0.8% of frame width with a hard black offset shadow, shifted 1.5% down and right. Recurring decor: pink squiggles, cyan zigzags, yellow dot grids, purple triangles and confetti half-circles that drift and wobble at the frame edges. Recurring hero object: a yellow 12-point starburst badge, about 45% of frame width, with black outline and pink text '5折'. Typography: Noto Sans CJK SC Black; headlines about 9% of frame height, numbers up to 16%, labels about 4%; text is black or white with black stroke. Motion is fast and bouncy. Elements scale in with an elastic overshoot (back-out / spring easing, 0.3–0.5s) and squash-and-stretch on landing. Transitions are hard cuts with a confetti burst or a diagonal zigzag wipe. Keep the bottom 15% of the frame clear for subtitles.",
+  "shots": [
+    {
+      "scene": "Cream background. Squiggles, zigzags and dots pop in from all edges with elastic jitter. The large text '双十一' slams down from the top at center (about 11% of frame height), squashes on impact, and shakes the frame. A confetti explosion bursts behind it. The yellow starburst badge '5折' then spins in from tiny to full size below the title, overshoots and wobbles. The small label '全场' pops beside it. The shot ends on a zoom into the badge.",
+      "narration": "双十一来了！优选好物全场五折，一年就这一次！",
+      "seconds": 4.0
+    },
+    {
+      "scene": "A zigzag wipe reveals a pink price card with a black outline at center (70% of frame width). It shows a flat illustrated shopping bag icon on top. Below it, '原价 ¥398' appears in black, and a thick pink marker line slashes through it from left to right. The number then drops and shrinks, while a huge '¥199' bounces up in yellow with a black stroke (about 16% of frame height). A cyan arrow pointing down shows the drop. The label '直降一半' pops in on a purple ribbon. Coins and confetti rain down.",
+      "narration": "原价三百九十八，现在只要一百九十九！每件都是半价，省下的全是真金白银。",
+      "seconds": 6.0
+    },
+    {
+      "scene": "Confetti clears to reveal a cyan gift box with a pink ribbon and black outline at the upper center. It bounces three times, then the lid pops open and stars spray out. The text '前1000名 送礼盒' stamps in above it. Below, a black-bordered yellow countdown panel shows four digit tiles: '00:23:59:59'. The seconds flip rapidly with springy tile flips, and the label '仅限11月11日' sits beneath it. The background zigzags pulse faster.",
+      "narration": "前一千名下单，再送限定惊喜礼盒！活动仅限十一月十一日，倒计时已经开始。",
+      "seconds": 6.0
+    },
+    {
+      "scene": "The countdown panel shrinks into a corner as a hot pink full-frame burst expands from the center. The brand name '优选好物' drops in large in white with a black stroke. The slogan '一年一次，全场五折' appears below on a yellow ribbon, and the starburst '5折' badge spins beside it. A big black-outlined yellow button labeled '立即抢购' bounces into the lower-middle area and pulses repeatedly, with a cartoon hand cursor tapping it. A final confetti blast fills the frame.",
+      "narration": "名额有限，手慢就没了！优选好物，一年一次，全场五折，立即抢购！",
+      "seconds": 5.0
+    }
+  ]
+}

@@ -1,0 +1,142 @@
+"""Turn a user's brief into a shot-by-shot storyboard with Claude Opus 5.5.
+
+The storyboard fixes one design system for the whole video so that shots, which
+are animated independently and in parallel, still look like one piece.
+"""
+from typing import List, Literal
+
+from pydantic import BaseModel, Field
+
+from . import catalog, claude
+
+AspectRatio = Literal["16:9", "9:16", "1:1"]
+
+
+class Shot(BaseModel):
+    scene: str = Field(description="What the animation shows and how it moves (English)")
+    narration: str = Field(description="Voice-over line for this shot in the video's language; empty when narration is off")
+    seconds: float = Field(default=5.0, description="Shot length in seconds when narration is off (3-10)")
+
+
+class Storyboard(BaseModel):
+    title: str
+    language: str = Field(description="BCP-47 code of the video language, e.g. zh-CN, en-US")
+    voice_gender: Literal["female", "male"]
+    aspect_ratio: AspectRatio
+    design: str = Field(description="Shared design system for every shot (English)")
+    shots: List[Shot]
+    storyline: str = Field(default="", description="Concise narrative arc in the video's language: opening, development, ending")
+    style_id: str = Field(default="", description="Visual style ID from the provided style catalog")
+
+
+class Brand(BaseModel):
+    name: str = Field(default="", max_length=60)
+    slogan: str = Field(default="", max_length=120)
+    call_to_action: str = Field(default="", max_length=120)
+    colors: List[str] = Field(default_factory=list, max_length=6)
+
+
+class Brief(BaseModel):
+    idea: str = Field(min_length=2, max_length=4000)
+    template_id: str | None = None
+    style_id: str | None = None                       # None / "auto": Claude chooses
+    aspect_ratio: AspectRatio | None = None
+    shots: int | None = Field(default=None, ge=1, le=12)
+    target_seconds: int | None = Field(default=None, ge=10, le=180)
+    language: str | None = None                       # e.g. zh-CN; None: follow the idea's language
+    audience: str = Field(default="", max_length=200)
+    tone: str = Field(default="", max_length=100)
+    pacing: Literal["calm", "standard", "fast"] | None = None
+    narration: bool = True
+    brand: Brand | None = None
+
+
+SYSTEM_PROMPT = """You are the creative director of a motion-design studio. Every shot of the video
+is later built as a code-driven animation (HTML, CSS, SVG, Canvas 2D — no photos, no video
+footage, no external assets) by an animator who sees only the design system and that one shot's
+description. A TTS voice reads the narration and subtitles are burned in at the bottom.
+
+Plan the video:
+- Organize the supplied material into a coherent story: a hook, logical development, and a
+  useful conclusion. Write this arc in storyline, in the video's language. Preserve supplied
+  facts; do not invent customer testimonials, statistics, sources, prices or contact details.
+- Follow the brief's template structure, style direction, brand, shot count, aspect ratio,
+  target length, audience, tone and pacing whenever they are given. Otherwise choose 4-8 shots
+  and 16:9 (9:16 for vertical/short-video platforms such as TikTok, Douyin, Reels, Shorts).
+- Choose a visual approach that code animates well: kinetic typography, flat or isometric
+  illustration built from shapes, icons, charts and data visualisation, diagrams, maps, particle
+  and generative effects, UI mockups, geometric abstraction, paper-cut or line-art styles.
+  Photorealism is not possible; translate real-world subjects into a stylised illustration.
+
+design (English, about 80-150 words) — everything shots must share:
+- palette as 4-6 hex colors with roles (background, primary, accent, text...); use the brand
+  colors when given
+- typography (weights, scale; fonts available are "Noto Sans CJK SC" / "Noto Serif CJK SC" and
+  generic families only)
+- illustration style, recurring characters or objects described precisely enough to redraw
+  identically, motion language (easing, pacing, transition style between shots)
+- express every size as a proportion of the frame (e.g. "headline about 9% of frame height",
+  "60% of frame width"), never in pixels: the animator's canvas size is chosen at render time
+
+scene (English, 40-90 words) for each shot: layout, the elements on screen, how they enter,
+move and exit, and what on-screen text (if any) appears, in the video's language. Keep on-screen
+text short (titles, numbers, labels) unless narration is off. Each shot should end in a state
+that flows into the next.
+
+narration (in the video's language): one continuous script with a hook at the start and a clear
+ending. 1-3 sentences per shot; a shot lasts as long as its narration (about 4 Chinese characters
+or 2.5 English words per second at normal pace). Size the script to the target length.
+
+Pacing: calm = longer shots, slower easing, breathing room; standard; fast = short punchy
+lines, snappy motion, frequent changes.
+
+When a brand is given, end with a brand card (name, slogan, call to action) unless the template
+says otherwise. Content must be suitable for a general audience."""
+
+NO_NARRATION = """Narration is OFF for this video: set every narration to "" and give each shot
+`seconds` (3-10). The on-screen text must carry the message, so write the exact on-screen copy
+into each scene and keep it readable within the shot's length."""
+
+def _brief_text(brief: Brief) -> str:
+    parts = [f"Idea: {brief.idea.strip()}"]
+    template = catalog.TEMPLATE_BY_ID.get(brief.template_id or "")
+    if template:
+        parts.append(f"Template: {template.name} ({template.category}). Structure: {template.structure}")
+    style = catalog.STYLE_BY_ID.get(brief.style_id or "")
+    if style:
+        parts.append(f"Visual style ID {style.id} ({style.name}): {style.brief}")
+    else:
+        parts.append("Choose a style ID from: " + "; ".join(f"{s.id}: {s.name}" for s in catalog.STYLES))
+    if brief.aspect_ratio:
+        parts.append(f"Aspect ratio: {brief.aspect_ratio}")
+    if brief.shots:
+        parts.append(f"Number of shots: exactly {brief.shots}")
+    if brief.target_seconds:
+        parts.append(f"Target length: about {brief.target_seconds} seconds")
+    if brief.language:
+        parts.append(f"Video language: {brief.language}")
+    if brief.audience:
+        parts.append(f"Audience: {brief.audience}")
+    if brief.tone:
+        parts.append(f"Tone: {brief.tone}")
+    if brief.pacing:
+        parts.append(f"Pacing: {brief.pacing}")
+    b = brief.brand
+    if b and (b.name or b.slogan or b.call_to_action or b.colors):
+        brand = [f"name: {b.name}" if b.name else "", f"slogan: {b.slogan}" if b.slogan else "",
+                 f"call to action: {b.call_to_action}" if b.call_to_action else "",
+                 f"brand colors: {', '.join(b.colors)}" if b.colors else ""]
+        parts.append("Brand: " + "; ".join(x for x in brand if x))
+    if not brief.narration:
+        parts.append(NO_NARRATION)
+    return "\n".join(parts)
+
+
+def generate_storyboard(brief: Brief) -> Storyboard:
+    sb = claude.parse(system=SYSTEM_PROMPT, messages=[{"role": "user", "content": _brief_text(brief)}],
+                      output_format=Storyboard)
+    if not brief.narration:
+        for shot in sb.shots:
+            shot.narration = ""
+            shot.seconds = min(10.0, max(3.0, shot.seconds))
+    return sb

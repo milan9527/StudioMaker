@@ -1,0 +1,29 @@
+{
+  "title": "认识四季：春夏秋冬",
+  "language": "zh-CN",
+  "voice_gender": "female",
+  "aspect_ratio": "16:9",
+  "design": "Memphis pop for kids. Palette: background cream #FFF4E0, sunny yellow #FFD23F, hot pink #FF5DA2, teal #00C2B8, violet #7B4DFF, ink black #1A1A1A for all outlines and text. Every shape has a thick black outline of about 0.8% of frame height. Scattered decorations: squiggles, polka dots, zigzags, triangles and confetti that drift slowly. Mascot 季季: a round yellow ball about 22% of frame height, two black dot eyes, pink oval cheeks, small smiling mouth, tiny teal two-leaf sprout on top, stubby round arms. Typography: Noto Sans CJK SC Black. Headlines are about 12% of frame height and labels about 6%, in black with a pink offset shadow. Motion: bouncy elastic overshoot easing, calm pacing with gentle idle bobbing. Each shot ends with a circular color wipe into the next shot.",
+  "shots": [
+    {
+      "scene": "Cream background with confetti, dots and squiggles drifting in. 季季 pops up from the bottom center with an elastic bounce and waves one arm. Its sprout wiggles. Four round badges then bounce in one by one in an arc above it: a pink flower (春), a yellow sun (夏), an orange-teal leaf (秋) and a violet snowflake (冬), each with its label. A headline “四季” stretches in at the top. The spring badge then grows and fills the frame in a pink circular wipe.",
+      "narration": "小朋友，你好！我是季季。一年有四个季节：春、夏、秋、冬。我们一起去看看吧！",
+      "seconds": 5.0
+    },
+    {
+      "scene": "Split frame. Left half is pink-tinted spring: flat green grass with zigzag edges grows up, round flowers pop open one by one, and the label “春天” bounces in. 季季 sniffs a flower. Then the right half wipes in yellow for summer: a big sun with zigzag rays spins slowly, teal water waves squiggle along the bottom, and the label “夏天” appears. 季季 hops over in a striped swim ring. The frame ends in a teal circular wipe.",
+      "narration": "春天到，花儿开，小草绿了。夏天到，太阳大大的，天气热热的。",
+      "seconds": 5.0
+    },
+    {
+      "scene": "Split frame. Left half is autumn: a round tree whose leaves change from teal to orange and yellow, while leaves zigzag down and red apples bounce on the branches. The label “秋天” appears. 季季 catches a falling leaf. The right half wipes in violet for winter: white snowflakes and dots fall, and a snowman made of outlined circles assembles piece by piece with bounces. The label “冬天” appears. 季季 wears a pink scarf. The scene ends in a yellow wipe.",
+      "narration": "秋天到，树叶黄了，果子熟了。冬天到，下雪啦，我们来堆雪人！",
+      "seconds": 5.0
+    },
+    {
+      "scene": "Quiz card centered on a yellow background with a question mark wobbling: “哪个季节会下雪？” Four badges sit below: 春, 夏, 秋, 冬. After a pause, the 冬 badge glows and bounces, and a big check mark draws in. Confetti bursts out. All four badges circle around 季季, who jumps and waves goodbye. A final headline “下次见！” stretches in, then everything settles with gentle bobbing.",
+      "narration": "考考你：哪个季节会下雪？对啦，是冬天！春夏秋冬真好玩，小朋友，下次见！",
+      "seconds": 5.0
+    }
+  ]
+}

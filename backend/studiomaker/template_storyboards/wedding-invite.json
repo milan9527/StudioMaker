@@ -1,0 +1,36 @@
+{
+  "title": "林晨与许夏",
+  "language": "zh-CN",
+  "voice_gender": "female",
+  "aspect_ratio": "9:16",
+  "style_id": "papercut",
+  "storyline": "林晨与许夏 → 把日子，慢慢走成我们 → 诚挚邀请，你来见证 → 具体安排，稍后与你确认 → 期待，与你相见",
+  "design": "Layered paper-cut look: stacked organic shapes with soft drop shadows between layers, subtle paper grain via SVG noise, gentle parallax between layers. Palette: background #F6E7D2, primary #C8553D, accent #588B8B, secondary #F28F3B, text #2D3142. Use Noto Sans CJK SC for Chinese text, bold headlines at 7% of frame height and regular labels at 4%. Keep the bottom 16% clear for subtitles and a 7% safe margin around the frame. Recurring objects and characters must keep identical colors, proportions and distinguishing details throughout all shots. Use a single focal illustration occupying about 55% of the frame, with small supporting labels. Reveal elements in narration order using gentle ease-in-out transforms; end each shot with a settled composition that flows into the next. Prefer simple paths and flat layered shading over costly blur filters. All illustrations are schematic, built from code, with no external assets.",
+  "shots": [
+    {
+      "scene": "Headline in Chinese: “林晨与许夏”. Two paper name cards reading 林晨 and 许夏 slide together inside a floral oval. Warm cream, dusty rose and sage leaves unfold around them. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "从相遇，到一起走过平凡的日子。我们想把这份喜悦，分享给一直陪伴我们的你。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “把日子，慢慢走成我们”. Illustrate two consistent anonymous paper silhouettes at a table, then walking beneath a street lamp. Transition with a ribbon, without inventing dates or specific places. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "一起吃过的晚饭，一起走过的街道，让生活多了一个可以分享的人。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “诚挚邀请，你来见证”. A folded envelope opens into an invitation card. Couple names remain at top; center the words 诚挚邀请 and surround them with restrained petal movement. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "我们即将开启新的生活，也诚挚邀请你来见证这个时刻。你的到来，会让这一天更加温暖。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “具体安排，稍后与你确认”. Show two tasteful cards labeled 日期待确认 and 地点待确认, each with calendar or location icon. Do not insert a fictional date, venue or QR code. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "婚礼日期、地点和到场安排，会通过正式邀请另行确认。请留意我们之后发出的消息。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “期待，与你相见”. Close the invitation with the two names, a ribbon knot and the line 期待与你相见. Hold the final card long enough to read while petals settle. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "谢谢你出现在我们的故事里。期待与你相见，一起留下新的回忆。",
+      "seconds": 8.0
+    }
+  ]
+}

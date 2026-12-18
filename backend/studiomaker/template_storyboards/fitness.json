@@ -1,0 +1,36 @@
+{
+  "title": "坐久了，起来动一动",
+  "language": "zh-CN",
+  "voice_gender": "female",
+  "aspect_ratio": "9:16",
+  "style_id": "lineart",
+  "storyline": "坐久了，起来动一动 → 先站起来，走几步 → 肩膀轻轻放松 → 回到座位，调整一下 → 把休息留进行程里",
+  "design": "Single-weight line-art drawn on screen: SVG strokes animated with stroke-dashoffset like a whiteboard explainer, minimal spot color fills. Palette: background #FFFFFF, primary #222831, accent #3A86FF, secondary #FFBE0B, text #E5E5E5. Use Noto Sans CJK SC for Chinese text, bold headlines at 7% of frame height and regular labels at 4%. Keep the bottom 16% clear for subtitles and a 7% safe margin around the frame. Recurring objects and characters must keep identical colors, proportions and distinguishing details throughout all shots. Use a single focal illustration occupying about 55% of the frame, with small supporting labels. Reveal elements in narration order using gentle ease-in-out transforms; end each shot with a settled composition that flows into the next. Prefer simple paths and flat layered shading over costly blur filters. All illustrations are schematic, built from code, with no external assets.",
+  "shots": [
+    {
+      "scene": "Headline in Chinese: “坐久了，起来动一动”. Draw an office worker at a desk and a clock with no prescribed interval. A gentle notification bubble appears reading 休息一下; the character looks up. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "工作投入时，很容易一直坐着。找一个合适的间隙，给身体一点活动的机会。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “先站起来，走几步”. The character pushes the chair back, stands with feet planted, then follows a short clear walkway. Keep movements slow and show a clutter-free floor. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "先慢慢起身，在安全的空间里走几步。不用追求强度，让身体从长时间保持的姿势里换出来。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “肩膀轻轻放松”. Front-view character raises and lowers shoulders with small curved arrows. Use a limited movement range and a relaxed face; label 缓慢·舒适. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "肩膀轻轻抬起，再自然放下。动作缓慢，以舒适为限，不要用力甩动或追求幅度。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “回到座位，调整一下”. The desk returns. Adjust monitor and chair subtly; the character looks toward a distant window. Highlight feet resting on the floor without medical measurement claims. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "回到座位时，看看屏幕、桌面和椅子是否方便使用。换个舒服的姿势，也给眼睛一点远眺的时间。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “把休息留进行程里”. A daily task list receives a small 休息活动 card between work items. End with a relaxed standing silhouette and the readable line 不适时停止. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "让短暂活动成为日常提醒。如果出现疼痛、头晕等不适，停止动作，必要时寻求专业帮助。",
+      "seconds": 8.0
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "title": "输入网址之后，发生了什么",
+  "language": "zh-CN",
+  "voice_gender": "female",
+  "aspect_ratio": "16:9",
+  "style_id": "blueprint",
+  "storyline": "输入网址之后，发生了什么 → 先找到服务器在哪里 → 建立通信连接 → 发送请求，接收内容 → 最后，画成你看到的页面",
+  "design": "Engineering blueprint: deep blue background with a fine grid, white wireframe drawings, dimension lines and callouts that draw on, monospace annotations. Palette: background #0B3D91, primary #FFFFFF, accent #7FB3FF, secondary #FFD166, text #06245C. Use Noto Sans CJK SC for Chinese text, bold headlines at 7% of frame height and regular labels at 4%. Keep the bottom 16% clear for subtitles and a 7% safe margin around the frame. Recurring objects and characters must keep identical colors, proportions and distinguishing details throughout all shots. Use a single focal illustration occupying about 55% of the frame, with small supporting labels. Reveal elements in narration order using gentle ease-in-out transforms; end each shot with a settled composition that flows into the next. Prefer simple paths and flat layered shading over costly blur filters. All illustrations are schematic, built from code, with no external assets.",
+  "shots": [
+    {
+      "scene": "Headline in Chinese: “输入网址之后，发生了什么”. Draw a browser wireframe on blueprint paper. Type 示例网站 in the address bar and send a bright dot toward a distant server outline. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "在浏览器里输入一个网址，页面很快就出现了。背后其实是一连串分工明确的步骤。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “先找到服务器在哪里”. Draw arrows from 浏览器 to 缓存 and then DNS. A symbolic domain card becomes an 地址 card; do not show a real IP or imply a full protocol trace. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "浏览器需要先把域名转换成网络地址。这个过程叫域名解析，也可能用到之前保存的缓存。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “建立通信连接”. Two endpoint blocks exchange three schematic pulses. Draw a lock around the path and label the sequence 建立连接·协商加密, avoiding protocol-specific packet claims. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "找到地址后，浏览器与服务器建立连接。访问安全网页时，还需要协商加密通信所用的信息。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “发送请求，接收内容”. An outgoing 请求 envelope reaches the server; returning labeled HTML, CSS, JS cards travel into separate browser lanes, then align together. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "浏览器发出请求，服务器返回页面需要的内容。文字、样式和脚本，可能来自不同的请求。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “最后，画成你看到的页面”. Convert the three cards into a rendered page with heading, colored box and button. Show the four-stage route underneath, ending with a clear 简化流程 label. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "浏览器理解内容、计算布局，再把页面绘制出来。找地址、建立连接、获取内容、绘制页面，就是这段旅程的简化版本。",
+      "seconds": 8.0
+    }
+  ]
+}

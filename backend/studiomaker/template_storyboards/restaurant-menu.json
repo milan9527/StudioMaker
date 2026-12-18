@@ -1,0 +1,36 @@
+{
+  "title": "午饭，吃点热乎的",
+  "language": "zh-CN",
+  "voice_gender": "female",
+  "aspect_ratio": "9:16",
+  "style_id": "memphis",
+  "storyline": "午饭，吃点热乎的 → 一碗现炒，一份认真 → 给自己一碗热汤 → 按今天的胃口来 → 暖碗食堂，等你开饭",
+  "design": "Memphis pop design: clashing bright colors, squiggles, dots, zigzags and confetti shapes, thick black outlines, bouncy elastic motion. Palette: background #FFF4E0, primary #FF6B6B, accent #4ECDC4, secondary #FFE66D, text #1A1A2E. Use Noto Sans CJK SC for Chinese text, bold headlines at 7% of frame height and regular labels at 4%. Keep the bottom 16% clear for subtitles and a 7% safe margin around the frame. Recurring objects and characters must keep identical colors, proportions and distinguishing details throughout all shots. Use a single focal illustration occupying about 55% of the frame, with small supporting labels. Reveal elements in narration order using gentle ease-in-out transforms; end each shot with a settled composition that flows into the next. Prefer simple paths and flat layered shading over costly blur filters. All illustrations are schematic, built from code, with no external assets.",
+  "shots": [
+    {
+      "scene": "Headline in Chinese: “午饭，吃点热乎的”. A clock reaches noon and becomes a round rice bowl. Steam curls upward; colorful vegetable shapes bounce gently into view. Show the fictional shop name 暖碗食堂. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "忙了一上午，午饭值得好好吃。暖碗食堂，想给赶时间的人留一顿热乎饭。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “一碗现炒，一份认真”. Show a stylized wok tossing green and orange vegetable shapes, then a serving spoon arranging them beside white rice. Keep the food illustrated with bold outlines, no photography. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "锅里现炒的菜，配上刚盛好的米饭。简单搭配，也能让一顿午餐吃得踏实。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “给自己一碗热汤”. A soup bowl slides next to the rice. Rounded tofu cubes and greens appear in the broth. Pull back to a small single-seat table with warm geometric light. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "想吃得清淡一点，就搭一碗热汤。一个人来，也可以慢慢把这顿饭吃完。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “按今天的胃口来”. Three menu tiles for 饭, 菜 and 汤 align vertically. A selection dot moves between them, then a speech bubble labeled 忌口请告知 opens; do not show fictional prices. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "饭、菜、汤，按自己的胃口搭配。点餐前查看当天菜单，有忌口记得提前告诉店员。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “暖碗食堂，等你开饭”. Menu tiles fold into a cheerful storefront sign reading 暖碗食堂. Add a small illustrated bowl logo and the line 今天也要好好吃饭. No map, address or unsupported hours. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "暖碗食堂，认真对待每一顿饭。到店前请查看门店实际营业时间和地址。",
+      "seconds": 8.0
+    }
+  ]
+}

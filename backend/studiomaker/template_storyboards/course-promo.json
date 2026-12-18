@@ -1,0 +1,36 @@
+{
+  "title": "手机拍照，从哪里学起",
+  "language": "zh-CN",
+  "voice_gender": "female",
+  "aspect_ratio": "9:16",
+  "style_id": "flat",
+  "storyline": "手机拍照，从哪里学起 → 给刚开始的你 → 三部分，逐步练习 → 每次只改一个问题 → 先了解，再报名",
+  "design": "Flat vector illustration from simple geometric shapes, no outlines, soft shadows made of darker flat tones, generous whitespace, friendly rounded forms. Palette: background #F3F6FB, primary #3D5AFE, accent #FFB74D, secondary #26A69A, text #263238. Use Noto Sans CJK SC for Chinese text, bold headlines at 7% of frame height and regular labels at 4%. Keep the bottom 16% clear for subtitles and a 7% safe margin around the frame. Recurring objects and characters must keep identical colors, proportions and distinguishing details throughout all shots. Use a single focal illustration occupying about 55% of the frame, with small supporting labels. Reveal elements in narration order using gentle ease-in-out transforms; end each shot with a settled composition that flows into the next. Prefer simple paths and flat layered shading over costly blur filters. All illustrations are schematic, built from code, with no external assets.",
+  "shots": [
+    {
+      "scene": "Headline in Chinese: “手机拍照，从哪里学起”. A phone viewfinder frames a simple plant and cup. The frame begins tilted, then settles onto a clear grid. Show the course title without testimonial badges. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "看到好看的场景，却不知道怎么拍？手机摄影入门课，从看懂画面开始。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “给刚开始的你”. Three friendly learner silhouettes hold phones. Place icons for light, subject and background around a central phone; connect them with simple directional arrows. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "这门示例课程面向零基础爱好者。用手边的手机，练习观察光线、安排主体和选择背景。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “三部分，逐步练习”. Build three stacked lesson cards: 构图, 用光, 练习. Demonstrate moving a subject off-center, shifting a lamp, then tapping a shutter on the same plant scene. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "先学构图，让主体更清楚；再认识光线，观察明暗变化；最后通过拍摄任务，把方法用起来。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “每次只改一个问题”. Present two illustrated viewfinder frames of the same subject. Remove background clutter in the second; a loop connects 拍摄, 观察, 调整, with no exaggerated improvement scores. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "练习时先定一个目标，例如背景更干净。拍完对照检查，再拍一次，比一下哪里发生了变化。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “先了解，再报名”. Lesson cards become a compact course information sheet titled 手机摄影入门. Highlight 课时, 授课方式, 练习要求 as inquiry topics; omit invented fees, dates and contacts. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "想参加课程，先了解实际课时、授课方式和作业要求。选适合自己节奏的学习安排。",
+      "seconds": 8.0
+    }
+  ]
+}

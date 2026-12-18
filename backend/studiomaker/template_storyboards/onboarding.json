@@ -1,0 +1,36 @@
+{
+  "title": "欢迎加入新的旅程",
+  "language": "zh-CN",
+  "voice_gender": "female",
+  "aspect_ratio": "16:9",
+  "style_id": "isometric",
+  "storyline": "欢迎加入新的旅程 → 先把工作入口准备好 → 认识与你协作的人 → 从一个小任务开始 → 有问题，就开口",
+  "design": "Isometric 2.5D illustration on a 30-degree grid: blocks, devices and buildings with three-tone shading (top light, left mid, right dark), clean diorama scenes. Palette: background #EEF1F8, primary #5B6CFF, accent #2EC4B6, secondary #FF9F1C, text #1D2140. Use Noto Sans CJK SC for Chinese text, bold headlines at 7% of frame height and regular labels at 4%. Keep the bottom 16% clear for subtitles and a 7% safe margin around the frame. Recurring objects and characters must keep identical colors, proportions and distinguishing details throughout all shots. Use a single focal illustration occupying about 55% of the frame, with small supporting labels. Reveal elements in narration order using gentle ease-in-out transforms; end each shot with a settled composition that flows into the next. Prefer simple paths and flat layered shading over costly blur filters. All illustrations are schematic, built from code, with no external assets.",
+  "shots": [
+    {
+      "scene": "Headline in Chinese: “欢迎加入新的旅程”. A friendly character enters an isometric office with a desk, welcome sign and three teammate silhouettes. The desk lamp turns on as a path lights up. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "第一天，不用急着把所有事情都记住。先认识环境、找到同伴，再一步步熟悉工作。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “先把工作入口准备好”. Place laptop, account and access-badge icons onto the desk. A checklist ticks 设备, 账号, 权限; a password field stays masked with dots. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "按照公司的实际指引开通工作账号，检查设备和必要权限。登录信息不要通过聊天随意转发。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “认识与你协作的人”. An organization diagram grows from the new employee to three labeled roles: 负责人, 团队伙伴, 支持同事. Connect a question bubble to the appropriate role. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "了解直属负责人、团队伙伴和支持同事。记清楚不同问题该联系谁，比一口气记住所有名字更实用。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “从一个小任务开始”. Create a task board with cards 目标, 时间, 标准. One task moves through 待办, 进行中, 已同步; an obstacle flag routes to a teammate. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "接到任务，先确认目标、交付时间和完成标准。有进展及时同步，遇到阻碍尽早说出来。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “有问题，就开口”. Return to the office desk. A guidebook opens beside a conversation bubble; teammates gather around the new employee. End with 一起把事情做好. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "入职是一段逐渐熟悉的过程。保存实际联系人和团队文档入口，让每一次提问都更容易找到答案。",
+      "seconds": 8.0
+    }
+  ]
+}

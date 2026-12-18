@@ -1,0 +1,39 @@
+{
+  "title": "凿空西域：张骞与丝绸之路",
+  "language": "zh-CN",
+  "voice_gender": "male",
+  "aspect_ratio": "16:9",
+  "design": "Chinese ink-wash (shuimo) style on rice paper. Palette: background rice paper #F2EBDC with faint fibrous noise; primary ink #1E1E1E; mid ink grey #6B6B66 for distant mountains; pale wash #B9B4A8 for mist and deserts; seal red #B23A2E, used sparingly for seals, the envoy's staff tassel and the route line; ochre #A68A5B for the western desert. Typography: Noto Serif CJK SC. Vertical calligraphic titles, bold, about 10% of frame height per character. Labels regular, about 4% of height, in ink grey. Keep the bottom 15% clear for subtitles. Illustration: blurred SVG ink strokes and layered washes; mountains in three tones of grey dissolving into mist. Recurring figure: Zhang Qian as a small black ink silhouette on a horse. He holds a tall staff (节) topped with three red tassels. Map: a hand-brushed ink outline of terrain, from Chang'an in the east to the Pamirs in the west. Motion: slow ease-in-out over 2-4 seconds. Strokes draw on like a brush, washes bleed outward, and mist drifts horizontally. Shots cross-dissolve through a wash of mist.",
+  "shots": [
+    {
+      "scene": "Rice-paper frame. Mist slowly parts left to right to reveal three layered ink mountain ranges. Each range bleeds into existence, darkest in front. A tiny horseman silhouette with the red-tasseled staff rides from the right toward the left horizon. At right, the vertical title '凿空西域' brushes on stroke by stroke, about 10% of height per character. A red seal reading '张骞' stamps beneath it with a soft press. Mist then thickens over the frame.",
+      "narration": "公元前一三九年，长安城外，一队使者向西而行。他们不会想到，脚下这条路，将连通此后两千年的东方与西方。",
+      "seconds": 5.0
+    },
+    {
+      "scene": "Mist clears to an ink map. Chang'an is marked with a small red dot at the right; a dark, jagged wash representing the Xiongnu spreads across the top. Small ink horsemen pulse along the northern border. Far to the left, a label '大月氏' fades in. A thin dashed red line extends hesitantly from Chang'an toward it. The vertical text '汉武帝 · 求使' appears at the upper right. The camera eases toward the westward line.",
+      "narration": "彼时，北方匈奴屡犯边境，汉朝饱受其扰。年轻的汉武帝听闻，西方的大月氏与匈奴有世仇，便招募使者前往联络。郎官张骞，应募而出。",
+      "seconds": 5.0
+    },
+    {
+      "scene": "The horseman leads a line of about a dozen tiny figures out of '陇西' along the red route. The dark Xiongnu wash creeps down and engulfs them, and the route halts at a red knot. The scene shifts to a close ink vignette: a felt tent under a bare sky, with the silhouette standing beside it holding the staff upright. Grass strokes sway, and a year counter in vertical text drifts from '一年' to '十余年'. Only the red tassels keep their colour.",
+      "narration": "张骞率百余人出陇西，途经匈奴之地，不幸被俘。这一扣，便是十余年。他在异乡娶妻生子，手中的汉节却始终未曾丢弃。",
+      "seconds": 5.0
+    },
+    {
+      "scene": "Back on the map, the red line breaks free and moves west. It crosses ochre desert washes and climbs over the sharp grey peaks of '葱岭'. Place labels brush on in sequence: '大宛', '康居', '大月氏'. At 大月氏, the line pauses and a small ink circle fades softly. The line then turns back east, dims briefly as it passes through the Xiongnu wash again, and reaches Chang'an. There, two small figures stand beside the vertical text '十三年 · 百余人归者二'.",
+      "narration": "他终于寻机西逃，越过葱岭，经大宛、康居，抵达大月氏。可大月氏早已安居乐业，无意复仇。十三年后回到长安时，当初的百余人，只剩两人。",
+      "seconds": 5.0
+    },
+    {
+      "scene": "The camera pulls back. From Chang'an, a new bold red line sweeps west to '乌孙'. Thinner red branches then fan out to '大宛', '大夏' and '安息', each ending in a bloom of red ink. Small caravan silhouettes begin moving along the lines in both directions. At the centre, two large vertical characters '凿空' brush on in heavy ink. A red seal reading '史记' presses beside them.",
+      "narration": "使命看似落空，他带回的，却是整个西域的见闻。此后张骞再度出使，副使们远抵安息诸国，汉与西域从此往来不绝。司马迁称之为——凿空。",
+      "seconds": 5.0
+    },
+    {
+      "scene": "The whole route glows as one continuous red brushstroke across the map, with mist drifting over it. Small ink icons of a silk bolt, a grape cluster, a horse and a scroll float slowly along the path in both directions. The map gently dissolves back into the opening mountain range, where the horseman silhouette rides toward a sunrise wash. The vertical text '丝绸之路' brushes on at the right. A final red seal stamps beneath it, then everything holds in stillness.",
+      "narration": "丝绸、葡萄、良马与思想，沿着这条路往来流转，人们后来称它为丝绸之路。张骞走通的，是一条前人未至的路，也是一条至今仍在延伸的路。",
+      "seconds": 5.0
+    }
+  ]
+}

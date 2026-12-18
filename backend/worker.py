@@ -1,0 +1,84 @@
+"""Worker service: consume render jobs from SQS, one at a time per task.
+
+While a job runs the task keeps ECS task scale-in protection on and keeps extending the
+message's visibility, so autoscaling never stops a render and no second worker picks it up.
+"""
+import json
+import logging
+import os
+import signal
+import threading
+import urllib.request
+
+import boto3
+
+from studiomaker import config, pipeline
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+log = logging.getLogger("worker")
+sqs = boto3.client("sqs", region_name=config.AWS_REGION)
+stopping = False
+
+
+HEARTBEAT_SECONDS = 300
+LEASE_SECONDS = 900   # message stays invisible / task stays protected this long past each heartbeat
+
+
+def set_scale_in_protection(enabled: bool) -> None:
+    agent = os.getenv("ECS_AGENT_URI")
+    if not agent:  # not running on ECS (local dev)
+        return
+    body = {"ProtectionEnabled": enabled}
+    if enabled:
+        body["ExpiresInMinutes"] = LEASE_SECONDS // 60
+    req = urllib.request.Request(f"{agent}/task-protection/v1/state", data=json.dumps(body).encode(),
+                                 method="PUT", headers={"Content-Type": "application/json"})
+    try:
+        urllib.request.urlopen(req, timeout=5).read()
+    except Exception:
+        log.exception("could not update task protection")
+
+
+def heartbeat(receipt: str, done: threading.Event) -> None:
+    """Keep the message invisible and the task protected for as long as the job runs.
+
+    Without this a render longer than the queue's visibility timeout is handed to a second worker.
+    """
+    while not done.wait(HEARTBEAT_SECONDS):
+        try:
+            sqs.change_message_visibility(QueueUrl=config.JOBS_QUEUE_URL, ReceiptHandle=receipt,
+                                          VisibilityTimeout=LEASE_SECONDS)
+        except Exception:
+            log.exception("could not extend message visibility")
+        set_scale_in_protection(True)
+
+
+def on_sigterm(*_):
+    global stopping
+    stopping = True
+    log.info("SIGTERM received; finishing current job before exit")
+
+
+def main() -> None:
+    signal.signal(signal.SIGTERM, on_sigterm)
+    log.info("worker started, queue=%s", config.JOBS_QUEUE_URL)
+    while not stopping:
+        resp = sqs.receive_message(QueueUrl=config.JOBS_QUEUE_URL, MaxNumberOfMessages=1, WaitTimeSeconds=20)
+        for msg in resp.get("Messages", []):
+            job_id = json.loads(msg["Body"])["job_id"]
+            log.info("job %s started", job_id)
+            set_scale_in_protection(True)
+            done = threading.Event()
+            threading.Thread(target=heartbeat, args=(msg["ReceiptHandle"], done), daemon=True).start()
+            try:
+                pipeline.run_job(job_id)
+            finally:
+                done.set()
+                # run_job records failures on the job itself, so the message is always consumed
+                sqs.delete_message(QueueUrl=config.JOBS_QUEUE_URL, ReceiptHandle=msg["ReceiptHandle"])
+                set_scale_in_protection(False)
+            log.info("job %s finished", job_id)
+
+
+if __name__ == "__main__":
+    main()

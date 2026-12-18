@@ -1,0 +1,29 @@
+{
+  "title": "2026 AI 开发者大会 · 11月20日 上海",
+  "language": "zh-CN",
+  "voice_gender": "male",
+  "aspect_ratio": "16:9",
+  "design": "Cyberpunk neon. Palette: background deep indigo #0B0A2E with vignette to #05041A; primary neon cyan #00F0FF; accent magenta #FF2BD6; secondary violet #7B5CFF for the grid; highlight yellow #FFE45C for dates and numbers; text #EAF6FF. Typography: Noto Sans CJK SC; titles Black weight, about 11% of frame height, wide tracking; labels Medium, about 4% of frame height. All key strokes and text glow via 3 stacked drop-shadows in the stroke color, blur roughly 0.3%, 1% and 2.5% of frame width. Recurring elements: perspective grid floor in violet covering the lower 40% of the frame, lines scrolling toward the viewer, vanishing point at frame center; faint horizontal scanlines across the frame at 6% opacity; a neon cyan chip icon (rounded square with 3 pins per side) as the event emblem. Motion: ease-out cubic entrances, 0.4–0.6s; elements draw on via stroke-dash. Transitions between shots: a 0.3s glitch with RGB split (cyan/magenta offset about 1% of frame width) and horizontal slice displacement.",
+  "shots": [
+    {
+      "scene": "Dark indigo frame, the violet perspective grid floor fades in and begins scrolling toward the viewer. A neon cyan chip emblem (about 18% of frame height) draws itself stroke by stroke at center, pulses, then rises to the top third. Below it the title “AI 开发者大会 2026” flickers on letter by letter like a neon tube igniting, cyan with a magenta RGB-split glitch. A thin yellow line expands under the title. Ends with a glitch burst.",
+      "narration": "代码正在重写世界。2026 AI 开发者大会，即将点亮上海。",
+      "seconds": 5.0
+    },
+    {
+      "scene": "Theme text “构建下一代智能” in large cyan glow at the top center. Three neon hexagonal cards slide up from the grid floor, staggered 0.2s, spaced across 70% of frame width: a magenta brain-network icon labeled “大模型”, a cyan robot-node icon labeled “智能体”, a violet server-stack icon labeled “AI 基础设施”. Each card's outline traces on, then the icon glows. Small data particles stream between the cards. Cards hold, then shatter into pixels with a glitch.",
+      "narration": "本届大会聚焦大模型、智能体与 AI 基础设施，汇聚一线技术专家，分享前沿实践与落地经验。",
+      "seconds": 5.0
+    },
+    {
+      "scene": "Huge yellow glowing date “11.20” punches in on the left half with a glitch flicker, “2026” small above it, and “中国 · 上海” beneath with a cyan map-pin icon. On the right, a vertical neon timeline draws downward with three nodes lighting in sequence: “主论坛”, “技术分论坛”, “动手工作坊”, each label sliding in from the right. The grid floor scrolls beneath. Ends with the timeline pulsing, then a horizontal slice glitch.",
+      "narration": "11 月 20 日，上海见。主论坛、技术分论坛与动手工作坊，全天精彩不停。",
+      "seconds": 5.0
+    },
+    {
+      "scene": "Brand card. Center: cyan chip emblem above “AI 开发者大会 2026” in glowing white-cyan, slogan “与代码共振，与未来同行” in magenta below. Right side: a neon-framed stylised QR code built from square blocks, assembling block by block, with a scanning cyan line sweeping over it repeatedly. Under the QR, a yellow pill button “扫码报名” pulses. Grid floor and scanlines continue; final soft glow hold.",
+      "narration": "席位有限，立即扫码报名，与全球开发者一起，共赴这场 AI 盛会。",
+      "seconds": 5.0
+    }
+  ]
+}

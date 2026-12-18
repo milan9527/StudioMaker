@@ -1,0 +1,34 @@
+{
+  "title": "三步学会手冲咖啡",
+  "language": "zh-CN",
+  "voice_gender": "female",
+  "aspect_ratio": "16:9",
+  "design": "Whiteboard line-art explainer on warm paper background #F7F1E6. Ink lines #2B2420 for every drawing, single stroke weight about 0.4% of frame height, round caps and joins, drawn on with stroke-dashoffset (0.8-1.2s, ease-in-out). Spot fills only: coffee brown #8B5A2B for grounds and coffee, water blue #4A90C2 for water streams, amber #E8A33D for highlights and numbers, warning red #D9534F only for mistakes. Typography: Noto Sans CJK SC; titles bold, about 8% of frame height; labels regular, about 4.5%; step numbers drawn inside amber circles about 10% of frame height. Recurring objects, always identical: cone dripper (inverted trapezoid with three short ribs, small base ring), gooseneck kettle (rounded body, long S-curved spout, loop handle), glass server (straight-walled jug with small spout), flat digital scale (rounded rectangle with a small display). Main illustration centered, occupying about 55% of frame height, keeping the bottom 15% clear for subtitles. Transitions: lines erase back along their path or slide left as a page turn; elements that persist stay in place between shots.",
+  "shots": [
+    {
+      "scene": "Title '三步学会手冲咖啡' draws on at top center. Below, four tools draw on one by one in a row, each labeled as it completes: cone dripper '滤杯+滤纸', gooseneck kettle '手冲壶', glass server '分享壶', scale '电子秤'. A small pile of brown grounds labeled '咖啡粉 15g' and a water drop labeled '热水 92°C' pop in with amber underline. Tools then slide together to the center, dripper stacking onto the server atop the scale.",
+      "narration": "在家也能冲出一杯好咖啡，只要三步。先准备好滤杯、滤纸、手冲壶、分享壶和电子秤，再加十五克咖啡粉和九十二度左右的热水。",
+      "seconds": 5.0
+    },
+    {
+      "scene": "Amber circle '1' with label '研磨与冲洗' draws in top left. Left: a magnified circle shows grounds drawn as small irregular dots, labeled '中细研磨 ≈ 砂糖'. Right: the stacked dripper set; a filter paper outline folds into the dripper, the kettle draws in and a blue stream wets the paper, blue drops fall into the server, then an arrow shows the server tipped empty with label '倒掉冲洗水'. Finally brown grounds fill the dripper and level flat.",
+      "narration": "第一步，把豆子磨成像砂糖一样的中细颗粒。先用热水把滤纸整个淋湿，去掉纸味，倒掉这些水，再把咖啡粉倒进去轻轻拍平。",
+      "seconds": 5.0
+    },
+    {
+      "scene": "Amber circle '2' with label '闷蒸' replaces the previous number. Close-up of the dripper filled with brown grounds. The kettle spout draws in above, a thin blue stream gently wets the center; the scale display counts up to '30g'. The ground surface swells into a dome with tiny bubble circles rising. A circular timer draws around the right side, sweeping to '30秒'. Label '让粉吐气' appears beside the dome.",
+      "narration": "第二步，闷蒸。先注入大约三十克水，刚好把粉全部打湿，然后等三十秒。你会看到粉层鼓起冒泡，这是二氧化碳在释放。",
+      "seconds": 5.0
+    },
+    {
+      "scene": "Amber circle '3' with label '分段注水'. Kettle above the dripper pours a blue stream; a dashed amber spiral draws over the grounds showing small circles from center outward, avoiding the edge. Scale display climbs in two jumps: '120g' then '225g'. Brown coffee lines fill the server rising level. A side note draws in: '粉水比 1:15' and '总时间 ≈ 2分30秒' with a small clock icon.",
+      "narration": "第三步，从中心往外慢慢画小圈注水，分两到三次加到两百二十五克，也就是一比十五的粉水比。整个过程控制在两分半左右。",
+      "seconds": 5.0
+    },
+    {
+      "scene": "Left half: dripper with a blue stream hitting the filter wall, red arrow shows water sliding down the paper past the grounds; red cross and label '别冲滤纸边'. The red elements erase. Right half: a vertical checklist draws on with amber numbered circles: '1 研磨冲洗', '2 闷蒸30秒', '3 画圈注水'. Each item gets a check mark in sequence. Finally a steaming cup draws in at center bottom-right with label '开喝！'.",
+      "narration": "最常见的错误，是把水直接冲在滤纸边上，水会绕过咖啡粉，味道变淡。记住三步：研磨冲洗、闷蒸三十秒、画圈注水，现在就去试试吧。",
+      "seconds": 5.0
+    }
+  ]
+}

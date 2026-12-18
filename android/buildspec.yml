@@ -1,0 +1,43 @@
+# Builds and signs the StudioMaker Android APK on CodeBuild (x86_64; Android build tools are x86-only),
+# then publishes it to the media bucket so the website can link to it.
+# Env (set on the CodeBuild project): SM_KEYSTORE_B64, SM_KEYSTORE_PASSWORD (SSM SecureString),
+# MEDIA_BUCKET, DISTRIBUTION_ID.
+version: 0.2
+
+phases:
+  install:
+    runtime-versions:
+      java: corretto17
+    commands:
+      - export ANDROID_HOME=$HOME/android-sdk
+      - mkdir -p $ANDROID_HOME/cmdline-tools
+      - curl -sSLo /tmp/tools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+      - unzip -q /tmp/tools.zip -d $ANDROID_HOME/cmdline-tools && mv $ANDROID_HOME/cmdline-tools/cmdline-tools $ANDROID_HOME/cmdline-tools/latest
+      - yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null
+      - $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools" > /dev/null
+      - curl -sSLo /tmp/gradle.zip https://services.gradle.org/distributions/gradle-8.10.2-bin.zip
+      - unzip -q /tmp/gradle.zip -d /opt && export PATH=/opt/gradle-8.10.2/bin:$PATH
+  build:
+    commands:
+      - cd $CODEBUILD_SRC_DIR
+      - echo "$SM_KEYSTORE_B64" | base64 -d > /tmp/release.jks
+      - export SM_KEYSTORE=/tmp/release.jks
+      - gradle --no-daemon --console=plain :app:assembleRelease
+      - VERSION=1.0.$CODEBUILD_BUILD_NUMBER
+      - cp app/build/outputs/apk/release/app-release.apk StudioMaker.apk
+      - $ANDROID_HOME/build-tools/35.0.0/apksigner verify --print-certs StudioMaker.apk | grep -E "SHA-256|Signer"
+  post_build:
+    commands:
+      - rm -f /tmp/release.jks
+      - |
+        if [ "$CODEBUILD_BUILD_SUCCEEDING" = "1" ]; then
+          aws s3 cp StudioMaker.apk s3://$MEDIA_BUCKET/media/app/StudioMaker-$VERSION.apk --content-type application/vnd.android.package-archive
+          aws s3 cp StudioMaker.apk s3://$MEDIA_BUCKET/media/app/StudioMaker.apk --content-type application/vnd.android.package-archive --cache-control no-cache
+          printf '{"version":"%s","versionCode":%s,"url":"/media/app/StudioMaker-%s.apk"}' $VERSION $CODEBUILD_BUILD_NUMBER $VERSION > latest.json
+          aws s3 cp latest.json s3://$MEDIA_BUCKET/media/app/latest.json --content-type application/json --cache-control no-cache
+          aws cloudfront create-invalidation --distribution-id $DISTRIBUTION_ID --paths "/media/app/StudioMaker.apk" "/media/app/latest.json" > /dev/null
+        fi
+
+artifacts:
+  files:
+    - StudioMaker.apk

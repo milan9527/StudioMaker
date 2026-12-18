@@ -1,0 +1,36 @@
+{
+  "title": "少一点浪费，从家里开始",
+  "language": "zh-CN",
+  "voice_gender": "female",
+  "aspect_ratio": "9:16",
+  "style_id": "papercut",
+  "storyline": "少一点浪费，从家里开始 → 买之前，先列一张清单 → 让已有的东西多用几次 → 分类，按当地规则来 → 今天，选一件做起来",
+  "design": "Layered paper-cut look: stacked organic shapes with soft drop shadows between layers, subtle paper grain via SVG noise, gentle parallax between layers. Palette: background #F6E7D2, primary #C8553D, accent #588B8B, secondary #F28F3B, text #2D3142. Use Noto Sans CJK SC for Chinese text, bold headlines at 7% of frame height and regular labels at 4%. Keep the bottom 16% clear for subtitles and a 7% safe margin around the frame. Recurring objects and characters must keep identical colors, proportions and distinguishing details throughout all shots. Use a single focal illustration occupying about 55% of the frame, with small supporting labels. Reveal elements in narration order using gentle ease-in-out transforms; end each shot with a settled composition that flows into the next. Prefer simple paths and flat layered shading over costly blur filters. All illustrations are schematic, built from code, with no external assets.",
+  "shots": [
+    {
+      "scene": "Headline in Chinese: “少一点浪费，从家里开始”. Open a paper-cut home with reusable bags, jars and a shopping basket. A new-purchase sparkle fades as existing objects become highlighted. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "减少浪费，不一定要添置新的环保用品。先看看家里已经有什么，从一次小改变开始。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “买之前，先列一张清单”. An illustrated fridge and cupboard open. Items move onto an inventory strip; only missing items transfer to a short shopping list. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "出门购物前，看看冰箱和储物柜。把真正需要的东西写下来，减少重复购买和放到过期的食物。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “让已有的东西多用几次”. Follow a cloth bag through three distinct shopping trips using a looped ribbon. A jar moves from shelf to table without a fabricated environmental savings counter. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "还好用的袋子和容器，可以继续使用。需要替换时，再根据实际用途选择耐用的物品。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “分类，按当地规则来”. Show neutral unlabeled collection containers and a local guidebook. Item cards wait for guidance before sorting; do not assign universal bin colors or categories. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "不同地区的垃圾分类规则可能不同。投放前查看当地指引，尤其留意需要单独处理的物品。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “今天，选一件做起来”. Return to the paper home. The shopping list and reused bag light up one at a time. A calendar gains a single check mark beneath 从一件小事开始. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "今天可以先列购物清单，或把闲置物品重新用起来。能长期坚持的小行动，也值得认真对待。",
+      "seconds": 8.0
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "title": "耳机，选哪一种",
+  "language": "zh-CN",
+  "voice_gender": "female",
+  "aspect_ratio": "16:9",
+  "style_id": "swiss",
+  "storyline": "耳机，选哪一种 → 佩戴感，要自己试 → 通勤，别忘了收纳 → 通话与续航，看实际需求 → 按场景，做选择",
+  "design": "Swiss International typographic style: strict grid, oversized bold type, asymmetric layouts, large flat color blocks, kinetic typography as the main visual, crisp linear motion. Palette: background #FFFFFF, primary #111111, accent #E30613, secondary #F2F2F2, text #9E9E9E. Use Noto Sans CJK SC for Chinese text, bold headlines at 7% of frame height and regular labels at 4%. Keep the bottom 16% clear for subtitles and a 7% safe margin around the frame. Recurring objects and characters must keep identical colors, proportions and distinguishing details throughout all shots. Use a single focal illustration occupying about 55% of the frame, with small supporting labels. Reveal elements in narration order using gentle ease-in-out transforms; end each shot with a settled composition that flows into the next. Prefer simple paths and flat layered shading over costly blur filters. All illustrations are schematic, built from code, with no external assets.",
+  "shots": [
+    {
+      "scene": "Headline in Chinese: “耳机，选哪一种”. Split the canvas into two balanced columns with geometric earbud and over-ear headphone icons. A central question mark moves into the title; neither side has a winner badge. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "入耳式还是头戴式？先别急着看推荐，想清楚你最常在什么地方使用。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “佩戴感，要自己试”. Draw a simple head outline between the two products. Highlight ear tips on one side and headband plus cushions on the other. Show icons for glasses and a clock. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "入耳式通常更轻便，头戴式靠耳罩包覆。舒适程度因人而异，眼镜、耳型和佩戴时间都可能影响体验。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “通勤，别忘了收纳”. Compare schematic carrying cases beside a backpack outline. Slide each case into separate compartments, showing qualitative size only, without fabricated measurements. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "经常出门，可以关注体积、重量和收纳方式。把耳机放进自己常用的包里，看看是否方便。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “通话与续航，看实际需求”. Add rows for 通话, 续航, 充电 to a clean comparison matrix. Use question markers instead of invented scores and animate a microphone waveform into a charging icon. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "会议多，就重点试听麦克风；长时间外出，就核实续航和充电方式。不同型号差异很大，不能只看外形。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “按场景，做选择”. Two equal product columns narrow into three user cards: 通勤, 会议, 长途. A selection line follows the user's priorities and ends on the words 先试戴，再决定. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "列出你的三个主要场景，再比较对应型号。适合自己的佩戴感和使用习惯，比一个统一答案更有用。",
+      "seconds": 8.0
+    }
+  ]
+}

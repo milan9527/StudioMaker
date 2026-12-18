@@ -1,0 +1,39 @@
+{
+  "title": "Aurora Watch 新品发布：一次充电，陪你一周",
+  "language": "zh-CN",
+  "voice_gender": "female",
+  "aspect_ratio": "16:9",
+  "design": "Glassmorphism launch look. Palette: background deep night navy #0B0F2A; gradient orbs violet #7B5CFF and cyan #22D3EE; accent aurora pink #FF7AC6; text #F5F7FF; glass cards white at 10-14% opacity with heavy backdrop blur and a 1px white border at 30% opacity, corner radius about 4% of frame height. Typography: Noto Sans CJK SC; headlines Bold about 9% of frame height, big numbers Black about 18%, labels Regular about 3.5%. Hero object: Aurora Watch drawn in SVG, rounded-square case about 40% of frame height tall, corner radius 22% of case width, graphite frame with a thin violet-to-cyan rim glow, black screen showing a ring-shaped battery gauge, short crown on the right side, soft silicone strap above and below. Motion: elements float gently up and down by 1% of frame height on slow sine loops; entrances use ease-out cubic over 0.6-0.8s with blur-to-sharp and slight upward drift; orbs drift continuously; shots cross-dissolve through a frosted-glass blur wipe.",
+  "shots": [
+    {
+      "scene": "Dark navy frame, two large blurred orbs (violet left, cyan right) slowly drifting. In the center, only the Aurora Watch silhouette appears, backlit: a thin violet-to-cyan rim light traces its outline from top to bottom while the body stays black. Tiny light particles rise around it. Text '7' fades in faintly on the dark screen, pulsing once. Camera slowly pushes in 5%, ending close on the glowing outline.",
+      "narration": "如果，一块手表能让你整整一周都不用想起充电，会怎样？",
+      "seconds": 5.0
+    },
+    {
+      "scene": "Silhouette dissolves into a row of five frosted glass cards floating across the frame, each showing a small low-battery icon in pink #FF7AC6 with labels '周一' '周二' '周三' '周四' '周五'. Each card flickers its battery to red and a tangled charging cable icon draws in beneath. Cards slightly jitter, then blur and slide back, clearing the center as orbs brighten.",
+      "narration": "每天睡前找充电线，出差还要多带一个充电器，电量焦虑，成了智能手表的常态。",
+      "seconds": 5.0
+    },
+    {
+      "scene": "Orbs swell and merge behind the center; a large frosted glass panel glides up and the full Aurora Watch rises through it, turning from a three-quarter angle to front view, rim glow sweeping across. Its screen lights with the full battery ring animating to 100%. Headline 'Aurora Watch' appears above in Bold, with subline '一次充电，陪你一周' below. Watch then floats gently.",
+      "narration": "现在，Aurora Watch 来了。为长续航而生，一次充电，陪你一周。",
+      "seconds": 5.0
+    },
+    {
+      "scene": "The watch shrinks and moves to the left third. On the right, three frosted glass cards stack in with staggered 0.3s entrances. Card 1: big number '7天' with battery icon, label '超长续航'. Card 2: '24h' with heart-pulse line drawing in, label '心率血氧全天监测'. Card 3: '15分钟' with lightning icon, label '快充用一整天'. Each card glows briefly with a cyan border as it is described.",
+      "narration": "七天超长续航，告别每天充电；二十四小时心率血氧监测，健康随时在线；十五分钟快充，就够用一整天。",
+      "seconds": 5.0
+    },
+    {
+      "scene": "Cards dissolve; three Aurora Watches in a fanned row float in on glass pedestals, in strap colors violet, cyan and pink, each gently bobbing out of phase. Above them a frosted pill badge reads '现已开启预约'. Below, small glass chips appear: '三款配色' and '首发礼遇'. A soft light sweep crosses all three watches, then the side watches slide outward, leaving the center one.",
+      "narration": "三款配色，首发礼遇同步上线，适合每一个忙碌又讲究的你。",
+      "seconds": 5.0
+    },
+    {
+      "scene": "Center watch floats up slightly and shrinks to sit above a wide frosted glass end card at frame center. On the card: 'Aurora Watch' in Bold, slogan '一次充电，陪你一周' beneath in Regular, and a pink-glow pill button '现已开启预约' that pulses softly. Orbs drift slowly behind; particles settle. Hold on the final composition with gentle floating.",
+      "narration": "Aurora Watch，一次充电，陪你一周。现已开启预约，抢先拥有。",
+      "seconds": 5.0
+    }
+  ]
+}

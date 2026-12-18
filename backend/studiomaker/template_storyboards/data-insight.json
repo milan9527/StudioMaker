@@ -1,0 +1,29 @@
+{
+  "title": "十年，从不到 1% 到接近一半：中国新能源车渗透率的跃迁",
+  "language": "zh-CN",
+  "voice_gender": "female",
+  "aspect_ratio": "1:1",
+  "design": "Data-journalism explainer on a square canvas. Palette: background warm paper #F5F3EE; primary text and axes #1C1C1C; neutral bars and secondary data #B5B2AA; gridlines #DDD9D0; single highlight green #0FA36B used only for the key insight (2021–2024 bars, key numbers, annotations); muted ink-blue #3E5C8A for secondary driver lines only. Typography: Noto Sans CJK SC; headlines Bold about 8% of frame height; big numbers Black about 18% of frame height; axis labels and annotations Regular about 3.2% of frame height; source line Light about 2.4%, bottom-left above subtitle zone. Layout: 8% outer margins, bottom 15% kept clear for subtitles. Style: flat, precise charts with thin 0.3%-of-frame-height axes, tick labels, hairline gridlines; annotations are leader lines that draw on with a small dot terminal. Motion: ease-in-out cubic, bars grow from the baseline, numbers count up, lines draw left to right; transitions are continuous—the chart persists and morphs between shots rather than cutting.",
+  "shots": [
+    {
+      "scene": "Paper background. A tiny green dot labeled \"2014\" sits at left; the big number counts up from \"0.3%\" and then morphs to \"约41%\" in highlight green at center, while a small gray label \"2024\" appears beneath. Headline types on at top: \"十年，渗透率增长百倍\". A thin horizontal baseline slides in under the number, and the number shrinks and drifts to the right end of that baseline, setting up the chart's x-axis.",
+      "narration": "十年前，中国每卖出一百辆新车，新能源车还不到一辆。到2024年，这个比例已经接近一半，增长超过百倍。",
+      "seconds": 5.0
+    },
+    {
+      "scene": "Bar chart builds on the baseline: x-axis years 2014–2024, y-axis 0–50% with hairline gridlines every 10%. Bars grow sequentially; 2014–2020 in neutral gray staying under 6%, with labels 0.3%, 1.3%, 1.8%, 2.7%, 4.5%, 4.7%, 5.4%. Then 2021–2024 grow in highlight green with counting labels 13.4%, 25.6%, 31.6%, 40.9%. A bracket annotation draws over the green bars: \"拐点：2021年\". Source line: \"数据：中国汽车工业协会\".",
+      "narration": "把十年拆开看，前七年渗透率一直在个位数徘徊。真正的拐点出现在2021年，此后四年每年跃升近十个百分点，曲线几乎是垂直抬升。",
+      "seconds": 5.0
+    },
+    {
+      "scene": "The gray bars fade to 30% opacity; green bars remain. Three small annotated mini-panels slide in above the chart in a row, each with a simple icon built from shapes: a battery with a downward ink-blue cost line \"电池成本下降\", a charging pile with an upward counter \"充电桩普及\", a car silhouette with stacked model cards \"车型供给丰富\". Leader lines draw from each panel down to the 2021 bar, converging on it.",
+      "narration": "驱动拐点的不只是补贴。电池成本持续下降、充电网络加速铺开、车型选择大幅增加，让新能源车在价格和体验上第一次与燃油车正面竞争。",
+      "seconds": 5.0
+    },
+    {
+      "scene": "The bar chart compresses to the lower left. A dashed 50% gridline draws across in highlight green with label \"50%\". A small marker appears on it: \"2024年7月 月度零售渗透率首超五成\". The line extends past 2024 into a dashed, unlabeled forward zone. Closing text fades in at top center: \"下一程：从替代到主导\". Everything holds, then the background softly fades.",
+      "narration": "2024年7月，月度零售渗透率首次突破五成。新能源车已从替代者变为主流，下一阶段的竞争，将转向智能化、出海与盈利能力。",
+      "seconds": 5.0
+    }
+  ]
+}

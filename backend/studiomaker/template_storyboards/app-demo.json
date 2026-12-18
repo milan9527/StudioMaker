@@ -1,0 +1,39 @@
+{
+  "title": "小账本：拍一下，账就记好了",
+  "language": "zh-CN",
+  "voice_gender": "female",
+  "aspect_ratio": "9:16",
+  "design": "Flat vector illustration from simple geometric shapes, no outlines, soft shadows made of darker flat tones, generous whitespace, rounded corners everywhere. Palette: background warm cream #FFF8EE; primary mint #2EC4A6 (brand, buttons, positive states); accent coral #FF7A59 (alerts, highlights); secondary sunny yellow #FFC94D (coins, chart slices); text deep navy #2B2D42; shadow tones are the same hues about 15% darker. Typography: Noto Sans CJK SC; headlines Bold, about 6% of frame height; UI labels Medium, about 2.5%; big numbers Black, about 8%. Recurring phone mockup: navy rounded rectangle 62% of frame width, 70% of frame height, corner radius 8% of its width, white screen inset, small pill notch on top, mint app header bar. Recurring receipt: white paper strip with zigzag bottom edge and grey line bars. Motion: fast, snappy back-out easing (about 0.3s), elements pop and slide from below, tap shown as expanding mint ripple circle, shots transition with a quick vertical swipe-up. Keep the bottom 15% of the frame clear for subtitles.",
+  "shots": [
+    {
+      "scene": "Cream background. A flat illustrated wallet bounces in center, flips open and a few yellow coins fly out and vanish into the top of the frame. Crumpled receipts pile up around it, popping in one by one. Headline drops in above with a quick shake: “钱都去哪儿了？”. A small coral calendar badge shows “3天” with a red cross stamping on it. Everything swipes up to exit.",
+      "narration": "月底一看余额，钱都去哪儿了？记账太麻烦，总坚持不了三天。",
+      "seconds": 5.0
+    },
+    {
+      "scene": "The navy phone mockup slides up from bottom to center with a bounce; screen shows mint header “小账本”. A coral camera button taps with a mint ripple; a receipt slides into a dashed scan frame, a mint scan line sweeps down. Three cards pop out sequentially: “¥36.5”, “午餐 · 面馆”, “餐饮” with a mint check mark. Card slides into a transaction list at the top.",
+      "narration": "试试小账本。拍一下小票，金额、商家、分类自动识别，一秒记好。",
+      "seconds": 5.0
+    },
+    {
+      "scene": "Phone stays centered. Screen switches to budget page: label “本月预算 ¥3000” and a thick rounded progress bar filling quickly from mint to yellow to coral at 90%. A coral notification banner slides down from the top of the screen: “预算快用完啦！”, with a small bell icon wobbling. A mint shield icon pops beside the phone. Bar pulses once, then the screen swipes left.",
+      "narration": "设好每月预算，快超支时马上提醒，花钱心里有数。",
+      "seconds": 5.0
+    },
+    {
+      "scene": "Phone screen now shows “月度报表”. A donut chart draws itself segment by segment in mint, yellow, coral and navy, with labels popping out: “餐饮 42%”, “出行 18%”, “娱乐 15%”. Below, five rounded bars grow upward in sequence. A big number “¥2,680” counts up at the donut center. Phone then shrinks slightly and moves upward.",
+      "narration": "月底自动生成报表，吃喝玩乐各花多少，一眼看清。",
+      "seconds": 5.0
+    },
+    {
+      "scene": "Phone sits small in the upper area. Three rounded feature cards slide in from alternating sides, stacked vertically: camera icon “拍照记账”, bell icon “预算提醒”, chart icon “月度报表”, each with a mint check popping on. Confetti of small flat circles and triangles bursts briefly. Cards then merge and collapse toward the center into a single mint circle.",
+      "narration": "拍照记账、预算提醒、月度报表，记账从此不费劲。",
+      "seconds": 5.0
+    },
+    {
+      "scene": "The mint circle expands into a rounded square app icon: a white open notebook with a yellow coin. Brand name “小账本” pops below in Bold, slogan “拍一下，账就记好了” types in. A coral pill button bounces in: “应用商店搜索「小账本」”, tapped once by a mint ripple. Small coins gently float upward in the background, ending on a calm hold.",
+      "narration": "小账本，拍一下，账就记好了。应用商店搜索「小账本」，马上开始！",
+      "seconds": 5.0
+    }
+  ]
+}

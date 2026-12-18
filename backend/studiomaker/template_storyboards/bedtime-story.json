@@ -1,0 +1,36 @@
+{
+  "title": "朵朵和一盏小灯",
+  "language": "zh-CN",
+  "voice_gender": "female",
+  "aspect_ratio": "16:9",
+  "style_id": "papercut",
+  "storyline": "朵朵和一盏小灯 → 原来，是迷路的萤火虫 → 走慢一点，也没有关系 → 树林里，亮起了小灯 → 晚安，小兔朵朵",
+  "design": "Layered paper-cut look: stacked organic shapes with soft drop shadows between layers, subtle paper grain via SVG noise, gentle parallax between layers. Palette: background #F6E7D2, primary #C8553D, accent #588B8B, secondary #F28F3B, text #2D3142. Use Noto Sans CJK SC for Chinese text, bold headlines at 7% of frame height and regular labels at 4%. Keep the bottom 16% clear for subtitles and a 7% safe margin around the frame. Recurring objects and characters must keep identical colors, proportions and distinguishing details throughout all shots. Use a single focal illustration occupying about 55% of the frame, with small supporting labels. Reveal elements in narration order using gentle ease-in-out transforms; end each shot with a settled composition that flows into the next. Prefer simple paths and flat layered shading over costly blur filters. All illustrations are schematic, built from code, with no external assets.",
+  "shots": [
+    {
+      "scene": "Headline in Chinese: “朵朵和一盏小灯”. Introduce Duoduo: cream paper rabbit, one folded left ear, blue scarf. It walks beside grass under a large moon. A tiny warm yellow firefly appears near a leaf. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "天慢慢黑了，小兔朵朵正准备回家。草叶旁边，有一盏小小的灯，一闪一闪。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “原来，是迷路的萤火虫”. Keep the rabbit's exact folded ear and blue scarf. Lower it beside the leaf; the firefly's glow pulses softly. A distant forest silhouette appears on the right. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "原来是一只萤火虫。它轻轻说，我找不到回树林的路了。朵朵停下来，坐在它身边。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “走慢一点，也没有关系”. A gentle stepping-stone path unfolds toward the forest. Rabbit and firefly advance only a short distance, then pause under a large leaf; use calm layered parallax. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "萤火虫飞得有些累。朵朵说，我们慢慢走，你歇一歇，我就在这里等你。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “树林里，亮起了小灯”. Reveal a cluster of warm dots among dark teal paper trees. The same firefly joins them, returns briefly to the rabbit, then traces a small farewell loop. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "终于，树丛里亮起了许多小灯。萤火虫高兴地飞过去，又转回来，对朵朵说谢谢。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “晚安，小兔朵朵”. Rabbit rests in a small paper bed with its blue scarf on a nearby hook. Through a round window the firefly glows once; moon and scene dim gently beneath 晚安. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "朵朵回到家，钻进软软的被子。窗外的小灯闪了闪，好像在说，晚安，谢谢你的陪伴。",
+      "seconds": 8.0
+    }
+  ]
+}

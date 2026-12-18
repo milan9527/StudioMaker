@@ -1,0 +1,24 @@
+{
+  "title": "山一直在等你",
+  "language": "zh-CN",
+  "voice_gender": "female",
+  "aspect_ratio": "9:16",
+  "design": "Chinese ink-wash poster. Palette: rice-paper background #F2EBDD with subtle fibre noise, ink black #1E1E1C for calligraphy and near peaks, mid ink wash #6B6A64 for middle mountains, mist grey #C9C4B6 for far ridges and fog, seal red #B8322A as the single accent, pale dawn ochre #D9B77E used only as a soft glow. Typography: Noto Serif CJK SC throughout; quote set vertically (writing-mode vertical-rl), weight 600, about 6% of frame height per character; signature weight 400, about 2.8% of frame height. Illustration: three layered mountain ridges made of blurred SVG paths (blur 0.5-2% of frame width), drifting mist bands, a thin winding path. Recurring character: a tiny traveler silhouette in ink, conical bamboo hat and long robe, about 3% of frame height, walking slowly. Red seal: square about 7% of frame width, reading 坚持 in white. Motion: slow ease-in-out (2-4 s), ink bleeds outward from centre, mist parallax; shots cross-dissolve through mist. Keep the bottom 18% of frame clear for subtitles.",
+  "shots": [
+    {
+      "scene": "Rice-paper frame fades in. Far ridges in mist grey bloom like ink soaking into paper, then mid and near ink peaks rise from the lower third. Mist bands drift slowly left. A thin winding path climbs from the lower left toward the peaks; the tiny hat-wearing traveler walks very slowly along it, about one fifth of the way up. No text. Camera drifts upward a few percent, leaving open sky in the upper right for the quote.",
+      "narration": "有些路，走得很慢，慢到你开始怀疑自己。可你看，远山从来都不着急。",
+      "seconds": 9.0
+    },
+    {
+      "scene": "The landscape dims slightly under a light mist. In the upper right sky, three vertical columns of calligraphy appear right to left, each character bleeding in from a blurred ink blot to sharp strokes, one line every few seconds: “慢一点没关系” / “只要你还在走” / “山就一直在等你”. A brush wash sweeps behind the final column. Below, the traveler keeps walking; a soft ochre glow begins behind the highest peak.",
+      "narration": "慢一点，没关系。只要你还在走，山，就一直在等你。",
+      "seconds": 13.0
+    },
+    {
+      "scene": "The quote holds, gently shrinking upward to the top half. Ochre dawn light spreads behind the peak; mist parts to reveal the traveler now closer to the summit. On the left, a small vertical signature writes in: “写给还在路上的你”. The red seal 坚持 presses onto the paper beside it with a soft stamp and slight ink spread. Finally everything stills, mist drifting slowly, and the frame fades softly to rice paper.",
+      "narration": "写给每一个还在路上的你。今天，也请再往前，走一步。",
+      "seconds": 10.0
+    }
+  ]
+}

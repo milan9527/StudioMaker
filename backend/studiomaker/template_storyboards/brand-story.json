@@ -1,0 +1,39 @@
+{
+  "title": "麦田面包坊：二十年，只做一件事",
+  "language": "zh-CN",
+  "voice_gender": "male",
+  "aspect_ratio": "16:9",
+  "design": "Layered paper-cut style. Palette: cream paper background #F3E9D8, wheat gold primary #D9A441, crust brown #8B5A2B, sage green #8FA37E, terracotta accent #C8623E, cocoa text #3B2A1E. Every element is a flat paper layer with slightly irregular hand-cut edges, soft drop shadow (offset about 0.6% of frame height, 25% opacity cocoa) and subtle SVG fractal-noise paper grain. Typography: Noto Serif CJK SC; titles bold, about 8% of frame height; labels regular, about 4%; cocoa text on cream. Recurring founder: paper-cut figure with round peach head, tall white baker's hat, crust-brown apron over sage shirt, about 35% of frame height. Recurring storefront: small cream shop with terracotta-and-cream striped awning and warm gold window. Logo: three golden wheat stalks in a circle. Motion: slow ease-in-out (1.2-2s), layers slide in from below with gentle parallax (back layers move less), soft cross-dissolves between shots.",
+  "shots": [
+    {
+      "scene": "Pre-dawn street: deep layered paper hills in sage and cocoa, a pale crescent moon. The storefront rises from the bottom as a paper layer with parallax. Its window lights up warm gold, glow pulsing gently. The founder figure walks in from the left, pauses, and pushes the door; paper sun begins rising behind the hills. Small on-screen label fades in at top-left: “2005 · 街角”. Camera drifts slowly toward the glowing window to end.",
+      "narration": "二十年前的一个清晨，街角亮起了一盏灯。一位年轻的面包师，推开了这间小店的门。",
+      "seconds": 5.0
+    },
+    {
+      "scene": "Inside the warm window glow: the founder stands center at a wooden paper-cut counter, hands resting on a round dough ball. Behind him, layered clock shapes slowly rotate. The dough gently swells in three soft breaths. Title text fades in line by line on the right: “好面包，急不得”. Wheat-gold paper leaves drift down slowly. Ends with a slow zoom into the dough.",
+      "narration": "他始终相信，好面包急不得。面团要醒够时间，人心也一样。",
+      "seconds": 5.0
+    },
+    {
+      "scene": "A horizontal row of four paper-cut vignettes slides in one by one from below, each a rounded card: hands kneading, dough rising in a bowl, shaping a braided loaf, loaf entering a glowing terracotta oven. A small label under each: “揉面”“发酵”“整形”“入炉”. A paper clock in the top corner reads 4:00. Steam curls rise from the last card as the cards gently sink and the oven glow fills the frame.",
+      "narration": "每天凌晨四点，揉面、发酵、整形、入炉。天然酵种，手工折叠，一道工序也不省。",
+      "seconds": 5.0
+    },
+    {
+      "scene": "Morning street in layered paper: the storefront center, sky turning wheat gold. Neighbors slide in on separate parallax layers: a child with a backpack, an elderly couple in sage, an office worker with a briefcase. Each receives a kraft paper bag from the founder at the door; small steam swirls rise from the bags. Tiny paper hearts float upward. On-screen text fades in at top: “一条街的早晨”. Layers settle into a calm tableau.",
+      "narration": "上学的孩子、晨练的老人、下班的邻居，一只纸袋，装着刚出炉的温热，也装着彼此的熟悉。",
+      "seconds": 5.0
+    },
+    {
+      "scene": "A long paper ribbon timeline unrolls left to right across the middle, wheat-gold with cut edges. Three paper tags pop up in sequence with slow easing: “2005 开张”, “2015 第十年”, “2025 第二十年”. Above each tag, the storefront appears small, its awning repainted a slightly different shade, while the same terracotta oven icon stays identical. Background hills drift with parallax. The ribbon ends curling into a circle at the right.",
+      "narration": "从一盏灯，到一条街的早晨。招牌上的油漆换了几回，没换的，是这口烤炉和这份手艺。",
+      "seconds": 5.0
+    },
+    {
+      "scene": "The ribbon circle becomes the logo: three golden wheat stalks grow inside a cream paper circle, centered, with layered sage and gold rings behind. Brand name “麦田面包坊” rises below in bold serif, then slogan “二十年，只做一件事” fades in smaller. Finally a terracotta paper pill with “欢迎来店里坐坐” slides up. Wheat leaves drift slowly; layers breathe with gentle parallax and hold.",
+      "narration": "麦田面包坊，二十年，只做一件事。欢迎来店里坐坐。",
+      "seconds": 5.0
+    }
+  ]
+}

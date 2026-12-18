@@ -1,0 +1,39 @@
+{
+  "title": "云账通 · 公司介绍",
+  "language": "zh-CN",
+  "voice_gender": "female",
+  "aspect_ratio": "16:9",
+  "design": "Isometric 2.5D dioramas on a true 30-degree grid, floating on a pale background with a soft elliptical shadow beneath each scene. Palette: background #F4F7FB, primary blue #1E6FD9 (three-tone: top #5B9BF0, left #1E6FD9, right #134A99), accent teal #22C3A6 (top #6FE0CB, left #22C3A6, right #158C77), warm highlight #FFB547 for data and CTAs, warning red #F2605A used only in the problem shot, text navy #1B2B44. Every solid uses three-tone shading: top lightest, left mid, right darkest; no outlines, no gradients. Recurring hero object: the 云账通 cloud platform, a rounded isometric slab (about 18% of frame width) with a white cloud glyph on its top face and a teal glow line around its edge. People are simple isometric figures: round head, navy torso, blue legs, no faces. Typography: Noto Sans CJK SC; headlines bold, about 7% of frame height, navy; labels medium, about 3.5% of frame height; numbers extra-bold in #FFB547. Keep the bottom 15% of the frame clear for subtitles. Motion: blocks rise from below with ease-out-back, about 0.5s, staggered 0.08s; lines draw with ease-in-out; the camera slowly drifts along the isometric axis; shots transition by sliding the diorama off along the grid diagonal as the next one rises in.",
+  "shots": [
+    {
+      "scene": "Center: a floating square tile holding a small isometric town of shops, a café, a workshop and a small office building, rising block by block. The 云账通 cloud platform descends gently above the town, and thin teal lines draw down to each building, making their windows light up warm yellow. Headline fades in at upper left: “让每一家中小企业，财务更简单”. The camera drifts slightly closer to the office building to set up the next shot.",
+      "narration": "每一家中小企业，都值得拥有清晰、省心的财务。这就是云账通的使命。",
+      "seconds": 5.0
+    },
+    {
+      "scene": "Transition into an isometric office desk diorama: paper stacks grow into wobbling towers, a spreadsheet monitor flickers, and a calculator and folders pile up. A figure sits slumped at the desk. Three red warning tags pop out sequentially on thin stems: “手工记账”, “报表滞后”, “税务风险”. The paper towers sway slightly. The shot ends with the papers lifting and swirling upward toward the top of the frame.",
+      "narration": "可现实是，很多企业仍在手工记账，报表总是慢半拍，报税时也常常提心吊胆。",
+      "seconds": 5.0
+    },
+    {
+      "scene": "The swirling papers collapse into the cloud platform at center, starting a left-to-right isometric workflow on a long tile: a phone scanning a receipt, the cloud platform with cogs turning for automatic bookkeeping, a monitor showing rising bar and pie charts, and a small government-style building receiving a teal check mark. Teal data dots flow along connecting pipes. Labels appear above each step: “票据识别”, “自动记账”, “实时报表”, “一键报税”.",
+      "narration": "云账通把票据识别、自动记账、实时报表和一键报税，串成一条云端流水线。数据实时同步，老板和财务随时都能看清。",
+      "seconds": 5.0
+    },
+    {
+      "scene": "The workflow slides away and three isometric towers rise from a grid floor, blue, teal and blue, with heights growing to different levels. A large counter on top of each tower counts up in #FFB547: “50,000+” labeled “企业客户”, “60%” labeled “记账效率提升”, and “99.9%” labeled “服务可用性”. Small isometric shop icons pop up around the base like a crowd of customers. The camera eases back slightly.",
+      "narration": "目前，已有超过五万家企业选择云账通，平均记账效率提升六成，服务稳定可靠。",
+      "seconds": 5.0
+    },
+    {
+      "scene": "The towers sink and an open-plan isometric office floor rises: four figures at desks, two talking at a whiteboard covered with charts, and one wearing a headset. A large teal shield with a lock floats above, pulsing softly. Three labels appear in a row at the top: “财会专家 + 工程师”, “银行级安全”, “7×24 小时服务”. At the end, all figures turn toward the center as the floor slides down.",
+      "narration": "我们的团队由资深财会专家和工程师组成，用银行级安全守护您的数据，全天候为您服务。",
+      "seconds": 5.0
+    },
+    {
+      "scene": "End card on #F4F7FB: the cloud platform rises to center with a gentle bounce, and the small town from the first shot reassembles in miniature beneath it. Above, the brand name “云账通” appears in bold navy at about 11% of frame height, followed by the slogan “让财务简单一点”. A rounded #FFB547 isometric button labeled “预约免费演示” rises below with a soft pulse. The scene then holds still.",
+      "narration": "云账通，让财务简单一点。现在就预约免费演示吧。",
+      "seconds": 5.0
+    }
+  ]
+}

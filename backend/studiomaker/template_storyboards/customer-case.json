@@ -1,0 +1,36 @@
+{
+  "title": "示例案例：库存如何理清",
+  "language": "zh-CN",
+  "voice_gender": "female",
+  "aspect_ratio": "16:9",
+  "style_id": "datajournal",
+  "storyline": "示例案例：库存如何理清 → 问题在于信息各写各的 → 先统一，再连接 → 让差异能够被看见 → 可复用的是这三个步骤",
+  "design": "Data-journalism explainer: charts are the hero (bars, lines, maps, unit charts), precise axes and labels, annotations that draw on, numbers counting up, restrained palette with one highlight color for the key insight. Palette: background #FAFAF7, primary #1B4965, accent #5FA8D3, secondary #EE6C4D, text #293241. Use Noto Sans CJK SC for Chinese text, bold headlines at 7% of frame height and regular labels at 4%. Keep the bottom 16% clear for subtitles and a 7% safe margin around the frame. Recurring objects and characters must keep identical colors, proportions and distinguishing details throughout all shots. Use a single focal illustration occupying about 55% of the frame, with small supporting labels. Reveal elements in narration order using gentle ease-in-out transforms; end each shot with a settled composition that flows into the next. Prefer simple paths and flat layered shading over costly blur filters. All illustrations are schematic, built from code, with no external assets.",
+  "shots": [
+    {
+      "scene": "Headline in Chinese: “示例案例：库存如何理清”. Show three schematic stores under the heading 虚构案例·青禾门店. Different item labels drift above each store, establishing the data inconsistency. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "以下是一个虚构案例，用来说明整理库存的思路。青禾门店希望让几家分店使用同一套商品信息。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “问题在于信息各写各的”. Three spreadsheet panels show differently named examples of the same cup icon. Draw uncertain dotted links between rows, avoiding invented error rates. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "原来，各店分别记录商品名称和数量。同一件商品可能出现不同写法，汇总时需要人工对照。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “先统一，再连接”. Merge the cup labels into one product card labeled 统一编码. Then draw sequential arrows across 入库, 销售, 盘点 and connect all stores to the card. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "团队先整理商品编码，再约定入库、销售和盘点的记录方式。流程清楚之后，才把各店的数据连接起来。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “让差异能够被看见”. Build an inventory dashboard with qualitative store labels, no fabricated metrics. Highlight a discrepancy row and open a 核对记录 panel with a clear owner icon. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "统一记录之后，汇总页面能展示各店库存，盘点差异也有了明确的核对入口。具体效果还要用真实数据评估。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “可复用的是这三个步骤”. Three blocks align as 口径, 流程, 验证. Keep a visible 虚构示例 label; close on a simple process loop returning feedback to the first block. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "先统一口径，再明确流程，最后验证结果。介绍真实客户案例时，请用已获授权的资料替换示例内容。",
+      "seconds": 8.0
+    }
+  ]
+}

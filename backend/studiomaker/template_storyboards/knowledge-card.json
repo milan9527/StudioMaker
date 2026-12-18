@@ -1,0 +1,34 @@
+{
+  "title": "提高专注力的 4 个方法",
+  "language": "zh-CN",
+  "voice_gender": "female",
+  "aspect_ratio": "9:16",
+  "design": "Swiss International style on a strict 6-column grid with 6% frame-width margins. Palette: background #F2F0EB (warm off-white), primary #E63022 (signal red, large color blocks), text #111111 (near-black), accent #FFC400 (yellow highlight bars), secondary #8A8A8A (grey labels, rules). Typography: Noto Sans CJK SC only. Headlines Black weight at 9-11% of frame height, tight leading. Giant tip numerals 01-04 in Black at about 30% of frame height, red or black, flush left and allowed to bleed off the edge. Labels Bold at 3% of frame height. Layouts are asymmetric, with a red block covering about 40% of the frame on alternating sides. Icons are minimal 2-stroke black line glyphs at about 12% of frame width. Thin 0.3%-height black rules divide the zones. Motion is crisp and linear or fast ease-out (0.25-0.4s). Text slides in along grid lines, and blocks wipe horizontally. Shots transition by having the red block sweep across the full frame. Keep the bottom 15% clear for subtitles.",
+  "shots": [
+    {
+      "scene": "Off-white frame. A red block wipes in from the left, filling the top 45%. The headline '专注力' slams in black Black type at about 11% of frame height and snaps to the left grid edge. Below it, '4 个方法' slides up with a yellow underline bar drawing left to right. A small grey label '效率研究所 / 干货' sits top-right. The digits 1-2-3-4 flicker in a column on the right, then the red block sweeps right to cover the frame.",
+      "narration": "总是刷着手机就走神？4个方法，帮你找回专注力。",
+      "seconds": 5.0
+    },
+    {
+      "scene": "The red block retreats to the right 40%. The giant black numeral '01' bleeds off the left edge. A headline slides in from the left on the grid: '番茄工作法'. Below, a big kinetic counter runs '25' then drops to '5' with grey labels '专注 / 休息'. A minimal line timer icon sits inside the red block, and its arc sweeps once. Everything exits by sliding left.",
+      "narration": "第一，番茄工作法。专注25分钟，休息5分钟，循环推进。",
+      "seconds": 5.0
+    },
+    {
+      "scene": "The red block flips to the left 40%, and a white numeral '02' sits inside it. On the right column, a stacked headline '手机 / 放远点' drops line by line. A line phone icon slides out of the frame to the right, leaving a dashed outline. A yellow bar highlights '眼不见' beneath. A horizontal wipe then clears the frame.",
+      "narration": "第二，把手机放到视线之外。看不见，就不会想去碰。",
+      "seconds": 5.0
+    },
+    {
+      "scene": "Full off-white frame. A black numeral '03' takes the top-left corner. The headline '一次只做一件事' types in word by word, Black weight. Below, three grey task bars stack, then two slide away and one red bar remains, expanding to full width. A small line checkbox icon ticks. The red bar grows to fill the lower half.",
+      "narration": "第三，一次只做一件事。多任务切换，最消耗注意力。",
+      "seconds": 5.0
+    },
+    {
+      "scene": "Inside the red lower half, a white '04' and the headline '写下干扰清单' appear, with a line notepad icon and short lines scribbled in. A red wipe then fills the whole frame, and a brand card appears: '效率研究所' in white Black type at 10% height, a yellow bar below reading '收藏，转发给需要的人', and line bookmark and share icons pulsing once.",
+      "narration": "第四，冒出杂念先记下来，稍后再处理。收藏，转发给需要的人，效率研究所陪你高效每一天。",
+      "seconds": 5.0
+    }
+  ]
+}

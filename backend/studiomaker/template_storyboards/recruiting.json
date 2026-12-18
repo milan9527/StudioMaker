@@ -1,0 +1,34 @@
+{
+  "title": "星辰科技招聘：前端工程师（远程办公 · 弹性工时）",
+  "language": "zh-CN",
+  "voice_gender": "female",
+  "aspect_ratio": "9:16",
+  "design": "Memphis pop style. Palette: background cream #FFF4E0, primary hot pink #FF3D7F, accent sunny yellow #FFD23F, accent electric blue #2EC4F1, accent violet #7B2FF7, outlines and text ink black #111111. Typography: Noto Sans CJK SC Black for headlines (about 8-10% of frame height), Bold for labels (about 3.5% of frame height), slightly rotated -4 to 4 degrees. Every shape has a thick black outline (about 0.8% of frame width) and a hard offset black drop shadow, no blur. Decor: squiggles, polka dots, zigzag strips, triangles, half circles and confetti scattered at the edges. Recurring mascot '小星': a yellow five-point star with black outline, two black oval eyes, a curved smile and pink cheek dots, about 18% of frame width. Motion: bouncy elastic easing with overshoot, scale pops from 0 to 110% to 100%, fast 0.3-0.5 s entrances, constant gentle wobble of decor. Transitions: a diagonal zigzag wipe in a bright color sweeps across the frame between shots.",
+  "shots": [
+    {
+      "scene": "Cream background with pink dots and a blue squiggle in the corners. A pink circle pops in at center, then the headline '我们在招人！' slams down word by word with elastic bounce, black shadow offset. Mascot 小星 springs up from the bottom, waving. Below, a yellow tag with black outline flips in: '前端工程师 · 3年+'. Confetti bursts outward from the headline. Ends with a yellow zigzag wipe from bottom-left.",
+      "narration": "嘿，写了三年以上前端的你！星辰科技正在招人！",
+      "seconds": 5.0
+    },
+    {
+      "scene": "Three stylised UI mockups in thick black outlines drop in staggered from top: a phone screen with colorful cards, a dashboard with bouncing bar and pie charts in pink, blue and violet, and a chat window with cursor dots. They stack at slightly different angles in the center 70% of the frame. Headline at top '我们在做' pops in; small labels '协作工具' and '数据可视化' stick on like stickers. 小星 peeks from behind the dashboard. Blue zigzag wipe exits.",
+      "narration": "我们用现代前端技术，打造好用的协作工具和数据可视化产品。",
+      "seconds": 5.0
+    },
+    {
+      "scene": "Headline '你将负责' at top. Three chunky rounded cards in pink, blue and yellow slide in from alternating sides with elastic overshoot, stacked vertically, each with a bold black check-mark icon that pops: '核心功能开发', '性能与体验优化', '参与技术选型'. A violet squiggle draws itself between cards. 小星 jumps onto the top card and gives a thumbs-up gesture. Cards squash slightly on landing. Pink zigzag wipe exits.",
+      "narration": "你会负责核心功能开发，深挖性能与体验，还能参与技术选型。",
+      "seconds": 5.0
+    },
+    {
+      "scene": "Two giant playful icons bounce in: top half a laptop on a cozy sofa with a little house roof above, label '远程办公'; bottom half a cartoon clock whose hands spin fast then stop with a wobble, label '弹性工时'. Both icons in bright fills with thick outlines and dot patterns. Confetti, triangles and zigzags rain gently. 小星 lounges on the sofa with a mug. Ends with all icons shrinking toward center as a violet zigzag wipe sweeps in.",
+      "narration": "在家、在咖啡馆都能写代码，上下班时间你自己安排。",
+      "seconds": 5.0
+    },
+    {
+      "scene": "Brand card on cream background. A big pink rounded rectangle pops in center; '星辰科技' in black Noto Sans CJK SC Black, with 小星 bouncing beside it. Slogan '一起做有意思的产品' slides in below on a yellow ribbon. Then a blue button-shaped tag jiggles in: '投递简历：jobs@example.com', with an arrow squiggle pointing at it. Final confetti burst, then everything settles with a gentle continuous wobble.",
+      "narration": "星辰科技，一起做有意思的产品。现在就把简历发到 jobs@example.com！",
+      "seconds": 5.0
+    }
+  ]
+}

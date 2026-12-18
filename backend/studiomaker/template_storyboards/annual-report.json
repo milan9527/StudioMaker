@@ -1,0 +1,39 @@
+{
+  "title": "星辰科技 2026 年度报告：营收增长 48%，用户突破 1000 万",
+  "language": "zh-CN",
+  "voice_gender": "male",
+  "aspect_ratio": "16:9",
+  "design": "Data-journalism report on a warm paper-white background #F5F3EE. Text and axes #1A1F2B; secondary data series slate blue #3D5A80; muted gridlines and labels #A3A9B3; one highlight color, star gold #E8A317, used only for the key insight in each shot; soft tint #E9E4D8 for panels. Typography: Noto Sans CJK SC; headlines bold at about 8% of frame height, hero numbers heavy at about 22%, axis labels regular at about 2.5%; source notes in Noto Serif CJK SC italic-like light at 2%. Recurring motif: a small five-point gold star used as the data marker for highlights. Charts are flat, crisp 1-2 px-equivalent hairline axes, generous margins (8% of frame on each side). Motion: ease-out cubic, 0.6-0.9 s; numbers count up; lines and annotation leader-lines draw on; labels fade-slide up 2% of frame height. Transitions: the final element of each shot morphs or slides into the next shot's chart.",
+  "shots": [
+    {
+      "scene": "Paper-white frame with faint grid. A thin horizontal rule draws from left to right across the center at 60% of frame width. Above it, '2026' types in heavy weight at about 22% of frame height, digits rolling into place; below it, '星辰科技 年度报告' fades up. A small gold star glints at the end of the rule, then the rule and star slide down to become the baseline of the next shot.",
+      "narration": "2026 年，是星辰科技加速奔跑的一年。我们用数据，回顾这一路的成绩。",
+      "seconds": 5.0
+    },
+    {
+      "scene": "The baseline from the previous shot sits low. Centered, a hero number counts up from 0 to '+48%' in star gold at about 22% of frame height, label '营收同比增长' above. To the right, a second smaller number counts up to '1000 万+' in dark text with label '累计用户'. A gold annotation leader-line draws from '+48%' to a note '历年最高增速'. Numbers then shrink and slide to the top-left corner as a header.",
+      "narration": "全年营收同比增长 48%，创下历年最高增速；累计用户首次突破一千万。",
+      "seconds": 5.0
+    },
+    {
+      "scene": "Line chart fills 75% of frame width: x-axis years 2022 to 2026, y-axis users in 万. Gridlines fade in, then a slate-blue line draws on through points 120, 260, 450, 680, ending at 1000 where the line turns star gold and a gold star marker pops. Value labels appear at each point. An annotation draws on near 2026: '单年新增 320 万'. The final point holds as the chart fades to the left.",
+      "narration": "五年间，用户规模从一百二十万增长到一千万，仅 2026 年就新增三百二十万。",
+      "seconds": 5.0
+    },
+    {
+      "scene": "A horizontal 100% stacked bar, 70% of frame width, grows from left: segments '企业服务 52%' slate blue, '消费应用 31%' muted gray, '海外业务 17%' star gold. Each segment's label and percentage fades up above it. Below, three small growth tags count up: '+41%', '+36%', '+112%', with the gold '+112%' under 海外业务 circled by a hand-drawn annotation that draws on: '增长最快'. Bar then compresses into a thin timeline line.",
+      "narration": "从业务结构看，企业服务贡献过半营收，而海外业务增长超过一倍，成为最强劲的新引擎。",
+      "seconds": 5.0
+    },
+    {
+      "scene": "The thin line becomes a horizontal timeline across 80% of frame width with ticks Q1 to Q4. Milestone dots pop in sequentially, each with a short label fading up alternately above and below: 'Q1 新一代平台发布', 'Q2 进入东南亚市场', 'Q3 战略合作伙伴达 200 家', 'Q4 用户突破 1000 万'. The last dot transforms into a large gold star that pulses once, then the star drifts upward to center.",
+      "narration": "从新平台发布，到出海东南亚，再到合作伙伴突破两百家，每一个里程碑都由团队共同铸就。",
+      "seconds": 5.0
+    },
+    {
+      "scene": "The gold star settles at the upper center as a logo mark; faint constellation lines draw on connecting small gray dots across the background, like a star chart. '感谢每一位同行者' fades up, then replaced by the brand card: '星辰科技' bold at 10% of frame height, slogan '一起走得更远' in star gold below, and a small call to action '2027，继续同行' with a thin underline drawing on. Hold.",
+      "narration": "感谢每一位员工、投资人与合作伙伴。2027，星辰科技与你，一起走得更远。",
+      "seconds": 5.0
+    }
+  ]
+}

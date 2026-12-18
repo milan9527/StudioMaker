@@ -1,0 +1,36 @@
+{
+  "title": "今天，做一盘番茄炒蛋",
+  "language": "zh-CN",
+  "voice_gender": "female",
+  "aspect_ratio": "9:16",
+  "style_id": "flat",
+  "storyline": "今天，做一盘番茄炒蛋 → 准备好，再开火 → 鸡蛋先炒，盛出备用 → 番茄出汁，再放鸡蛋 → 尝味出锅，趁热吃",
+  "design": "Flat vector illustration from simple geometric shapes, no outlines, soft shadows made of darker flat tones, generous whitespace, friendly rounded forms. Palette: background #F3F6FB, primary #3D5AFE, accent #FFB74D, secondary #26A69A, text #263238. Use Noto Sans CJK SC for Chinese text, bold headlines at 7% of frame height and regular labels at 4%. Keep the bottom 16% clear for subtitles and a 7% safe margin around the frame. Recurring objects and characters must keep identical colors, proportions and distinguishing details throughout all shots. Use a single focal illustration occupying about 55% of the frame, with small supporting labels. Reveal elements in narration order using gentle ease-in-out transforms; end each shot with a settled composition that flows into the next. Prefer simple paths and flat layered shading over costly blur filters. All illustrations are schematic, built from code, with no external assets.",
+  "shots": [
+    {
+      "scene": "Headline in Chinese: “今天，做一盘番茄炒蛋”. Arrange a plate of stylized tomato wedges and egg ribbons at center. Two ingredient icons orbit the plate, then settle beside the title. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "想学做饭，可以从番茄炒蛋开始。材料简单，先把准备和下锅顺序理清楚。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “准备好，再开火”. Use an overhead counter layout. A knife divides tomatoes into wedges; a whisk stirs eggs in a bowl. Small labeled oil and salt containers line up safely away from the edge. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "番茄洗净切块，鸡蛋打散。把盐、食用油和锅铲放到手边，先准备齐全，再开始烹饪。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “鸡蛋先炒，盛出备用”. Yellow egg liquid spreads across a pan and folds into soft ribbons under a spatula. Transfer ribbons into a side bowl, with no unsafe splashes or hand over heat. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "锅中加适量油，把蛋液倒入炒至凝固，再盛出来。注意火候，避免长时间加热让鸡蛋变老。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “番茄出汁，再放鸡蛋”. Tomato wedges soften into red sauce in the same pan. Egg ribbons return from the side bowl; animate a gentle folding motion and a small pinch of salt. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "接着炒番茄，等它变软出汁，再倒回鸡蛋。轻轻翻匀，用适量盐调味。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “尝味出锅，趁热吃”. Slide the completed dish onto a plate beside rice. Three miniature sequence icons appear above: 炒蛋, 炒番茄, 合炒. End with 开饭啦. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "确认食材熟透，尝好味道就可以出锅。记住顺序：鸡蛋先盛出，番茄炒出汁，最后合在一起。",
+      "seconds": 8.0
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "title": "中秋节祝福：月圆人团圆",
+  "language": "zh-CN",
+  "voice_gender": "female",
+  "aspect_ratio": "9:16",
+  "design": "Layered paper-cut style. Palette: night-sky navy #1B2A4A background, deep teal #2E5E6E for hill layers, moon cream #F6E7C1 primary, festive red #C8372D for lanterns and seals, gold #E2A93B accent, ivory #FFF6E5 text. Every shape is a flat organic cut-paper layer with a soft dark drop shadow (offset about 0.6% of frame height, blur about 1.5%) and subtle SVG feTurbulence paper grain. Recurring objects: a large full moon (diameter about 55% of frame width) with faint paper fibres; rounded rolling hills in 3-4 stacked teal layers; a gold osmanthus branch with tiny five-petal blossoms; a small cream rabbit silhouette; round red paper lanterns with gold tassels. Typography: Noto Serif CJK SC, headline bold about 8% of frame height, subline regular about 3.5%, ivory with a thin gold edge. Motion: calm, slow ease-in-out (1.2–2s), gentle parallax where nearer layers drift faster; transitions are soft cross-fades with layers sliding vertically.",
+  "shots": [
+    {
+      "scene": "Vertical night sky in navy. Paper-cut cloud layers drift slowly sideways with parallax. Teal hill layers rise from the bottom one after another, each casting a soft shadow. The full cream moon slowly ascends to the upper third and glows gently. A gold osmanthus branch slides in from the top-left corner, small blossoms float down. A tiny cream rabbit pops up on the nearest hill and looks at the moon. No on-screen text. Ends with the moon centred and glowing.",
+      "narration": "又是一年月圆时，桂花飘香，清辉洒满人间。",
+      "seconds": 5.0
+    },
+    {
+      "scene": "The moon stays upper-centre; hills sink slightly. Three red paper lanterns descend on strings from the top, swaying softly. The headline \"中秋快乐\" appears in the middle as four paper-cut characters, each popping up with a gentle bounce and gold edge shimmer. Below it, a paper-cut mooncake with a floral rim rotates in slightly. Gold and red paper confetti and osmanthus petals swirl upward around the text. Ends with confetti settling and the lanterns still swaying.",
+      "narration": "千里共婵娟，愿这一轮明月，把思念与祝福，轻轻送到你身边。",
+      "seconds": 5.0
+    },
+    {
+      "scene": "Layers slide upward revealing a paper-cut village on the hills: a small house with a warm gold-lit window showing a family silhouette around a table, the rabbit sitting nearby. The moon glows above. Headline \"月圆人团圆\" fades in at the upper-middle, then the subline \"祝您阖家幸福 · 万事圆满\" rises below. A small red square seal stamp \"中秋\" presses in at the bottom-right. Final slow zoom out as petals drift; the frame holds warmly.",
+      "narration": "月圆人团圆，祝您和家人中秋快乐，幸福美满，岁岁平安。",
+      "seconds": 5.0
+    }
+  ]
+}

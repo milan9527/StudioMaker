@@ -1,0 +1,36 @@
+{
+  "title": "周末，去杭州慢下来",
+  "language": "zh-CN",
+  "voice_gender": "female",
+  "aspect_ratio": "9:16",
+  "style_id": "papercut",
+  "storyline": "周末，去杭州慢下来 → 第一天：沿湖散步 → 第二天：街巷与茶香 → 出发前看这三件事 → 两天，刚刚好",
+  "design": "Layered paper-cut look: stacked organic shapes with soft drop shadows between layers, subtle paper grain via SVG noise, gentle parallax between layers. Palette: background #F6E7D2, primary #C8553D, accent #588B8B, secondary #F28F3B, text #2D3142. Use Noto Sans CJK SC for Chinese text, bold headlines at 7% of frame height and regular labels at 4%. Keep the bottom 16% clear for subtitles and a 7% safe margin around the frame. Recurring objects and characters must keep identical colors, proportions and distinguishing details throughout all shots. Use a single focal illustration occupying about 55% of the frame, with small supporting labels. Reveal elements in narration order using gentle ease-in-out transforms; end each shot with a settled composition that flows into the next. Prefer simple paths and flat layered shading over costly blur filters. All illustrations are schematic, built from code, with no external assets.",
+  "shots": [
+    {
+      "scene": "Headline in Chinese: “周末，去杭州慢下来”. Layer a paper lake, curved bridge and green hills. A small red traveler pin enters from below; title rises above the lake. Two folded day cards open beside the pin. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "一座城不必一次逛完。给杭州两天时间，沿着西湖走走，再把半天留给街巷和一杯茶。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “第一天：沿湖散步”. Use a clearly schematic lake map, not a navigation map. Draw a dotted shoreline path between three walking/rest icons; the same red pin follows it. A camera and bench unfold along the path. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "第一天以西湖为中心，选一段湖边步道慢慢走。累了就停下休息，不必为了打卡绕完整个湖。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “第二天：街巷与茶香”. Lake layers slide aside to reveal paper shop fronts and a teacup. Move the traveler past two storefronts, then settle by the cup as three simple steam curves rise. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "第二天把节奏放得更慢，逛逛老街，找一家茶馆坐一坐。让行程留白，也给临时发现留点位置。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “出发前看这三件事”. Flip three packing cards for weather, comfortable shoes and reservations. Animate a rain cloud, a shoe and a calendar with check marks; avoid invented opening hours or ticket prices. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "出发前查看天气、交通和景点开放信息。带上舒适的鞋和雨具，具体预约要求以当天官方信息为准。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “两天，刚刚好”. Return to the opening paper map. Place day one by the lake and day two by the shops, joined by a ribbon. The red pin rests between them and a small bookmark folds into place. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "记住这条轻松路线：一天留给西湖，一天留给街巷。收藏这份安排，再按自己的体力和兴趣调整。",
+      "seconds": 8.0
+    }
+  ]
+}

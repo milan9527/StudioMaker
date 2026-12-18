@@ -1,0 +1,36 @@
+{
+  "title": "看房，先看怎么生活",
+  "language": "zh-CN",
+  "voice_gender": "female",
+  "aspect_ratio": "16:9",
+  "style_id": "isometric",
+  "storyline": "看房，先看怎么生活 → 客餐厅，连成一条线 → 书房，也能留一点弹性 → 收纳，放在顺手的位置 → 带着问题，去现场看",
+  "design": "Isometric 2.5D illustration on a 30-degree grid: blocks, devices and buildings with three-tone shading (top light, left mid, right dark), clean diorama scenes. Palette: background #EEF1F8, primary #5B6CFF, accent #2EC4B6, secondary #FF9F1C, text #1D2140. Use Noto Sans CJK SC for Chinese text, bold headlines at 7% of frame height and regular labels at 4%. Keep the bottom 16% clear for subtitles and a 7% safe margin around the frame. Recurring objects and characters must keep identical colors, proportions and distinguishing details throughout all shots. Use a single focal illustration occupying about 55% of the frame, with small supporting labels. Reveal elements in narration order using gentle ease-in-out transforms; end each shot with a settled composition that flows into the next. Prefer simple paths and flat layered shading over costly blur filters. All illustrations are schematic, built from code, with no external assets.",
+  "shots": [
+    {
+      "scene": "Headline in Chinese: “看房，先看怎么生活”. An isometric apartment rises from a floor grid. Label it 示例布局 and reveal living area, study and entry as distinct colored zones, without scale or square-meter claims. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "一套房子好不好住，不只看照片。今天用一个示例两居空间，看看日常生活会怎样展开。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “客餐厅，连成一条线”. Remove the near wall to reveal sofa and dining table. A dotted human movement path flows from entry to table to sofa. Highlight circulation gaps without dimension labels. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "客厅和餐区相连，回家放下东西、吃饭、休息，活动可以自然衔接。看房时别忘了实测通行宽度。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “书房，也能留一点弹性”. Rotate focus to a small desk and bookcase. A translucent alternate furniture outline appears and fades, marked 布局设想. Sun rays enter through an illustrated window. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "独立书房可以安放工作和阅读。具体能否兼作客房，还要结合实际尺寸、采光和使用需要判断。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “收纳，放在顺手的位置”. Animate shoes, a bag and a coat following short arrows into three compartments of an entry cabinet. Pull back to connect cabinet and doorway with the same dotted path. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "玄关收纳解决进门后的鞋、包和外套。沿着生活动线检查，比只数柜子的数量更有帮助。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Headline in Chinese: “带着问题，去现场看”. Apartment shrinks beside a four-item checklist labeled 动线, 采光, 收纳, 噪声. End with 示例布局，以实地为准, clearly legible above the subtitle area. Keep the headline in the upper safe area and the bottom subtitle band clear. Stage the motion in narration order, then hold the final composition.",
+      "narration": "把动线、采光、收纳和噪声记下来，再去现场核实。示意图帮助理解，实际情况以房源资料和实地看房为准。",
+      "seconds": 8.0
+    }
+  ]
+}

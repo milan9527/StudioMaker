@@ -1,0 +1,123 @@
+"""Render a time-seekable HTML animation to MP4 with headless Chromium + ffmpeg.
+
+Each frame: seek all CSS/Web Animations and SVG SMIL to t, call window.renderFrame(t),
+screenshot, and pipe the JPEG into ffmpeg. Network access is blocked: the page runs
+model-generated code and must be self-contained.
+"""
+import io
+import subprocess
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from PIL import Image, ImageStat
+from playwright.sync_api import Error as PlaywrightError
+from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
+from playwright.sync_api import sync_playwright
+
+from . import config
+from .compose import FFMPEG
+
+# Seeded Math.random so pages that ignore the "seed your randomness" rule still render stably
+INIT_SCRIPT = """
+(() => {
+  let s = 0x9e3779b9;
+  Math.random = () => { s |= 0; s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+})();
+"""
+
+SEEK = """t => {
+  for (const a of document.getAnimations()) { a.pause(); a.currentTime = t * 1000; }
+  for (const svg of document.querySelectorAll('svg')) {
+    if (svg.pauseAnimations) { svg.pauseAnimations(); svg.setCurrentTime(t); }
+  }
+  if (typeof window.renderFrame === 'function') window.renderFrame(t);
+}"""
+
+KEYFRAME_POSITIONS = (0.12, 0.4, 0.7, 0.97)
+FRAME_TIMEOUT_MS = 30_000      # one frame taking longer than this is a broken page
+MAX_AVG_FRAME_SECONDS = 3.0    # sustained slower rendering means the page is too expensive
+SLOW_PAGE_HINT = ("The page is too expensive to render frame by frame in software-rendered headless "
+                  "Chromium. Remove or simplify costly effects: large SVG blur/drop-shadow filters, "
+                  "feTurbulence/displacement on big areas, backdrop-filter, huge canvases redrawn each "
+                  "frame, or thousands of animated DOM nodes. Prefer gradients, opacity and transforms.")
+
+
+@dataclass
+class RenderResult:
+    errors: list[str] = field(default_factory=list)
+    keyframes: list[tuple[float, bytes]] = field(default_factory=list)
+
+
+def _frame_issues(keyframes: list[tuple[float, bytes]]) -> list[str]:
+    stats = [ImageStat.Stat(Image.open(io.BytesIO(jpeg)).convert("L")) for _, jpeg in keyframes]
+    if all(s.stddev[0] < 4 for s in stats):
+        return ["Every sampled frame is blank (a single flat color); nothing is visible"]
+    if len({jpeg for _, jpeg in keyframes}) == 1:
+        return ["All sampled frames are identical; the animation does not move"]
+    return []
+
+
+def render(html: str, duration: float, width: int, height: int, out_path: Path, *,
+           fps: int = config.FPS, scale: float = 1.0) -> RenderResult:
+    """width/height are CSS pixels; the output is width*scale x height*scale."""
+    result = RenderResult()
+    total = max(1, round(duration * fps))
+    keyframe_at = {min(total - 1, int(p * total)) for p in KEYFRAME_POSITIONS}
+
+    ffmpeg = subprocess.Popen(
+        [FFMPEG, "-hide_banner", "-loglevel", "error", "-y", "-f", "image2pipe", "-framerate", str(fps),
+         "-c:v", "mjpeg", "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "18",
+         "-pix_fmt", "yuv420p", str(out_path)],
+        stdin=subprocess.PIPE, stderr=subprocess.PIPE)
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(args=["--disable-dev-shm-usage", "--font-render-hinting=none"])
+            try:
+                context = browser.new_context(viewport={"width": width, "height": height}, device_scale_factor=scale)
+                context.route("**/*", lambda route: route.continue_()
+                              if route.request.url.startswith(("data:", "about:", "blob:")) else route.abort())
+                page = context.new_page()
+                page.on("pageerror", lambda e: result.errors.append(f"JavaScript error: {e}"))
+                page.on("console", lambda m: m.type == "error" and result.errors.append(f"console.error: {m.text}"))
+                page.add_init_script(INIT_SCRIPT)
+                page.set_content(html, wait_until="load", timeout=30000)
+                page.evaluate("document.fonts.ready.then(() => true)")
+                if result.errors:
+                    return result
+
+                started = time.monotonic()
+                for i in range(total):
+                    t = i / fps
+                    try:
+                        page.evaluate(SEEK, t)
+                    except PlaywrightTimeoutError:
+                        result.errors.append(f"renderFrame({t:.2f}) did not finish in time. {SLOW_PAGE_HINT}")
+                        return result
+                    except PlaywrightError as e:
+                        result.errors.append(f"renderFrame({t:.2f}) threw: {e.message.splitlines()[0]}")
+                        return result
+                    try:
+                        jpeg = page.screenshot(type="jpeg", quality=92, animations="allow", caret="initial",
+                                               timeout=FRAME_TIMEOUT_MS)
+                    except PlaywrightTimeoutError:
+                        result.errors.append(f"The frame at t={t:.2f}s took over {FRAME_TIMEOUT_MS // 1000}s to paint. {SLOW_PAGE_HINT}")
+                        return result
+                    elapsed = time.monotonic() - started
+                    if elapsed > 20 and elapsed / (i + 1) > MAX_AVG_FRAME_SECONDS:
+                        result.errors.append(f"Frames take {elapsed / (i + 1):.1f}s each to paint. {SLOW_PAGE_HINT}")
+                        return result
+                    ffmpeg.stdin.write(jpeg)
+                    if i in keyframe_at:
+                        result.keyframes.append((t, jpeg))
+            finally:
+                browser.close()
+    finally:
+        ffmpeg.stdin.close()
+        ffmpeg.wait()
+
+    if ffmpeg.returncode != 0:
+        result.errors.append("ffmpeg failed: " + ffmpeg.stderr.read().decode()[-500:])
+    result.errors += _frame_issues(result.keyframes)
+    return result

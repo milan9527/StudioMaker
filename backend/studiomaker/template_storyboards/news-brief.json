@@ -1,0 +1,29 @@
+{
+  "title": "今日科技要闻：三条你需要知道的消息",
+  "language": "zh-CN",
+  "voice_gender": "female",
+  "aspect_ratio": "9:16",
+  "design": "Swiss International typographic style on a strict 6-column, 12-row grid with outer margins of 6% of frame width. Palette: background #F2F0EB (warm off-white), primary #E30613 (signal red, color blocks and numbers), text #111111 (near-black), accent #0057B8 (blue, used only for source lines and the item index), neutral #8A8A8A (hairlines, labels). Typography: Noto Sans CJK SC only. Headlines Black weight at about 9% of frame height, tight leading 1.05, flush left; key numbers Black at 22-28% of frame height; labels Bold at 2.8% of frame height; source lines Regular at 2.2%. Layouts are asymmetric: one large flat red or black block occupies 35-50% of the frame, type hangs from grid lines. Recurring element: a thin #111111 rule (0.3% of frame height) along the top grid line with an item index like 01/03 at top-left. Keep the bottom 15% clear for subtitles. Motion: crisp linear or fast ease-out (200-350 ms), blocks wipe in along grid axes, text slides from masks, numbers count up. Shot transitions are hard horizontal wipes by a full-frame color block.",
+  "shots": [
+    {
+      "scene": "Red #E30613 block wipes down from the top, filling the upper 45% of the frame. Black headline '今日科技要闻' slams in line by line from masks below it, followed by a giant '3' in off-white that clips into the red block. After 2 seconds the block shrinks to a top band labeled '01/03', and below it the number '+40%' counts up from 0 in red, at about 25% of frame height, with the label 'AI芯片出货量 同比' and the blue source line '来源：行业机构报告'. A black block then wipes in from the right.",
+      "narration": "三十秒，三条科技要闻。第一条：行业报告显示，AI芯片出货量同比增长约四成。",
+      "seconds": 9.0
+    },
+    {
+      "scene": "The black block covers the left 55% of the frame. The index '02/03' sits on the top rule. Off-white text '超充' stacks vertically inside the black block at headline scale. To the right, on off-white, a red '5分钟' snaps in, then a thin rule draws downward to '≈200公里', which counts up from 0. The bottom label reads '补能续航' and the blue source line '来源：公开资料'. The black block then slides left off-frame as a red block wipes in from the right.",
+      "narration": "第二条：多地加快超充站建设，充电五分钟，续航约两百公里。",
+      "seconds": 6.0
+    },
+    {
+      "scene": "A red block fills the bottom-left quadrant. Index '03/03' sits on the top rule. A simple line-art arc in black spans the upper frame, and small square 'satellite' dots stream along it linearly, then a phone outline (black rectangle) rises in, connected to one dot by a dashed line. Headline '手机直连卫星' slides in from a left mask over the red block in off-white. Below it is the blue source line '来源：行业动态'. Everything then compresses upward as an off-white field takes the frame.",
+      "narration": "第三条：低轨卫星互联网加速部署，手机直连卫星正走向日常。",
+      "seconds": 6.0
+    },
+    {
+      "scene": "Brand card. The off-white background is split by a red vertical block covering the right 40% of the frame. Black wordmark '科技早知道' in Black weight slides in from the left at about 9% of frame height and stays flush left on the grid. Below it, '每天三分钟' types in at large scale. A black pill-shaped button labeled '关注' pops in with a quick scale ease-out and pulses once. The top rule reads '今日完 03/03'. The frame holds still for the final beat.",
+      "narration": "以上就是今日要闻。关注科技早知道，每天三分钟，不错过重要消息。",
+      "seconds": 6.0
+    }
+  ]
+}

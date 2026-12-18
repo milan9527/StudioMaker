@@ -1,0 +1,106 @@
+"""Plan a complete video from free-form requirements, without a template."""
+import json
+from typing import Literal
+
+from pydantic import BaseModel, Field, model_validator
+
+from . import catalog, claude
+from .store import RenderSettings
+from .storyboard import SYSTEM_PROMPT, Storyboard
+
+
+class OutputSettings(BaseModel):
+    resolution: Literal["720p", "1080p"] = "1080p"
+    fps: Literal[24, 30] = 30
+    quality: Literal["standard", "fine", "ultra"] = "fine"
+
+
+class AutomaticRequest(BaseModel):
+    idea: str = Field(min_length=2, max_length=4000)
+    output: OutputSettings = Field(default_factory=OutputSettings)
+
+    @model_validator(mode="after")
+    def meaningful_idea(self):
+        self.idea = self.idea.strip()
+        if len(self.idea) < 2:
+            raise ValueError("请写下至少两个字的视频要求")
+        return self
+
+
+class VideoPlan(BaseModel):
+    storyboard: Storyboard
+    style_id: str
+    narration: bool
+    voice: str = Field(description="An exact voice ID from the voice catalog, matching the video language")
+    speech_rate: int = Field(ge=70, le=140)
+    subtitles: bool
+
+    @model_validator(mode="after")
+    def validate_plan(self):
+        sb = self.storyboard
+        if not 1 <= len(sb.shots) <= 12:
+            raise ValueError("视频需要 1–12 个镜头")
+        if not sb.title.strip() or not sb.design.strip() or not sb.storyline.strip():
+            raise ValueError("视频方案缺少标题、故事线或设计规范")
+        if self.style_id not in catalog.STYLE_BY_ID:
+            raise ValueError("视频方案选择了未知风格")
+        voices = [v for v in catalog.VOICES if v["language"] == sb.language]
+        if not voices:
+            raise ValueError("视频方案选择了暂不支持的语言")
+        # Match the actual available voice, even when the model asks for an unavailable gender.
+        voice = next((v for v in voices if v["id"] == self.voice), None)
+        voice = voice or next((v for v in voices if v["gender"] == sb.voice_gender), voices[0])
+        self.voice, sb.voice_gender = voice["id"], voice["gender"]
+        sb.style_id = self.style_id
+        for shot in sb.shots:
+            if not shot.scene.strip() or (self.narration and not shot.narration.strip()):
+                raise ValueError("视频方案包含空白镜头或旁白")
+            if not self.narration:
+                shot.narration = ""
+            shot.seconds = min(15.0, max(3.0, shot.seconds))
+        return self
+
+
+DIRECTOR_PROMPT = """
+You also own the complete production plan. The user supplies free-form requirements, possibly
+including notes or a long script. Do not ask follow-up questions: organize the material, choose
+a narrative arc, then write all the shots, narration, and a consistent design system.
+
+Respect explicit requests in the requirements (language, duration, audience, aspect ratio,
+style, tone, narration on/off, voice, speech rate, subtitles, brand facts). Infer sensible
+defaults for missing information. Default to 30-60 seconds, 4-8 shots, narration and subtitles
+on. For narration OFF, put the exact message on screen and set narration to "" in every shot;
+use 3-15 seconds per shot, and keep total silent-video duration within 180 seconds.
+For narration ON, budget words/characters for the requested duration AND the speech rate,
+allowing about one second of padding per shot. Duration is approximate, not a guarantee.
+Summarize long material into at most 12 shots. Include the story arc in storyboard.storyline.
+
+Choose one style_id from the supplied catalog; incorporate its direction into storyboard.design.
+Choose a supported language and matching voice ID; Mandarin currently has a female voice only.
+If the user requests an unsupported voice/language, use the closest supported language/voice
+and state the adaptation briefly in storyline. Prefer the input language when unspecified.
+Use the full input as source material, preserving names, numbers and intended meaning.
+For fictional stories invent coherent characters and events. For factual/commercial content,
+do not invent evidence, testimonials, statistics, sources, prices, addresses or URLs.
+Missing business details can be omitted. Do not claim to have researched current facts.
+The output resolution, frame rate and production quality are fixed by output settings.
+"""
+
+
+def plan_video(idea: str, settings: RenderSettings) -> tuple[Storyboard, RenderSettings]:
+    context = {
+        "requirements": idea,
+        "output": {key: getattr(settings, key) for key in ("resolution", "fps", "quality")},
+        "styles": [s.model_dump() for s in catalog.STYLES],
+        "voices": catalog.VOICES,
+    }
+    plan = claude.parse(
+        system=SYSTEM_PROMPT + DIRECTOR_PROMPT,
+        messages=[{"role": "user", "content": json.dumps(context, ensure_ascii=False)}],
+        output_format=VideoPlan,
+    )
+    resolved = settings.model_copy(update={
+        "narration": plan.narration, "voice": plan.voice,
+        "speech_rate": plan.speech_rate, "subtitles": plan.subtitles,
+    })
+    return plan.storyboard, resolved
