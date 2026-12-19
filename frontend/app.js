@@ -481,6 +481,19 @@ function startPolling(id) {
   tick(); pollTimer = setInterval(tick, 5000);
 }
 
+function jobFailure(job) {
+  const reasons = new Map();
+  job.shots.forEach((shot, i) => {
+    if (shot.status !== "failed" || !shot.error) return;
+    const reason = shot.error.includes("Runtime initialization time exceeded")
+      ? "AgentCore 等待模型首次响应超时，请重试" : shot.error;
+    if (!reasons.has(reason)) reasons.set(reason, []);
+    reasons.get(reason).push(i + 1);
+  });
+  if (!reasons.size) return job.error || "请重试";
+  return Array.from(reasons, ([reason, shots]) => `镜头 ${shots.join("、")}：${reason}`).join("；");
+}
+
 function renderJobState() {
   const job = S.job, line = $("statusLine");
   $("btnRender").disabled = S.submitting;
@@ -496,7 +509,7 @@ function renderJobState() {
     $("automaticStatus").textContent = stateLabel(job.status);
     $("productionSteps").innerHTML = ["故事线 · 分镜 · 风格", job.settings.narration ? "旁白配音" : "画面文案", "动画制作 · 审片", "合成成片"].map((text, i) =>
       `<li class="${i < stage ? "complete" : i === stage ? "current" : ""}">${i + 1}. ${text}</li>`).join("");
-    $("automaticDetail").textContent = job.status === "failed" ? `制作失败：${job.error || "请重试"}`
+    $("automaticDetail").textContent = job.status === "failed" ? `制作失败：${jobFailure(job)}`
       : job.status === "done" ? "视频已完成，可播放或下载，也可以在作品库中找到。"
       : planned ? `${job.shots.filter((s) => s.status === "done").length}/${job.shots.length} 个镜头完成。方案已保存，正在后台制作。`
       : "正在后台安排内容、分镜、风格和配音。可以离开页面，稍后在作品中查看。";
@@ -517,7 +530,7 @@ function renderJobState() {
   const doneCount = job.shots.filter((s) => s.status === "done").length;
   line.innerHTML = running()
     ? `<span class="spinner"></span>${esc(stateLabel(job.status))}，${doneCount}/${job.shots.length} 个镜头完成`
-    : job.status === "done" ? "渲染完成" : esc(job.error ? `失败：${job.error.slice(0, 120)}` : "渲染失败");
+    : job.status === "done" ? "渲染完成" : esc(`失败：${jobFailure(job)}`);
   if (job.status === "done" && $("player").getAttribute("src") !== job.video_url) {
     $("player").src = job.video_url; $("download").href = job.video_url;
     $("download").setAttribute("download", `${job.storyboard.title}.mp4`);
@@ -592,7 +605,7 @@ function openWork(job) {
     $("dlgDownload").setAttribute("download", `${job.storyboard.title}.mp4`);
   } else {
     $("dlgPlayer").removeAttribute("src");
-    $("dlgStatus").textContent = job.status === "failed" ? `制作失败：${job.error || ""}` : `${stateLabel(job.status)}，完成后可在这里播放。`;
+    $("dlgStatus").textContent = job.status === "failed" ? `制作失败：${jobFailure(job)}` : `${stateLabel(job.status)}，完成后可在这里播放。`;
   }
   const st = job.settings || {};
   $("dlgMeta").textContent = `${job.storyboard.shots.length} 个镜头，${job.storyboard.aspect_ratio}，${st.resolution || "720p"}，${modelName(st.model)}`;

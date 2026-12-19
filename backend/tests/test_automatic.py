@@ -2,6 +2,7 @@
 
 Run: PYTHONPATH=backend .venv/bin/python -m unittest discover -s backend/tests -v
 """
+import asyncio
 import io
 import json
 import os
@@ -18,6 +19,7 @@ os.environ["AWS_EC2_METADATA_DISABLED"] = "true"
 
 import httpx
 import openai
+from botocore.exceptions import ClientError
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
@@ -45,10 +47,12 @@ class AgentCoreTests(unittest.TestCase):
 
     def round_trip(self, **request):
         self.assertEqual(request["agentRuntimeArn"], self.arn)
+        self.assertEqual(request["accept"], "text/event-stream")
         # AgentCore and ECS run in separate containers with different environments.
         with patch.object(config, "AGENT_RUNTIME_ARN", ""):
             response = self.client.post("/invocations", json=json.loads(request["payload"]))
         response.raise_for_status()
+        self.assertTrue(response.headers["content-type"].startswith("text/event-stream"))
         return {"response": io.BytesIO(response.content)}
 
     def test_remote_models(self):
@@ -64,6 +68,48 @@ class AgentCoreTests(unittest.TestCase):
             self.assertEqual(models.provider(models.ModelId.CLAUDE).complete(**self.args), answer)
             complete.assert_called_once_with(**self.args)
             self.assertEqual(len({call.kwargs["runtimeSessionId"] for call in invoke.call_args_list}), 2)
+
+    def test_busy_during_stream(self):
+        async def check():
+            request = agent.Invocation(model=models.ModelId.ASTRA, stream=True, **self.args)
+            with patch.object(agent, "_run", return_value={"result": "ok"}):
+                response = await agent.invoke(request)
+                self.assertEqual((await agent.ping())["status"], "HealthyBusy")
+                events = [chunk async for chunk in response.body_iterator]
+                self.assertEqual(remote._decode_response(b"".join(events)), {"result": "ok"})
+                self.assertEqual((await agent.ping())["status"], "Healthy")
+        asyncio.run(check())
+
+    def test_heartbeat_until_result(self):
+        async def check():
+            future = asyncio.get_running_loop().create_future()
+            events = agent._events(future)
+            with patch.object(agent, "HEARTBEAT_SECONDS", 0):
+                first = await anext(events)
+                second = await anext(events)
+            self.assertTrue(first.startswith(b":"))
+            self.assertEqual(first, second)
+            result = {"result": ["a\nb", "画面"]}
+            future.set_result(result)
+            self.assertEqual(remote._decode_response(first + second + await anext(events)), result)
+            with self.assertRaises(StopAsyncIteration):
+                await anext(events)
+        asyncio.run(check())
+
+    def test_legacy_json_and_interrupted_stream(self):
+        with patch.object(astra, "complete", return_value=("ok", "ok")):
+            response = self.client.post("/invocations", json=dict(model=models.ModelId.ASTRA, **self.args))
+        self.assertEqual(remote._decode_response(response.content), {"result": ["ok", "ok"]})
+        for raw in [b"", b": keep-alive\n\n", b"data: {}\n\ndata: {}\n\n", b"{}"]:
+            with self.assertRaises(models.ModelError):
+                remote._decode_response(raw)
+
+    def test_timeout_message(self):
+        error = ClientError({"Error": {"Code": "RuntimeClientError",
+                                       "Message": "Runtime initialization time exceeded."}}, "InvokeAgentRuntime")
+        with patch.object(remote.runtime, "invoke_agent_runtime", side_effect=error):
+            with self.assertRaisesRegex(models.ModelError, "首次响应超时"):
+                remote.RemoteModel(models.ModelId.ASTRA).complete(**self.args)
 
     def test_errors_and_unsupported_formats(self):
         with patch.object(config, "AGENT_RUNTIME_ARN", self.arn), \

@@ -203,6 +203,14 @@ def main():
             expect(page.locator("#shots .shot")).to_have_count(5)
             expect(page.locator("#creativeChoices")).to_contain_text("知语")
             expect(page.locator("#scene0")).to_be_disabled()
+            timeout = "AgentCore 请求失败：" + "x" * 130 + "Runtime initialization time exceeded."
+            job.update(status="failed", error="shot 1: " + timeout,
+                       shots=[{"status": "failed", "error": timeout} for _ in board["shots"]])
+            expect(page.locator("#statusLine")).to_have_text(
+                "失败：镜头 1、2、3、4、5：AgentCore 等待模型首次响应超时，请重试")
+            page.locator("#btnRetry").click()
+            expect(page.locator("#automaticStatus")).to_contain_text("排队")
+            job["error"] = None
             job.update(status="done", video_url="/media/test.mp4", duration=40.0,
                        shots=[{"status": "done"} for _ in board["shots"]])
             expect(page.locator("#result")).to_be_visible()

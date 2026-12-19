@@ -157,6 +157,7 @@ python3 -m venv .venv
 
 部署脚本构建 ECS 与 AgentCore 两个 ARM64 镜像，推送到 ECR，并输出站点地址和 Cognito 用户池 ID。
 ECS 的 `AGENT_RUNTIME_ARN` 指向模型服务。AgentCore 容器和本地开发环境保持该变量为空，直接访问 Bedrock。
+ECS 发起模型调用时请求 SSE 流。AgentCore 立即响应，生成期间每 10 秒发送一次心跳，并通过 `/ping` 报告 `HealthyBusy`。最后一个 `data` 事件携带完整结果或错误。若只收到心跳就断开，任务会标记失败，可在作品库中重试。
 只发布网页时可用以下命令同步静态文件和 Cognito 回调地址。
 
 ```bash
