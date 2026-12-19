@@ -316,6 +316,23 @@ def services(net, auth, runtime_arn, uri):
         print("Started", service, args["taskDefinition"])
 
 
+def queue_metrics(direction):
+    # Once a worker receives a message it is invisible until completion.
+    # Only queued jobs should trigger scale-out. Scale to zero only when
+    # both the queue and the set of in-flight jobs have been empty.
+    def metric(key, suffix):
+        return dict(Id=key, ReturnData=direction == "up", MetricStat=dict(
+            Metric=dict(Namespace="AWS/SQS", MetricName="ApproximateNumberOfMessages" + suffix,
+                        Dimensions=[dict(Name="QueueName", Value=name + "-jobs")]),
+            Period=60, Stat="Maximum"))
+
+    waiting = metric("waiting", "Visible")
+    if direction == "up":
+        return [waiting]
+    return [waiting, metric("inflight", "NotVisible"),
+            dict(Id="total", Expression="waiting + inflight", ReturnData=True)]
+
+
 def autoscaling():
     scale, cw = client("application-autoscaling"), client("cloudwatch")
     target = dict(ServiceNamespace="ecs", ResourceId=f"service/{name}/worker",
@@ -330,9 +347,7 @@ def autoscaling():
         rule = scale.put_scaling_policy(**target, PolicyName=label, PolicyType="StepScaling",
             StepScalingPolicyConfiguration=dict(AdjustmentType=adjustment, Cooldown=90, StepAdjustments=[bound]))
         cw.put_metric_alarm(AlarmName=label, AlarmActions=[rule["PolicyARN"]],
-            Namespace="AWS/SQS", MetricName="ApproximateNumberOfMessagesVisible",
-            Dimensions=[dict(Name="QueueName", Value=name + "-jobs")],
-            Statistic="Maximum", Period=60, EvaluationPeriods=periods, TreatMissingData="notBreaching",
+            Metrics=queue_metrics(direction), EvaluationPeriods=periods, TreatMissingData="notBreaching",
             ComparisonOperator=comparison, Threshold=1 if direction == "up" else 0)
 
 

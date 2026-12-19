@@ -50,6 +50,7 @@ ECS Fargate「Worker」(按队列深度 0..3 自动伸缩，渲染中开启 Task
   （签名、issuer、client_id、过期）。任务按用户隔离（DynamoDB `by_owner` 索引），每人最多同时渲染 3 个视频。
 - 持有 CloudFront 成片或缩略图完整链接的人无需登录即可查看。S3 桶禁止公开访问，CloudFront 对媒体桶只有 `media/*` 的读取权限。
 - 每个镜头的 HTML 和片段存 S3 `work/`（7 天过期），失败重试只重做失败镜头。
+- ECS Worker 根据 SQS 中待领取的消息数扩容。只有待领取和处理中的消息数连续 5 分钟都为 0，才会缩容至 0，避免中断渲染或审片。
 
 ## 功能
 
