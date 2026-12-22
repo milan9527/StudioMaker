@@ -6,13 +6,20 @@ AWS_REGION = os.getenv("AWS_REGION", "us-east-1")
 
 # Claude (storyboard / script writer)
 CLAUDE_REGION = os.getenv("CLAUDE_REGION", "us-east-1")
-CLAUDE_MODEL = os.getenv("CLAUDE_MODEL", "anthropic.claude-opus-5-5")
-CLAUDE_FALLBACK_MODEL = os.getenv("CLAUDE_FALLBACK_MODEL", "anthropic.claude-opus-5")
+CLAUDE_MODEL = os.getenv("CLAUDE_MODEL", "us.anthropic.claude-opus-5-6")
+CLAUDE_FALLBACK_MODEL = os.getenv("CLAUDE_FALLBACK_MODEL", "us.anthropic.claude-opus-5")
 CLAUDE_EFFORT = os.getenv("CLAUDE_EFFORT", "high")
+CLAUDE_NAME = "Claude Opus 5.6"
 
-# Shot animation (Claude writes HTML, headless Chromium renders it)
+# GPT, selectable per video. When changing the version, also update GPT_MODEL in infra (env + IAM).
+GPT_REGION = os.getenv("GPT_REGION", "us-east-1")
+GPT_MODEL = os.getenv("GPT_MODEL", "us.openai.gpt-6.2-astra")
+GPT_EFFORT = os.getenv("GPT_EFFORT", "high")
+GPT_NAME = "GPT-6.2 Astra"
+
+# Shot animation (the model writes HTML, headless Chromium renders it)
 MAX_PARALLEL_SHOTS = int(os.getenv("MAX_PARALLEL_SHOTS", "4"))
-MAX_FIX_ATTEMPTS = int(os.getenv("MAX_FIX_ATTEMPTS", "2"))      # render errors sent back to Claude
+MAX_FIX_ATTEMPTS = int(os.getenv("MAX_FIX_ATTEMPTS", "2"))      # render errors sent back to the model
 MIN_SHOT_SECONDS = 3.0
 
 # Text-to-speech

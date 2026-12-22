@@ -144,6 +144,7 @@ class StudioViewModel(private val app: StudioApp) : ViewModel() {
             idea = idea.trim(), templateId = o.templateId, styleId = o.styleId, aspectRatio = o.aspectRatio,
             shots = o.shots, targetSeconds = o.targetSeconds, language = o.language ?: voice?.language,
             audience = o.audience, tone = o.tone, pacing = o.pacing, narration = settings.narration, brand = o.brand,
+            model = settings.model,
         )
         generating = true
         viewModelScope.launch {

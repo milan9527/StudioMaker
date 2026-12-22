@@ -117,9 +117,11 @@ export class StudioMakerStack extends cdk.Stack {
       cpuArchitecture: ecs.CpuArchitecture.ARM64,
       operatingSystemFamily: ecs.OperatingSystemFamily.LINUX,
     };
+    const gptModel = 'openai.gpt-6.2-astra';
     const environment = {
       CLAUDE_REGION: 'us-east-1',
-      CLAUDE_MODEL: 'anthropic.claude-opus-5-5',
+      CLAUDE_MODEL: 'us.anthropic.claude-opus-5-6',
+      GPT_MODEL: `us.${gptModel}`,
       POLLY_REGION: 'us-east-1',
       MAX_PARALLEL_SHOTS: '6',
       MEDIA_BUCKET: mediaBucket.bucketName,
@@ -192,10 +194,14 @@ export class StudioMakerStack extends cdk.Stack {
     for (const role of [api.taskDefinition.taskRole, worker.taskDefinition.taskRole]) {
       jobsTable.grantReadWriteData(role);
       jobsQueue.grantSendMessages(role);
-      // Claude Opus 5.5 via the Bedrock Mantle (Messages API) endpoint
+      // Claude Opus 5.6 (and its Opus 5 refusal fallback) and GPT via bedrock-runtime. The US inference
+      // profile routes across US regions, so the foundation models are allowed in any of them.
       role.addToPrincipalPolicy(new iam.PolicyStatement({
-        actions: ['bedrock-mantle:CreateInference', 'bedrock-mantle:Get*', 'bedrock-mantle:List*'],
-        resources: [`arn:aws:bedrock-mantle:us-east-1:${this.account}:project/*`],
+        actions: ['bedrock:InvokeModel', 'bedrock:InvokeModelWithResponseStream'],
+        resources: ['anthropic.claude-opus-5-6', 'anthropic.claude-opus-5', gptModel].flatMap((model) => [
+          `arn:aws:bedrock:us-east-1:${this.account}:inference-profile/us.${model}`,
+          `arn:aws:bedrock:us-*::foundation-model/${model}`,
+        ]),
       }));
     }
     mediaBucket.grantReadWrite(worker.taskDefinition.taskRole);

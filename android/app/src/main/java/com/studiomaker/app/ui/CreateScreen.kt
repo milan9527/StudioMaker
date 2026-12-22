@@ -140,7 +140,7 @@ fun CreateScreen(vm: StudioViewModel, onPlay: (String) -> Unit, onTemplates: () 
                                     Icon(templateIcon(t.id), null, tint = Studio.Accent, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(8.dp))
                                     Text(
-                                        "这是「${t.name}」模板的完整示例。示例品牌、业务数据和活动信息仅作演示，请替换成你的实际信息；也可以只改上方创意，让 Claude 按模板结构重写全部镜头。",
+                                        "这是「${t.name}」模板的完整示例。示例品牌、业务数据和活动信息仅作演示，请替换成你的实际信息；也可以只改上方创意，让模型按模板结构重写全部镜头。",
                                         color = Studio.Ink2, style = MaterialTheme.typography.bodySmall,
                                     )
                                 }
@@ -431,7 +431,7 @@ private fun SoundOptions(vm: StudioViewModel) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         SwitchRow("旁白配音", s.narration) { vm.settings = s.copy(narration = it) }
         if (!s.narration) {
-            Text("关闭旁白后，画面文字承担叙述，每个镜头由 Claude 决定时长。", color = Studio.Muted, style = MaterialTheme.typography.bodySmall)
+            Text("关闭旁白后，画面文字承担叙述，每个镜头由模型决定时长。", color = Studio.Muted, style = MaterialTheme.typography.bodySmall)
             return@Column
         }
         Dropdown("语言", LANGUAGES, vm.options.language) { lang ->
@@ -460,7 +460,7 @@ private fun BrandOptions(vm: StudioViewModel) {
     val b = vm.options.brand
     fun set(update: (com.studiomaker.app.data.Brand) -> com.studiomaker.app.data.Brand) { vm.options = vm.options.copy(brand = update(b)) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("填写后，Claude 会在结尾加入品牌落版，并使用品牌色。", color = Studio.Muted, style = MaterialTheme.typography.bodySmall)
+        Text("填写后，模型会在结尾加入品牌落版，并使用品牌色。", color = Studio.Muted, style = MaterialTheme.typography.bodySmall)
         OutlinedTextField(b.name, { v -> set { it.copy(name = v.take(60)) } }, label = { Text("品牌名称") }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(b.slogan, { v -> set { it.copy(slogan = v.take(120)) } }, label = { Text("口号") }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(b.callToAction, { v -> set { it.copy(callToAction = v.take(120)) } }, label = { Text("行动号召") }, modifier = Modifier.fillMaxWidth())
@@ -479,13 +479,16 @@ private fun BrandOptions(vm: StudioViewModel) {
 private fun OutputOptions(vm: StudioViewModel) {
     val s = vm.settings
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        vm.catalog?.models?.takeIf { it.isNotEmpty() }?.let { models ->
+            Column { SectionLabel("生成模型"); Segmented(models.map { it.id to it.name }, s.model) { vm.settings = s.copy(model = it ?: "claude") } }
+        }
         Column { SectionLabel("分辨率"); Segmented(listOf("720p" to "720p", "1080p" to "1080p"), s.resolution) { vm.settings = s.copy(resolution = it ?: "1080p") } }
         Column { SectionLabel("帧率"); Segmented(listOf("24" to "24 fps", "30" to "30 fps"), s.fps.toString()) { vm.settings = s.copy(fps = it?.toInt() ?: 30) } }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SectionLabel("制作精度")
             listOf(
                 Triple("standard", "标准", "速度优先，不做审片"),
-                Triple("fine", "精细", "Claude 审片一轮并修改，推荐"),
+                Triple("fine", "精细", "自动审片一轮并修改，推荐"),
                 Triple("ultra", "极致", "最高推理强度，审片两轮，耗时最长"),
             ).forEach { (value, title, desc) ->
                 val selected = s.quality == value

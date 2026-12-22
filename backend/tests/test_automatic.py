@@ -7,6 +7,7 @@ import tempfile
 import unittest
 from contextlib import ExitStack
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 os.environ["AWS_ACCESS_KEY_ID"] = "offline-test"
@@ -17,8 +18,9 @@ from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
 import app
-from studiomaker import catalog, director, pipeline, store
+from studiomaker import catalog, claude, director, gpt, llm, pipeline, store
 from studiomaker.auth import User, current_user
+from studiomaker.errors import ModelError
 from studiomaker.storyboard import Storyboard
 
 
@@ -67,12 +69,49 @@ class DirectorTests(unittest.TestCase):
             director.AutomaticRequest(idea="   ")
 
     def test_output_preferences_survive_automatic_choices(self):
-        with patch.object(director.claude, "parse", return_value=sample_plan(narration=False)) as parse:
-            board, settings = director.plan_video("无旁白睡前故事", store.RenderSettings(resolution="720p", fps=24, quality="standard"))
+        with patch.object(director.llm, "parse", return_value=sample_plan(narration=False)) as parse:
+            board, settings = director.plan_video("无旁白睡前故事", store.RenderSettings(resolution="720p", fps=24, quality="standard", model="gpt"))
+        self.assertEqual(parse.call_args.args, ("gpt",))
+        self.assertEqual(settings.model, "gpt")
         self.assertEqual((settings.resolution, settings.fps, settings.quality), ("720p", 24, "standard"))
         self.assertFalse(settings.narration)
         self.assertEqual(board.style_id, "papercut")
         self.assertIn("无旁白睡前故事", parse.call_args.kwargs["messages"][0]["content"])
+
+
+class ModelTests(unittest.TestCase):
+    def test_model_defaults_to_claude_and_rejects_unknown(self):
+        self.assertEqual(store.RenderSettings.model_validate({"resolution": "720p"}).model, "claude")
+        with self.assertRaises(ValidationError):
+            store.RenderSettings(model="other")
+
+    def test_calls_are_routed_to_the_selected_model(self):
+        for model, module in [("claude", claude), ("gpt", gpt)]:
+            with self.subTest(model=model), patch.object(module, "complete", return_value=("x", [])) as call:
+                llm.complete(model, system="s", messages=[])
+                call.assert_called_once()
+
+    def test_claude_refusal_uses_fallback_model(self):
+        replies = [SimpleNamespace(stop_reason="refusal", content=[]), SimpleNamespace(stop_reason="end_turn", content=[])]
+        with patch.object(claude, "_stream", side_effect=replies) as stream:
+            claude.complete(system="s", messages=[])
+        self.assertEqual([c.args[0] for c in stream.call_args_list], list(claude.MODELS))
+
+    def test_gpt_schema_is_strict(self):
+        def walk(node):
+            if isinstance(node, dict):
+                if isinstance(node.get("properties"), dict) and "type" in node:
+                    self.assertEqual(node["required"], list(node["properties"]))
+                    self.assertIs(node["additionalProperties"], False)
+                for value in node.values():
+                    walk(value)
+        schema = gpt._strict(director.VideoPlan.model_json_schema())
+        walk(schema)
+        self.assertIn("title", schema["$defs"]["Storyboard"]["properties"])
+
+    def test_gpt_filtered_reply_is_an_error(self):
+        with patch.object(gpt, "_stream", return_value=("", "content_filtered")), self.assertRaises(ModelError):
+            gpt.complete(system="s", messages=[])
 
 
 class ProductionTests(unittest.TestCase):

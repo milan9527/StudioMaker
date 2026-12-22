@@ -93,7 +93,7 @@ def _animate(job: Job, index: int, duration: float, clip: Path) -> str:
         return renderer.render(doc, duration, width, height, out, fps=settings.fps, scale=scale)
 
     store.update_shot(job.id, index, "writing animation")
-    messages, html = animator.write_shot(sb, index, duration, width, height, effort=effort)
+    messages, html = animator.write_shot(sb, index, duration, width, height, effort=effort, model=settings.model)
     result = None
     for attempt in range(config.MAX_FIX_ATTEMPTS + 1):
         store.update_shot(job.id, index, "rendering")
@@ -103,11 +103,11 @@ def _animate(job: Job, index: int, duration: float, clip: Path) -> str:
         if attempt == config.MAX_FIX_ATTEMPTS:
             raise RuntimeError("; ".join(result.errors[:3]))
         store.update_shot(job.id, index, f"fixing ({attempt + 1})")
-        messages, html = animator.fix_errors(messages, result.errors, effort=effort)
+        messages, html = animator.fix_errors(messages, result.errors, effort=effort, model=settings.model)
 
     for _ in range(review_rounds):
         store.update_shot(job.id, index, "reviewing")
-        messages, revised = animator.review(messages, result.keyframes, effort=effort)
+        messages, revised = animator.review(messages, result.keyframes, effort=effort, model=settings.model)
         if revised is None:
             break
         store.update_shot(job.id, index, "re-rendering")

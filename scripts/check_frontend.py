@@ -20,7 +20,7 @@ from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "backend"))
-from studiomaker import catalog
+from studiomaker import catalog, llm
 
 
 class QuietHandler(SimpleHTTPRequestHandler):
@@ -52,7 +52,7 @@ def main():
             data = {"version": "test"}
         elif path == "/api/catalog":
             data = dict(templates=[t.model_dump() for t in catalog.TEMPLATES],
-                        styles=[s.model_dump(exclude={"brief"}) for s in catalog.STYLES], voices=catalog.VOICES)
+                        styles=[s.model_dump(exclude={"brief"}) for s in catalog.STYLES], voices=catalog.VOICES, models=llm.MODELS)
         elif path == "/api/jobs/automatic":
             if reject[0]:
                 reject[0] = False
@@ -122,6 +122,9 @@ def main():
             expect(page.locator("#videoSettings")).to_be_visible()
             page.locator('[data-key="resolution"] [data-value="720p"]').click()
             expect(page.locator("#outputSummary")).to_contain_text("720p")
+            page.locator('#model [data-value="gpt"]').click()
+            expect(page.locator("#outputSummary")).to_contain_text("GPT-6.2 Astra")
+            page.locator('#model [data-value="claude"]').click()
             page.keyboard.press("Escape")
             expect(page.locator("#videoSettings")).to_be_hidden()
             page.locator("#idea").fill("我自己的一句话创意")
@@ -167,7 +170,8 @@ def main():
             expect(page.locator("#btnAutomatic")).to_be_disabled()
             assert len(submissions) == 1
             assert set(submissions[0]) == {"idea", "output"}  # previously selected template must not leak
-            assert set(submissions[0]["output"]) == {"resolution", "fps", "quality"}
+            assert set(submissions[0]["output"]) == {"resolution", "fps", "quality", "model"}
+            assert submissions[0]["output"]["model"] == "claude"
 
             # Refresh starts empty even with a submitted job. Only explicitly opening the
             # library item resumes it; the server-side job continues independently.

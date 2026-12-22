@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>StudioMaker</title>
 <meta name="theme-color" content="#f7f8f5">
-<link rel="stylesheet" href="/app.css?v=20261024-studio2">
+<link rel="stylesheet" href="/app.css?v=20261222-models">
 </head>
 <body>
 
@@ -140,7 +140,7 @@
           </div>
           <div class="field design-box">
             <div class="storyline hidden" id="storylineBox"><b>故事线</b><p id="storyline"></p><span id="creativeChoices" class="hint"></span></div>
-            <label for="design">设计规范<span class="hint">　所有镜头共享的配色、字体、角色与动效，Claude 会严格遵守</span></label>
+            <label for="design">设计规范<span class="hint">　所有镜头共享的配色、字体、角色与动效，模型会严格遵守</span></label>
             <textarea class="input" id="design" rows="3"></textarea>
           </div>
           <div class="shots" id="shots"></div>
@@ -207,11 +207,11 @@
             <label class="switch"><span class="label">烧录字幕</span><input type="checkbox" id="optSubtitles" checked></label>
             <div class="field" id="subtitleSizeField"><span class="label">字幕字号</span><div class="segmented" data-key="subtitle_size" data-options="s,m,l" data-labels="小,中,大"></div></div>
           </div>
-          <p class="hint hidden" id="noNarrationHint">关闭旁白后，画面文字承担叙述，每个镜头由 Claude 决定时长。</p>
+          <p class="hint hidden" id="noNarrationHint">关闭旁白后，画面文字承担叙述，每个镜头由模型决定时长。</p>
         </div>
 
         <div class="panel hidden" data-panel="brand">
-          <p class="hint">填写后，Claude 会在结尾加入品牌落版，并使用品牌色。</p>
+          <p class="hint">填写后，模型会在结尾加入品牌落版，并使用品牌色。</p>
           <div class="field"><label for="brandName">品牌名称</label><input class="input" id="brandName" maxlength="60"></div>
           <div class="field"><label for="brandSlogan">口号</label><input class="input" id="brandSlogan" maxlength="120"></div>
           <div class="field"><label for="brandCta">行动号召</label><input class="input" id="brandCta" maxlength="120" placeholder="例如：立即下载 / 扫码报名"></div>
@@ -220,6 +220,7 @@
         </div>
 
         <div class="panel hidden" data-panel="output">
+          <div class="field"><span class="label">生成模型</span><div class="quality" id="model"></div></div>
           <div class="field"><span class="label">分辨率</span><div class="segmented" data-key="resolution" data-options="720p,1080p" data-labels="720p,1080p"></div></div>
           <div class="field"><span class="label">帧率</span><div class="segmented" data-key="fps" data-options="24,30" data-labels="24 fps,30 fps"></div></div>
           <div class="field"><span class="label">制作精度</span>
@@ -278,6 +279,6 @@
 </dialog>
 
 <div class="toasts" id="toasts" aria-live="polite"></div>
-<script type="module" src="/app.js?v=20261024-studio2"></script>
+<script type="module" src="/app.js?v=20261222-models"></script>
 </body>
 </html>

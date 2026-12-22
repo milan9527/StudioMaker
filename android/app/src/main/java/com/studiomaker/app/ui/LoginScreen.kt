@@ -81,7 +81,7 @@ fun LoginScreen(auth: AuthManager) {
             Text("把一句创意，做成一支动画短片", style = MaterialTheme.typography.headlineSmall, color = Studio.Ink)
             Spacer(Modifier.height(10.dp))
             Text(
-                "Claude Opus 5.5 写分镜、逐个镜头编写动画、自己审片修改，再配上旁白和字幕。",
+                "Claude Opus 5.6 或 GPT-6.2 Astra 写分镜、逐个镜头编写动画、自己审片修改，再配上旁白和字幕。",
                 color = Studio.Ink2, style = MaterialTheme.typography.bodyMedium
             )
             Spacer(Modifier.height(22.dp))

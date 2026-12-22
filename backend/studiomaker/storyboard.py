@@ -1,4 +1,4 @@
-"""Turn a user's brief into a shot-by-shot storyboard with Claude Opus 5.5.
+"""Turn a user's brief into a shot-by-shot storyboard with the selected model.
 
 The storyboard fixes one design system for the whole video so that shots, which
 are animated independently and in parallel, still look like one piece.
@@ -7,7 +7,7 @@ from typing import List, Literal
 
 from pydantic import BaseModel, Field
 
-from . import catalog, claude
+from . import catalog, llm
 
 AspectRatio = Literal["16:9", "9:16", "1:1"]
 
@@ -39,7 +39,7 @@ class Brand(BaseModel):
 class Brief(BaseModel):
     idea: str = Field(min_length=2, max_length=4000)
     template_id: str | None = None
-    style_id: str | None = None                       # None / "auto": Claude chooses
+    style_id: str | None = None                       # None / "auto": the model chooses
     aspect_ratio: AspectRatio | None = None
     shots: int | None = Field(default=None, ge=1, le=12)
     target_seconds: int | None = Field(default=None, ge=10, le=180)
@@ -49,6 +49,7 @@ class Brief(BaseModel):
     pacing: Literal["calm", "standard", "fast"] | None = None
     narration: bool = True
     brand: Brand | None = None
+    model: llm.ModelId = llm.DEFAULT_MODEL
 
 
 SYSTEM_PROMPT = """You are the creative director of a motion-design studio. Every shot of the video
@@ -133,8 +134,8 @@ def _brief_text(brief: Brief) -> str:
 
 
 def generate_storyboard(brief: Brief) -> Storyboard:
-    sb = claude.parse(system=SYSTEM_PROMPT, messages=[{"role": "user", "content": _brief_text(brief)}],
-                      output_format=Storyboard)
+    sb = llm.parse(brief.model, system=SYSTEM_PROMPT, messages=[{"role": "user", "content": _brief_text(brief)}],
+                   output_format=Storyboard)
     if not brief.narration:
         for shot in sb.shots:
             shot.narration = ""

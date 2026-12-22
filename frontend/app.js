@@ -84,11 +84,11 @@ async function api(path, { method, body } = {}) {
 const DRAFT_KEY = "studiomaker_draft";
 const TEMPLATE_DRAFT_KEY = "studiomaker_template_draft";
 const S = {
-  templates: [], styles: [], voices: [],
+  templates: [], styles: [], voices: [], models: [],
   brief: { template_id: null, style_id: null, aspect_ratio: "", shots: "", target_seconds: "", pacing: "",
            audience: "", tone: "", language: "", narration: true,
            brand: { name: "", slogan: "", call_to_action: "", colors: [] } },
-  settings: { resolution: "1080p", fps: 30, quality: "fine", narration: true, voice: "auto",
+  settings: { resolution: "1080p", fps: 30, quality: "fine", model: "claude", narration: true, voice: "auto",
               speech_rate: 100, subtitles: true, subtitle_size: "m" },
   idea: "", storyboard: null, job: null, filter: "全部", templateSearch: "",
   fromTemplate: null,   // id of the template the current storyboard was loaded from
@@ -179,10 +179,12 @@ function initSegmented() {
   });
 }
 
+const modelName = () => S.models.find((m) => m.id === S.settings.model)?.name || "";
+
 function syncControls() {
   renderCreationMode();
   $("ideaCount").textContent = `${$("idea").value.length} / 4000`;
-  $("outputSummary").textContent = `${S.settings.resolution} · ${{ standard: "标准", fine: "精细", ultra: "极致" }[S.settings.quality]}`;
+  $("outputSummary").textContent = `${modelName()} · ${S.settings.resolution} · ${{ standard: "标准", fine: "精细", ultra: "极致" }[S.settings.quality]}`;
   document.querySelectorAll(".segmented").forEach((el) => {
     const key = el.dataset.key, cur = String(key in S.settings ? S.settings[key] : S.brief[key] ?? "");
     el.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.value === cur)));
@@ -198,6 +200,7 @@ function syncControls() {
   $("optSubtitles").checked = S.settings.subtitles;
   $("subtitleSizeField").classList.toggle("hidden", !S.settings.subtitles);
   document.querySelectorAll("#quality button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.value === S.settings.quality)));
+  $("model").innerHTML = S.models.map((m) => `<button data-value="${esc(m.id)}" aria-pressed="${m.id === S.settings.model}"><b>${esc(m.name)}</b></button>`).join("");
   $("brandName").value = S.brief.brand.name; $("brandSlogan").value = S.brief.brand.slogan; $("brandCta").value = S.brief.brand.call_to_action;
   renderBrandColors(); renderStyles(); renderChips();
 }
@@ -324,7 +327,7 @@ function briefPayload() {
     idea: $("idea").value.trim(), template_id: b.template_id, style_id: b.style_id,
     aspect_ratio: b.aspect_ratio || null, shots: Number(b.shots) || null, target_seconds: Number(b.target_seconds) || null,
     language: b.language || voice?.language || null, audience: b.audience, tone: b.tone, pacing: b.pacing || null,
-    narration: S.settings.narration, brand: b.brand,
+    narration: S.settings.narration, brand: b.brand, model: S.settings.model,
   };
 }
 
@@ -333,7 +336,7 @@ async function generateStoryboard() {
   const payload = briefPayload();
   if (payload.idea.length < 2) { $("idea").focus(); return toast("先写下你的创意", "err"); }
   S.submitting = true; renderJobState();
-  $("briefHint").innerHTML = `<span class="spinner"></span>　Claude Opus 5.5 正在写分镜和设计规范，通常需要 15–40 秒`;
+  $("briefHint").innerHTML = `<span class="spinner"></span>　${esc(modelName())} 正在写分镜和设计规范，通常需要 15–40 秒`;
   try {
     S.storyboard = await api("/api/storyboard", { body: payload });
     stopPolling(); S.job = null; S.fromTemplate = null;
@@ -365,7 +368,7 @@ function renderBoard() {
   ].filter(Boolean).join(" · ");
   const t = templateById(S.fromTemplate);
   $("templateNotice").classList.toggle("hidden", !t);
-  if (t) $("templateNoticeText").innerHTML = `${templateIcon(t.id, 18)}<span>这是「${esc(t.name)}」模板的完整示例。示例品牌、业务数据和活动信息仅作演示，请替换成你的实际信息；也可以只改上方创意，让 Claude 按模板结构重写全部镜头。</span>`;
+  if (t) $("templateNoticeText").innerHTML = `${templateIcon(t.id, 18)}<span>这是「${esc(t.name)}」模板的完整示例。示例品牌、业务数据和活动信息仅作演示，请替换成你的实际信息；也可以只改上方创意，让模型按模板结构重写全部镜头。</span>`;
   $("design").value = sb.design;
   renderShots(); renderRibbon(); renderJobState();
 }
@@ -385,7 +388,7 @@ function renderRibbon() {
   }).join("");
   $("boardMeta").textContent = `${sb.shots.length} 个镜头，约 ${Math.round(total)} 秒，${sb.aspect_ratio}`;
   const q = { standard: "标准", fine: "精细", ultra: "极致" }[S.settings.quality];
-  $("summary").textContent = `${S.settings.resolution}，${S.settings.fps} fps，${q}精度${S.settings.narration ? "" : "，无旁白"}`;
+  $("summary").textContent = `${modelName()}，${S.settings.resolution}，${S.settings.fps} fps，${q}精度${S.settings.narration ? "" : "，无旁白"}`;
   let start = 0;
   document.querySelectorAll(".shot").forEach((el, i) => {
     el.querySelector(".tc").textContent = `${tc(start)} 起，${durs[i].toFixed(1)} 秒`;
@@ -422,8 +425,8 @@ async function startAutomatic() {
   if (idea.length < 2) { $("idea").focus(); return toast("先写下你的视频要求", "err"); }
   S.submitting = true; renderJobState();
   try {
-    const { resolution, fps, quality } = S.settings;
-    const job = await api("/api/jobs/automatic", { body: { idea, output: { resolution, fps, quality } } });
+    const { resolution, fps, quality, model } = S.settings;
+    const job = await api("/api/jobs/automatic", { body: { idea, output: { resolution, fps, quality, model } } });
     stopPolling(); S.job = job; S.storyboard = null; S.fromTemplate = null;
     saveDraft(); renderBoard(); startPolling(job.id);
     toast("已提交自动制作，完成后可在「作品」中播放");
@@ -682,6 +685,7 @@ function bindEvents() {
   };
   $("optSubtitles").onchange = (e) => { S.settings.subtitles = e.target.checked; syncControls(); saveDraft(); };
   $("quality").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; S.settings.quality = b.dataset.value; syncControls(); renderRibbon(); saveDraft(); };
+  $("model").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; S.settings.model = b.dataset.value; syncControls(); if (S.storyboard) renderRibbon(); saveDraft(); };
   $("btnAddColor").onclick = () => { S.brief.brand.colors.push("#D6336C"); renderBrandColors(); saveDraft(); };
   $("styles").onclick = (e) => { const b = e.target.closest(".style-tile"); if (!b) return; S.brief.style_id = b.dataset.style || null; syncControls(); saveDraft(); };
   $("briefChips").onclick = (e) => {
@@ -755,6 +759,7 @@ async function boot() {
 
   try {
     const cat = await api("/api/catalog");
+    S.models = cat.models;
     Object.assign(S, { templates: cat.templates, styles: cat.styles, voices: cat.voices });
   } catch (e) { toast(e.message, "err"); }
   for (let n = 1; n <= 12; n++) $("optShots").insertAdjacentHTML("beforeend", `<option>${n}</option>`);
