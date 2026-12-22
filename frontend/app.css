@@ -164,8 +164,11 @@ textarea.input { height: auto; padding: 9px 10px; resize: vertical; line-height:
 .composer textarea::placeholder { color: #98A19B; font-size: 15px; }
 .input-meta { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 11px; margin-top: 8px; }
 .composer textarea:focus { outline: none; }
-.composer .bar { display: flex; align-items: center; gap: 12px; margin-top: 18px; padding-top: 17px; border-top: 1px solid var(--line); }
+.composer .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 18px; padding-top: 17px; border-top: 1px solid var(--line); }
 .composer .bar .hint { color: var(--muted); font-size: 11px; margin-right: auto; }
+.model-picker { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); }
+.model-picker select { background: var(--surface-2); color: var(--ink-2); border: 1px solid var(--line); border-radius: 8px; padding: 8px; cursor: pointer; }
+.model-picker select:disabled { opacity: .65; cursor: default; }
 .output-trigger { display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 8px; padding: 8px 10px; background: var(--surface-2); color: var(--ink-2); cursor: pointer; font-size: 12px; }
 .output-trigger:hover, .output-trigger[aria-expanded="true"] { background: var(--accent-soft); color: var(--accent); }
 .chevron { color: var(--muted); }
@@ -425,6 +428,8 @@ dialog .row .meta { margin-right: auto; color: var(--ink-2); font-size: 13px; }
   .composer { padding: 20px; border-radius: 18px; }
   .composer textarea { min-height: 155px; font-size: 16px; }
   .composer textarea::placeholder { font-size: 14px; }
+  .model-picker { width: 100%; }
+  .model-picker select { flex: 1; }
   .composer .bar { gap: 8px; padding-top: 15px; }
   .composer .bar .hint { display: none; }
   .composer .bar .btn { font-size: 12px; padding-inline: 14px; }

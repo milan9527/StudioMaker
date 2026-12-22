@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>StudioMaker</title>
 <meta name="theme-color" content="#f7f8f5">
-<link rel="stylesheet" href="/app.css?v=20261222-models">
+<link rel="stylesheet" href="/app.css?v=20261222-merge">
 </head>
 <body>
 
@@ -35,7 +35,7 @@
   <div class="copy">
     <h1>把一句创意，做成一支动画短片</h1>
     <p>写下要求，自动组织故事线、分镜、视觉风格和配音，完成动画与字幕。也可以从场景模板开始，逐个镜头编辑你的作品。</p>
-    <div class="gate-actions"><button class="btn" id="btnLogin">登录</button></div>
+    <div class="gate-actions"><button class="btn" id="btnLogin">登录</button><a class="btn secondary" style="text-decoration:none" href="/kizil.html">克孜尔石窟漫游</a></div>
     <div class="app-card">
       <img src="/android-qr.svg" alt="Android 客户端下载二维码" width="132" height="132">
       <div>
@@ -59,6 +59,7 @@
       <svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>模板</a>
     <a href="#/library" data-view="library">
       <svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M10 9.5v5l4.5-2.5z"/></svg>作品</a>
+    <a href="/kizil.html"><svg viewBox="0 0 24 24"><path d="M3 21V11a9 9 0 0 1 18 0v10H3Zm5 0V11a4 4 0 0 1 8 0v10"/></svg>石窟漫游</a>
     <div class="spacer"></div>
     <div class="rail-note"><span class="status-dot"></span> 从想法到成片<p>让创意自然发生。</p></div>
     <div class="account"><button class="avatar" id="avatar" title="退出账号"></button><span>我的工作室<small>个人空间</small></span></div>
@@ -97,6 +98,7 @@
           <textarea id="idea" rows="4" maxlength="4000" placeholder="你想创作什么视频？&#10;描述主题、受众或画面，也可以直接粘贴素材。"></textarea>
           <div class="input-meta"><span>可指定时长、画幅、风格与配音</span><span class="num" id="ideaCount">0 / 4000</span></div>
           <div class="bar">
+            <label class="model-picker">模型<select id="optModel" aria-label="生成模型"></select></label>
             <button class="output-trigger" id="btnOutput" type="button" aria-expanded="false" aria-controls="videoSettings"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg><span id="outputSummary">1080p · 精细</span><span class="chevron">⌄</span></button>
             <span class="hint" id="briefHint">准备好，就开始创作</span>
             <button class="btn secondary hidden" id="btnStoryboard">先生成分镜</button>
@@ -140,7 +142,7 @@
           </div>
           <div class="field design-box">
             <div class="storyline hidden" id="storylineBox"><b>故事线</b><p id="storyline"></p><span id="creativeChoices" class="hint"></span></div>
-            <label for="design">设计规范<span class="hint">　所有镜头共享的配色、字体、角色与动效，模型会严格遵守</span></label>
+            <label for="design">设计规范<span class="hint">　所有镜头共享的配色、字体、角色与动效</span></label>
             <textarea class="input" id="design" rows="3"></textarea>
           </div>
           <div class="shots" id="shots"></div>
@@ -220,7 +222,6 @@
         </div>
 
         <div class="panel hidden" data-panel="output">
-          <div class="field"><span class="label">生成模型</span><div class="quality" id="model"></div></div>
           <div class="field"><span class="label">分辨率</span><div class="segmented" data-key="resolution" data-options="720p,1080p" data-labels="720p,1080p"></div></div>
           <div class="field"><span class="label">帧率</span><div class="segmented" data-key="fps" data-options="24,30" data-labels="24 fps,30 fps"></div></div>
           <div class="field"><span class="label">制作精度</span>
@@ -279,6 +280,6 @@
 </dialog>
 
 <div class="toasts" id="toasts" aria-live="polite"></div>
-<script type="module" src="/app.js?v=20261222-models"></script>
+<script type="module" src="/app.js?v=20261222-merge"></script>
 </body>
 </html>

@@ -480,7 +480,7 @@ private fun OutputOptions(vm: StudioViewModel) {
     val s = vm.settings
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         vm.catalog?.models?.takeIf { it.isNotEmpty() }?.let { models ->
-            Column { SectionLabel("生成模型"); Segmented(models.map { it.id to it.name }, s.model) { vm.settings = s.copy(model = it ?: "claude") } }
+            Column { SectionLabel("生成模型"); Segmented(models.map { it.id to it.name }, models.firstOrNull { it.id == s.model }?.id ?: models.first().id) { vm.settings = s.copy(model = it ?: "claude") } }
         }
         Column { SectionLabel("分辨率"); Segmented(listOf("720p" to "720p", "1080p" to "1080p"), s.resolution) { vm.settings = s.copy(resolution = it ?: "1080p") } }
         Column { SectionLabel("帧率"); Segmented(listOf("24" to "24 fps", "30" to "30 fps"), s.fps.toString()) { vm.settings = s.copy(fps = it?.toInt() ?: 30) } }

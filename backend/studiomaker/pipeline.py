@@ -83,7 +83,7 @@ def delete_job(job: Job) -> None:
 
 
 def _animate(job: Job, index: int, duration: float, clip: Path) -> str:
-    """Claude writes the shot, we render it; render errors and keyframe reviews go back to Claude."""
+    """Use the same model to write the shot, fix render errors and review keyframes."""
     sb, settings = job.storyboard, job.settings
     width, height = config.RESOLUTIONS[sb.aspect_ratio]          # CSS layout size
     scale = 1.5 if settings.resolution == "1080p" else 1.0       # output pixels = CSS * scale

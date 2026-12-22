@@ -8,19 +8,23 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from . import config, llm
+from . import config
+from .models import ModelId
 from .storyboard import Storyboard
 
 
-# quality tier -> (model effort, keyframe review rounds)
+# quality tier -> (reasoning effort, keyframe review rounds)
 QUALITY = {"standard": ("medium", 0), "fine": ("high", 1), "ultra": ("xhigh", 2)}
 
 
-class RenderSettings(BaseModel):
+class OutputSettings(BaseModel):
+    model: ModelId = ModelId.CLAUDE
     resolution: Literal["720p", "1080p"] = "1080p"
     fps: Literal[24, 30] = 30
     quality: Literal["standard", "fine", "ultra"] = "fine"
-    model: llm.ModelId = llm.DEFAULT_MODEL    # writes the storyboard and every shot
+
+
+class RenderSettings(OutputSettings):
     narration: bool = True
     voice: str = "auto"                                # Polly voice id or "auto"
     speech_rate: int = Field(default=100, ge=70, le=140)  # percent

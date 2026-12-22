@@ -21,7 +21,7 @@ import * as sqs from 'aws-cdk-lib/aws-sqs';
  *   /*        -> S3 frontend bucket (OAC)
  *   /media/*  -> S3 media bucket (OAC)
  *   /api/*    -> VPC origin -> internal ALB -> ECS Fargate API service
- * SQS -> ECS Fargate worker service (scales on queue depth, 0..N): Claude writes each shot as an
+ * SQS -> ECS Fargate worker service (scales on queue depth, 0..N): the selected model writes each shot as an
  *        HTML animation, headless Chromium renders it, ffmpeg adds voice-over and subtitles
  * DynamoDB job table shared by API and worker. Cognito user pool for sign-in (managed login, PKCE).
  */
@@ -117,11 +117,9 @@ export class StudioMakerStack extends cdk.Stack {
       cpuArchitecture: ecs.CpuArchitecture.ARM64,
       operatingSystemFamily: ecs.OperatingSystemFamily.LINUX,
     };
-    const gptModel = 'openai.gpt-6.2-astra';
     const environment = {
       CLAUDE_REGION: 'us-east-1',
       CLAUDE_MODEL: 'us.anthropic.claude-opus-5-6',
-      GPT_MODEL: `us.${gptModel}`,
       POLLY_REGION: 'us-east-1',
       MAX_PARALLEL_SHOTS: '6',
       MEDIA_BUCKET: mediaBucket.bucketName,
@@ -194,14 +192,17 @@ export class StudioMakerStack extends cdk.Stack {
     for (const role of [api.taskDefinition.taskRole, worker.taskDefinition.taskRole]) {
       jobsTable.grantReadWriteData(role);
       jobsQueue.grantSendMessages(role);
-      // Claude Opus 5.6 (and its Opus 5 refusal fallback) and GPT via bedrock-runtime. The US inference
-      // profile routes across US regions, so the foundation models are allowed in any of them.
+      // Claude Opus 5.6 (and its Opus 5 refusal fallback) and GPT-6.2 Astra via bedrock-runtime. The US
+      // inference profiles route across US regions, so the foundation models are allowed in any of them.
       role.addToPrincipalPolicy(new iam.PolicyStatement({
         actions: ['bedrock:InvokeModel', 'bedrock:InvokeModelWithResponseStream'],
-        resources: ['anthropic.claude-opus-5-6', 'anthropic.claude-opus-5', gptModel].flatMap((model) => [
-          `arn:aws:bedrock:us-east-1:${this.account}:inference-profile/us.${model}`,
-          `arn:aws:bedrock:us-*::foundation-model/${model}`,
-        ]),
+        resources: [
+          `arn:aws:bedrock:us-east-1:${this.account}:project/default`, // Responses API
+          ...['anthropic.claude-opus-5-6', 'anthropic.claude-opus-5', 'openai.gpt-6.2-astra'].flatMap((model) => [
+            `arn:aws:bedrock:us-east-1:${this.account}:inference-profile/us.${model}`,
+            `arn:aws:bedrock:us-*::foundation-model/${model}`,
+          ]),
+        ],
       }));
     }
     mediaBucket.grantReadWrite(worker.taskDefinition.taskRole);
@@ -287,6 +288,7 @@ export class StudioMakerStack extends cdk.Stack {
           authDomain: `https://${userPoolDomain.domainName}.auth.${this.region}.amazoncognito.com`,
           clientId: userPoolClient.userPoolClientId,
           redirectUri: `${appUrl}/`,
+          kizilEnabled: false, // the cave tour's media is not published to this stack's bucket
         }),
       ],
       destinationBucket: siteBucket,

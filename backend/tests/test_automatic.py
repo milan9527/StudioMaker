@@ -2,6 +2,9 @@
 
 Run: PYTHONPATH=backend .venv/bin/python -m unittest discover -s backend/tests -v
 """
+import asyncio
+import io
+import json
 import os
 import tempfile
 import unittest
@@ -14,13 +17,16 @@ os.environ["AWS_ACCESS_KEY_ID"] = "offline-test"
 os.environ["AWS_SECRET_ACCESS_KEY"] = "offline-test"
 os.environ["AWS_EC2_METADATA_DISABLED"] = "true"
 
+import httpx
+import openai
+from botocore.exceptions import ClientError
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
+import agent
 import app
-from studiomaker import catalog, claude, director, gpt, llm, pipeline, store
+from studiomaker import astra, catalog, claude, config, director, models, pipeline, remote, store
 from studiomaker.auth import User, current_user
-from studiomaker.errors import ModelError
 from studiomaker.storyboard import Storyboard
 
 
@@ -31,6 +37,105 @@ def sample_plan(**changes):
     )
     values.update(changes)
     return director.VideoPlan.model_validate(values)
+
+
+class ModelTests(unittest.TestCase):
+    def test_ids_from_earlier_releases_use_current_models(self):
+        for old, new in [("anthropic.claude-opus-5-5", models.ModelId.CLAUDE), ("claude", models.ModelId.CLAUDE),
+                         ("openai.gpt-6.3-astra", models.ModelId.ASTRA), ("gpt", models.ModelId.ASTRA)]:
+            with self.subTest(old=old):
+                self.assertEqual(store.RenderSettings.model_validate({"model": old}).model, new)
+        with self.assertRaises(ValidationError):
+            store.RenderSettings(model="other")
+
+    def test_claude_refusal_uses_fallback_model(self):
+        replies = [SimpleNamespace(stop_reason=r, content=[]) for r in ("refusal", "end_turn")]
+        with patch.object(claude, "_stream", side_effect=replies) as stream:
+            claude.complete(system="s", messages=[])
+        self.assertEqual([c.args[0] for c in stream.call_args_list], list(claude.MODELS))
+
+
+class AgentCoreTests(unittest.TestCase):
+    def setUp(self):
+        self.client = TestClient(agent.app)
+        self.arn = "arn:aws:bedrock-agentcore:us-east-1:123456789012:runtime/test"
+        self.args = dict(system="画面", messages=[{"role": "user", "content": "纸飞机"}], effort="high")
+
+    def round_trip(self, **request):
+        self.assertEqual(request["agentRuntimeArn"], self.arn)
+        self.assertEqual(request["accept"], "text/event-stream")
+        # AgentCore and ECS run in separate containers with different environments.
+        with patch.object(config, "AGENT_RUNTIME_ARN", ""):
+            response = self.client.post("/invocations", json=json.loads(request["payload"]))
+        response.raise_for_status()
+        self.assertTrue(response.headers["content-type"].startswith("text/event-stream"))
+        return {"response": io.BytesIO(response.content)}
+
+    def test_remote_models(self):
+        plan = sample_plan()
+        answer = ("HTML", [{"type": "text", "text": "HTML"}])
+        with patch.object(config, "AGENT_RUNTIME_ARN", self.arn), \
+                patch.object(remote.runtime, "invoke_agent_runtime", side_effect=self.round_trip) as invoke, \
+                patch.object(astra, "parse", return_value=plan) as parse, \
+                patch.object(claude, "complete", return_value=answer) as complete:
+            model = models.provider(models.ModelId.ASTRA)
+            self.assertEqual(model.parse(output_format=director.VideoPlan, **self.args), plan)
+            parse.assert_called_once_with(output_format=director.VideoPlan, **self.args)
+            self.assertEqual(models.provider(models.ModelId.CLAUDE).complete(**self.args), answer)
+            complete.assert_called_once_with(**self.args)
+            self.assertEqual(len({call.kwargs["runtimeSessionId"] for call in invoke.call_args_list}), 2)
+
+    def test_busy_during_stream(self):
+        async def check():
+            request = agent.Invocation(model=models.ModelId.ASTRA, stream=True, **self.args)
+            with patch.object(agent, "_run", return_value={"result": "ok"}):
+                response = await agent.invoke(request)
+                self.assertEqual((await agent.ping())["status"], "HealthyBusy")
+                events = [chunk async for chunk in response.body_iterator]
+                self.assertEqual(remote._decode_response(b"".join(events)), {"result": "ok"})
+                self.assertEqual((await agent.ping())["status"], "Healthy")
+        asyncio.run(check())
+
+    def test_heartbeat_until_result(self):
+        async def check():
+            future = asyncio.get_running_loop().create_future()
+            events = agent._events(future)
+            with patch.object(agent, "HEARTBEAT_SECONDS", 0):
+                first = await anext(events)
+                second = await anext(events)
+            self.assertTrue(first.startswith(b":"))
+            self.assertEqual(first, second)
+            result = {"result": ["a\nb", "画面"]}
+            future.set_result(result)
+            self.assertEqual(remote._decode_response(first + second + await anext(events)), result)
+            with self.assertRaises(StopAsyncIteration):
+                await anext(events)
+        asyncio.run(check())
+
+    def test_legacy_json_and_interrupted_stream(self):
+        with patch.object(astra, "complete", return_value=("ok", "ok")):
+            response = self.client.post("/invocations", json=dict(model=models.ModelId.ASTRA, **self.args))
+        self.assertEqual(remote._decode_response(response.content), {"result": ["ok", "ok"]})
+        for raw in [b"", b": keep-alive\n\n", b"data: {}\n\ndata: {}\n\n", b"{}"]:
+            with self.assertRaises(models.ModelError):
+                remote._decode_response(raw)
+
+    def test_timeout_message(self):
+        error = ClientError({"Error": {"Code": "RuntimeClientError",
+                                       "Message": "Runtime initialization time exceeded."}}, "InvokeAgentRuntime")
+        with patch.object(remote.runtime, "invoke_agent_runtime", side_effect=error):
+            with self.assertRaisesRegex(models.ModelError, "首次响应超时"):
+                remote.RemoteModel(models.ModelId.ASTRA).complete(**self.args)
+
+    def test_errors_and_unsupported_formats(self):
+        with patch.object(config, "AGENT_RUNTIME_ARN", self.arn), \
+                patch.object(remote.runtime, "invoke_agent_runtime", side_effect=self.round_trip), \
+                patch.object(astra, "complete", side_effect=models.ModelError("拒绝访问")):
+            with self.assertRaisesRegex(models.ModelError, "拒绝访问"):
+                remote.RemoteModel(models.ModelId.ASTRA).complete(**self.args)
+        response = self.client.post("/invocations", json=dict(
+            model=models.ModelId.ASTRA, output_format="Unknown", **self.args))
+        self.assertEqual(response.status_code, 422)
 
 
 class DirectorTests(unittest.TestCase):
@@ -69,49 +174,12 @@ class DirectorTests(unittest.TestCase):
             director.AutomaticRequest(idea="   ")
 
     def test_output_preferences_survive_automatic_choices(self):
-        with patch.object(director.llm, "parse", return_value=sample_plan(narration=False)) as parse:
-            board, settings = director.plan_video("无旁白睡前故事", store.RenderSettings(resolution="720p", fps=24, quality="standard", model="gpt"))
-        self.assertEqual(parse.call_args.args, ("gpt",))
-        self.assertEqual(settings.model, "gpt")
+        with patch.object(claude, "parse", return_value=sample_plan(narration=False)) as parse:
+            board, settings = director.plan_video("无旁白睡前故事", store.RenderSettings(resolution="720p", fps=24, quality="standard"))
         self.assertEqual((settings.resolution, settings.fps, settings.quality), ("720p", 24, "standard"))
         self.assertFalse(settings.narration)
         self.assertEqual(board.style_id, "papercut")
         self.assertIn("无旁白睡前故事", parse.call_args.kwargs["messages"][0]["content"])
-
-
-class ModelTests(unittest.TestCase):
-    def test_model_defaults_to_claude_and_rejects_unknown(self):
-        self.assertEqual(store.RenderSettings.model_validate({"resolution": "720p"}).model, "claude")
-        with self.assertRaises(ValidationError):
-            store.RenderSettings(model="other")
-
-    def test_calls_are_routed_to_the_selected_model(self):
-        for model, module in [("claude", claude), ("gpt", gpt)]:
-            with self.subTest(model=model), patch.object(module, "complete", return_value=("x", [])) as call:
-                llm.complete(model, system="s", messages=[])
-                call.assert_called_once()
-
-    def test_claude_refusal_uses_fallback_model(self):
-        replies = [SimpleNamespace(stop_reason="refusal", content=[]), SimpleNamespace(stop_reason="end_turn", content=[])]
-        with patch.object(claude, "_stream", side_effect=replies) as stream:
-            claude.complete(system="s", messages=[])
-        self.assertEqual([c.args[0] for c in stream.call_args_list], list(claude.MODELS))
-
-    def test_gpt_schema_is_strict(self):
-        def walk(node):
-            if isinstance(node, dict):
-                if isinstance(node.get("properties"), dict) and "type" in node:
-                    self.assertEqual(node["required"], list(node["properties"]))
-                    self.assertIs(node["additionalProperties"], False)
-                for value in node.values():
-                    walk(value)
-        schema = gpt._strict(director.VideoPlan.model_json_schema())
-        walk(schema)
-        self.assertIn("title", schema["$defs"]["Storyboard"]["properties"])
-
-    def test_gpt_filtered_reply_is_an_error(self):
-        with patch.object(gpt, "_stream", return_value=("", "content_filtered")), self.assertRaises(ModelError):
-            gpt.complete(system="s", messages=[])
 
 
 class ProductionTests(unittest.TestCase):
@@ -223,6 +291,72 @@ class ProductionTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             self.create()
         self.assertEqual(next(iter(self.jobs.values())).status, "failed")
+
+    def test_manual_selection_and_legacy_job(self):
+        app.app.dependency_overrides[current_user] = lambda: User("alice", "alice")
+        self.addCleanup(app.app.dependency_overrides.clear)
+        client = TestClient(app.app)
+        self.assertEqual(client.get("/api/catalog").json()["models"], models.MODELS)
+        invalid = client.post("/api/storyboard", json={"idea": "故事", "model": "unknown"})
+        self.assertEqual(invalid.status_code, 422)
+        with patch.object(astra.client.responses, "create") as create:
+            create.return_value.status = "completed"
+            create.return_value.output_text = sample_plan().storyboard.model_dump_json()
+            board = client.post("/api/storyboard", json={"idea": "故事", "model": models.ModelId.ASTRA})
+            self.assertEqual(board.status_code, 200)
+            self.assertEqual(create.call_args.kwargs["model"], "us.openai.gpt-6.2-astra")
+            self.assertTrue(create.call_args.kwargs["text"]["format"]["strict"])
+        job = client.post("/api/jobs", json={"storyboard": board.json(),
+                                             "settings": {"model": models.ModelId.ASTRA}}).json()
+        self.assertEqual(job["settings"].pop("model"), models.ModelId.ASTRA)
+        self.assertEqual(store.Job.model_validate(job).settings.model, models.ModelId.CLAUDE)
+
+    def test_astra_access_denied(self):
+        app.app.dependency_overrides[current_user] = lambda: User("alice", "alice")
+        self.addCleanup(app.app.dependency_overrides.clear)
+        denied = openai.AuthenticationError("unavailable", body=None, response=httpx.Response(
+            401, request=httpx.Request("POST", "https://example.com/v1/responses")))
+        with patch.object(astra.client.responses, "create", side_effect=denied):
+            response = TestClient(app.app).post("/api/storyboard", json={
+                "idea": "故事", "model": models.ModelId.ASTRA})
+        self.assertEqual(response.status_code, 502)
+        self.assertIn("模型访问权限", response.json()["detail"])
+
+    def test_astra_automatic_retry(self):
+        app.app.dependency_overrides[current_user] = lambda: User("alice", "alice")
+        self.addCleanup(app.app.dependency_overrides.clear)
+        response = TestClient(app.app).post("/api/jobs/automatic", json={
+            "idea": "故事", "output": {"model": models.ModelId.ASTRA}})
+        self.assertEqual(response.status_code, 202)
+        jid = response.json()["id"]
+        with patch.object(astra.client.responses, "create") as create, \
+                patch.object(pipeline, "_render_shot", side_effect=self.rendered):
+            create.return_value.status = "incomplete"
+            pipeline.run_job(jid)
+            self.assertEqual(self.jobs[jid].status, "failed")
+            pipeline.retry_job(self.jobs[jid])
+            create.return_value.status = "completed"
+            create.return_value.output_text = sample_plan().model_dump_json()
+            pipeline.run_job(jid)
+            self.assertEqual(create.call_count, 2)
+            self.assertEqual(self.jobs[jid].status, "done")
+            self.assertEqual(self.jobs[jid].settings.model, models.ModelId.ASTRA)
+
+    def test_astra_animation_repair_and_review(self):
+        job = pipeline.start_job(sample_plan().storyboard, owner="alice",
+                                 settings=store.RenderSettings(model=models.ModelId.ASTRA))
+        with patch.object(pipeline.renderer, "render") as render, \
+                patch.object(astra.client.responses, "stream") as stream:
+            render.side_effect = [SimpleNamespace(errors=["bad frame"]),
+                                  SimpleNamespace(errors=[], keyframes=[(0.0, b"jpeg")])]
+            stream.return_value.__enter__.return_value.get_final_response.side_effect = [
+                SimpleNamespace(status="completed", output_text=t)
+                for t in ("<html>first</html>", "<html>fixed</html>", "APPROVED")]
+            self.assertEqual(pipeline._animate(job, 0, 5, Path("unused.mp4")), "<html>fixed</html>")
+            self.assertEqual(stream.call_count, 3)
+            turns = stream.call_args.kwargs["input"]
+            self.assertEqual(turns[-2], {"role": "assistant", "content": "<html>fixed</html>"})
+            self.assertEqual(turns[-1]["content"][1]["image_url"], "data:image/jpeg;base64,anBlZw==")
 
     def test_api_validation_capacity_and_ownership(self):
         app.app.dependency_overrides[current_user] = lambda: User("alice", "alice")

@@ -4,18 +4,13 @@ from pathlib import Path
 
 AWS_REGION = os.getenv("AWS_REGION", "us-east-1")
 
-# Claude (storyboard / script writer)
+# Bedrock models
+AGENT_RUNTIME_ARN = os.getenv("AGENT_RUNTIME_ARN", "")
 CLAUDE_REGION = os.getenv("CLAUDE_REGION", "us-east-1")
+ASTRA_REGION = os.getenv("ASTRA_REGION", CLAUDE_REGION)
 CLAUDE_MODEL = os.getenv("CLAUDE_MODEL", "us.anthropic.claude-opus-5-6")
-CLAUDE_FALLBACK_MODEL = os.getenv("CLAUDE_FALLBACK_MODEL", "us.anthropic.claude-opus-5")
+CLAUDE_FALLBACK_MODEL = os.getenv("CLAUDE_FALLBACK_MODEL", "us.anthropic.claude-opus-5")  # when declined
 CLAUDE_EFFORT = os.getenv("CLAUDE_EFFORT", "high")
-CLAUDE_NAME = "Claude Opus 5.6"
-
-# GPT, selectable per video. When changing the version, also update GPT_MODEL in infra (env + IAM).
-GPT_REGION = os.getenv("GPT_REGION", "us-east-1")
-GPT_MODEL = os.getenv("GPT_MODEL", "us.openai.gpt-6.2-astra")
-GPT_EFFORT = os.getenv("GPT_EFFORT", "high")
-GPT_NAME = "GPT-6.2 Astra"
 
 # Shot animation (the model writes HTML, headless Chromium renders it)
 MAX_PARALLEL_SHOTS = int(os.getenv("MAX_PARALLEL_SHOTS", "4"))
@@ -25,7 +20,7 @@ MIN_SHOT_SECONDS = 3.0
 # Text-to-speech
 POLLY_REGION = os.getenv("POLLY_REGION", "us-east-1")
 
-# Shared state (provisioned by the CDK stack)
+# Shared state (DynamoDB, SQS and S3)
 JOBS_TABLE = os.getenv("JOBS_TABLE", "studiomaker-jobs")
 JOBS_QUEUE_URL = os.getenv("JOBS_QUEUE_URL", "")
 # Finished videos, served by CloudFront under /media/*; resumable segments under work/

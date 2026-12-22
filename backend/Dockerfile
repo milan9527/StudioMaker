@@ -1,6 +1,6 @@
 FROM public.ecr.aws/docker/library/python:3.12-slim
 
-# CJK + emoji fonts for animations and burned-in subtitles; libatomic1 for Playwright's Node; ffmpeg ships with imageio-ffmpeg
+# CJK + emoji fonts for animations and burned-in subtitles; ffmpeg ships with imageio-ffmpeg
 RUN apt-get update \
  && apt-get install -y --no-install-recommends fonts-noto-cjk fonts-noto-color-emoji fontconfig libatomic1 \
  && rm -rf /var/lib/apt/lists/*
@@ -8,7 +8,7 @@ RUN apt-get update \
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
-# Headless Chromium for rendering model-written HTML animations
+# Headless Chromium for rendering model-generated HTML animations
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 RUN playwright install --with-deps --only-shell chromium && rm -rf /var/lib/apt/lists/*
 

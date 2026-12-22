@@ -6,7 +6,7 @@ from anthropic import AnthropicBedrock
 from pydantic import ValidationError
 
 from . import config
-from .errors import ModelError
+from .models import ModelError
 
 client = AnthropicBedrock(aws_region=config.CLAUDE_REGION)
 
@@ -15,21 +15,25 @@ client = AnthropicBedrock(aws_region=config.CLAUDE_REGION)
 MODELS = (config.CLAUDE_MODEL, config.CLAUDE_FALLBACK_MODEL)
 
 
+class ClaudeError(ModelError):
+    pass
+
+
 def _check(response) -> None:
     if response.stop_reason == "refusal":
-        raise ModelError("The request was declined by the model's safety policy; please rephrase it")
+        raise ClaudeError("The request was declined by the model's safety policy; please rephrase it")
     if response.stop_reason == "max_tokens":
-        raise ModelError("Claude's output was cut off (max_tokens)")
+        raise ClaudeError("Claude's output was cut off (max_tokens)")
 
 
-def _wrap(e: Exception) -> ModelError:
+def _wrap(e: Exception) -> ClaudeError:
     if isinstance(e, anthropic.RateLimitError):
-        return ModelError("Claude is rate limited, please retry shortly")
+        return ClaudeError("Claude is rate limited, please retry shortly")
     if isinstance(e, anthropic.APIStatusError):
-        return ModelError(f"Claude API error {e.status_code}: {e.message}")
+        return ClaudeError(f"Claude API error {e.status_code}: {e.message}")
     if isinstance(e, anthropic.APIConnectionError):
-        return ModelError("Could not reach Amazon Bedrock")
-    return ModelError(str(e))
+        return ClaudeError("Could not reach Amazon Bedrock")
+    return ClaudeError(str(e))
 
 
 def parse(*, system, messages, output_format, effort: str | None = None, max_tokens: int = 16000):
@@ -50,12 +54,12 @@ def parse(*, system, messages, output_format, effort: str | None = None, max_tok
         except ValidationError as e:  # a refusal or max_tokens can cut the JSON short
             if model != MODELS[-1]:
                 continue
-            raise ModelError("Claude returned incomplete structured output") from e
+            raise ClaudeError("Claude returned incomplete structured output") from e
         if response.stop_reason != "refusal":
             break
     _check(response)
     if response.parsed_output is None:
-        raise ModelError("Claude returned no structured output")
+        raise ClaudeError("Claude returned no structured output")
     return response.parsed_output
 
 

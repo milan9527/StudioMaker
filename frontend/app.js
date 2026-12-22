@@ -88,7 +88,7 @@ const S = {
   brief: { template_id: null, style_id: null, aspect_ratio: "", shots: "", target_seconds: "", pacing: "",
            audience: "", tone: "", language: "", narration: true,
            brand: { name: "", slogan: "", call_to_action: "", colors: [] } },
-  settings: { resolution: "1080p", fps: 30, quality: "fine", model: "claude", narration: true, voice: "auto",
+  settings: { resolution: "1080p", fps: 30, quality: "fine", narration: true, voice: "auto",
               speech_rate: 100, subtitles: true, subtitle_size: "m" },
   idea: "", storyboard: null, job: null, filter: "全部", templateSearch: "",
   fromTemplate: null,   // id of the template the current storyboard was loaded from
@@ -104,7 +104,7 @@ function saveDraft() {
   $("ideaCount").textContent = `${$("idea").value.length} / 4000`;
 }
 function restoreDraft(d) {
-  Object.assign(S.brief, d.brief); Object.assign(S.settings, d.settings);
+  Object.assign(S.brief, d.brief); Object.assign(S.settings, { model: S.models[0]?.id }, d.settings);
   S.storyboard = d.storyboard; S.fromTemplate = d.fromTemplate || null; $("idea").value = d.idea || "";
 }
 function archiveLegacyTemplate() {
@@ -179,12 +179,16 @@ function initSegmented() {
   });
 }
 
-const modelName = () => S.models.find((m) => m.id === S.settings.model)?.name || "";
+function modelName(id) {
+  return S.models.find((m) => m.id === id)?.name || "模型";
+}
 
 function syncControls() {
+  if (!S.models.some((m) => m.id === S.settings.model)) S.settings.model = S.models[0]?.id;
+  $("optModel").value = S.settings.model;
   renderCreationMode();
   $("ideaCount").textContent = `${$("idea").value.length} / 4000`;
-  $("outputSummary").textContent = `${modelName()} · ${S.settings.resolution} · ${{ standard: "标准", fine: "精细", ultra: "极致" }[S.settings.quality]}`;
+  $("outputSummary").textContent = `${S.settings.resolution} · ${{ standard: "标准", fine: "精细", ultra: "极致" }[S.settings.quality]}`;
   document.querySelectorAll(".segmented").forEach((el) => {
     const key = el.dataset.key, cur = String(key in S.settings ? S.settings[key] : S.brief[key] ?? "");
     el.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.value === cur)));
@@ -200,7 +204,6 @@ function syncControls() {
   $("optSubtitles").checked = S.settings.subtitles;
   $("subtitleSizeField").classList.toggle("hidden", !S.settings.subtitles);
   document.querySelectorAll("#quality button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.value === S.settings.quality)));
-  $("model").innerHTML = S.models.map((m) => `<button data-value="${esc(m.id)}" aria-pressed="${m.id === S.settings.model}"><b>${esc(m.name)}</b></button>`).join("");
   $("brandName").value = S.brief.brand.name; $("brandSlogan").value = S.brief.brand.slogan; $("brandCta").value = S.brief.brand.call_to_action;
   renderBrandColors(); renderStyles(); renderChips();
 }
@@ -327,7 +330,7 @@ function briefPayload() {
     idea: $("idea").value.trim(), template_id: b.template_id, style_id: b.style_id,
     aspect_ratio: b.aspect_ratio || null, shots: Number(b.shots) || null, target_seconds: Number(b.target_seconds) || null,
     language: b.language || voice?.language || null, audience: b.audience, tone: b.tone, pacing: b.pacing || null,
-    narration: S.settings.narration, brand: b.brand, model: S.settings.model,
+    model: S.settings.model, narration: S.settings.narration, brand: b.brand,
   };
 }
 
@@ -336,7 +339,7 @@ async function generateStoryboard() {
   const payload = briefPayload();
   if (payload.idea.length < 2) { $("idea").focus(); return toast("先写下你的创意", "err"); }
   S.submitting = true; renderJobState();
-  $("briefHint").innerHTML = `<span class="spinner"></span>　${esc(modelName())} 正在写分镜和设计规范，通常需要 15–40 秒`;
+  $("briefHint").innerHTML = `<span class="spinner"></span>　${esc(modelName(S.settings.model))} 正在写分镜和设计规范，通常需要 15–40 秒`;
   try {
     S.storyboard = await api("/api/storyboard", { body: payload });
     stopPolling(); S.job = null; S.fromTemplate = null;
@@ -388,7 +391,7 @@ function renderRibbon() {
   }).join("");
   $("boardMeta").textContent = `${sb.shots.length} 个镜头，约 ${Math.round(total)} 秒，${sb.aspect_ratio}`;
   const q = { standard: "标准", fine: "精细", ultra: "极致" }[S.settings.quality];
-  $("summary").textContent = `${modelName()}，${S.settings.resolution}，${S.settings.fps} fps，${q}精度${S.settings.narration ? "" : "，无旁白"}`;
+  $("summary").textContent = `${S.settings.resolution}，${S.settings.fps} fps，${q}精度${S.settings.narration ? "" : "，无旁白"}`;
   let start = 0;
   document.querySelectorAll(".shot").forEach((el, i) => {
     el.querySelector(".tc").textContent = `${tc(start)} 起，${durs[i].toFixed(1)} 秒`;
@@ -425,8 +428,8 @@ async function startAutomatic() {
   if (idea.length < 2) { $("idea").focus(); return toast("先写下你的视频要求", "err"); }
   S.submitting = true; renderJobState();
   try {
-    const { resolution, fps, quality, model } = S.settings;
-    const job = await api("/api/jobs/automatic", { body: { idea, output: { resolution, fps, quality, model } } });
+    const { model, resolution, fps, quality } = S.settings;
+    const job = await api("/api/jobs/automatic", { body: { idea, output: { model, resolution, fps, quality } } });
     stopPolling(); S.job = job; S.storyboard = null; S.fromTemplate = null;
     saveDraft(); renderBoard(); startPolling(job.id);
     toast("已提交自动制作，完成后可在「作品」中播放");
@@ -478,10 +481,23 @@ function startPolling(id) {
   tick(); pollTimer = setInterval(tick, 5000);
 }
 
+function jobFailure(job) {
+  const reasons = new Map();
+  job.shots.forEach((shot, i) => {
+    if (shot.status !== "failed" || !shot.error) return;
+    const reason = shot.error.includes("Runtime initialization time exceeded")
+      ? "AgentCore 等待模型首次响应超时，请重试" : shot.error;
+    if (!reasons.has(reason)) reasons.set(reason, []);
+    reasons.get(reason).push(i + 1);
+  });
+  if (!reasons.size) return job.error || "请重试";
+  return Array.from(reasons, ([reason, shots]) => `镜头 ${shots.join("、")}：${reason}`).join("；");
+}
+
 function renderJobState() {
   const job = S.job, line = $("statusLine");
   $("btnRender").disabled = S.submitting;
-  for (const id of ["btnAutomatic", "btnStoryboard", "btnRewrite"]) $(id).disabled = S.submitting || !!running();
+  for (const id of ["btnAutomatic", "btnStoryboard", "btnRewrite", "optModel"]) $(id).disabled = S.submitting || !!running();
   $("btnAddShot").disabled = !!running() || (S.storyboard?.shots.length || 0) >= 12;
   document.querySelectorAll("#shots input, #shots textarea, #shots button, #design").forEach((el) => el.disabled = !!running());
   $("automaticProgress").classList.toggle("hidden", job?.mode !== "automatic");
@@ -493,7 +509,7 @@ function renderJobState() {
     $("automaticStatus").textContent = stateLabel(job.status);
     $("productionSteps").innerHTML = ["故事线 · 分镜 · 风格", job.settings.narration ? "旁白配音" : "画面文案", "动画制作 · 审片", "合成成片"].map((text, i) =>
       `<li class="${i < stage ? "complete" : i === stage ? "current" : ""}">${i + 1}. ${text}</li>`).join("");
-    $("automaticDetail").textContent = job.status === "failed" ? `制作失败：${job.error || "请重试"}`
+    $("automaticDetail").textContent = job.status === "failed" ? `制作失败：${jobFailure(job)}`
       : job.status === "done" ? "视频已完成，可播放或下载，也可以在作品库中找到。"
       : planned ? `${job.shots.filter((s) => s.status === "done").length}/${job.shots.length} 个镜头完成。方案已保存，正在后台制作。`
       : "正在后台安排内容、分镜、风格和配音。可以离开页面，稍后在作品中查看。";
@@ -502,6 +518,11 @@ function renderJobState() {
   $("btnRender").classList.toggle("hidden", !!running());
   $("btnRender").textContent = job?.status === "done" ? "重新渲染" : "开始渲染";
   $("btnRetry").classList.toggle("hidden", job?.status !== "failed");
+  if (job?.status === "failed") {
+    const original = modelName(job.settings.model);
+    $("btnPlanRetry").textContent = `用 ${original} 重试制作`;
+    $("btnRetry").textContent = `用 ${original} 重试失败镜头`;
+  }
   line.classList.toggle("hidden", !job);
   $("result").classList.toggle("hidden", job?.status !== "done");
   if (!job) return;
@@ -509,12 +530,12 @@ function renderJobState() {
   const doneCount = job.shots.filter((s) => s.status === "done").length;
   line.innerHTML = running()
     ? `<span class="spinner"></span>${esc(stateLabel(job.status))}，${doneCount}/${job.shots.length} 个镜头完成`
-    : job.status === "done" ? "渲染完成" : esc(job.error ? `失败：${job.error.slice(0, 120)}` : "渲染失败");
+    : job.status === "done" ? "渲染完成" : esc(`失败：${jobFailure(job)}`);
   if (job.status === "done" && $("player").getAttribute("src") !== job.video_url) {
     $("player").src = job.video_url; $("download").href = job.video_url;
     $("download").setAttribute("download", `${job.storyboard.title}.mp4`);
     const st = job.settings || {};
-    $("resultMeta").textContent = `${job.duration} 秒，${job.storyboard.aspect_ratio}，${st.resolution || "720p"}，${st.fps || 24} fps`;
+    $("resultMeta").textContent = `${job.duration} 秒，${job.storyboard.aspect_ratio}，${st.resolution || "720p"}，${st.fps || 24} fps，${modelName(st.model)}`;
   }
 }
 
@@ -584,10 +605,10 @@ function openWork(job) {
     $("dlgDownload").setAttribute("download", `${job.storyboard.title}.mp4`);
   } else {
     $("dlgPlayer").removeAttribute("src");
-    $("dlgStatus").textContent = job.status === "failed" ? `制作失败：${job.error || ""}` : `${stateLabel(job.status)}，完成后可在这里播放。`;
+    $("dlgStatus").textContent = job.status === "failed" ? `制作失败：${jobFailure(job)}` : `${stateLabel(job.status)}，完成后可在这里播放。`;
   }
   const st = job.settings || {};
-  $("dlgMeta").textContent = `${job.storyboard.shots.length} 个镜头，${job.storyboard.aspect_ratio}，${st.resolution || "720p"}`;
+  $("dlgMeta").textContent = `${job.storyboard.shots.length} 个镜头，${job.storyboard.aspect_ratio}，${st.resolution || "720p"}，${modelName(st.model)}`;
   $("dlgOpen").onclick = () => {
     d.close();
     stopPolling();
@@ -660,7 +681,11 @@ function bindEvents() {
   $("idea").addEventListener("input", saveDraft);
   $("btnRender").onclick = startRender;
   $("btnRetry").onclick = $("btnPlanRetry").onclick = async () => {
-    try { S.job = await api(`/api/jobs/${S.job.id}/retry`, { body: {} }); renderJobState(); startPolling(S.job.id); }
+    try {
+      S.job = await api(`/api/jobs/${S.job.id}/retry`, { body: {} });
+      S.settings.model = S.job.settings.model;
+      syncControls(); renderJobState(); startPolling(S.job.id);
+    }
     catch (e) { toast(e.message, "err"); }
   };
 
@@ -677,6 +702,7 @@ function bindEvents() {
   bindValue("brandSlogan", (v) => S.brief.brand.slogan = v);
   bindValue("brandCta", (v) => S.brief.brand.call_to_action = v);
   $("optLanguage").onchange = (e) => { S.brief.language = e.target.value; renderVoices(); saveDraft(); };
+  $("optModel").onchange = (e) => { S.settings.model = e.target.value; saveDraft(); };
   $("optVoice").onchange = (e) => { S.settings.voice = e.target.value; saveDraft(); };
   $("optRate").oninput = (e) => { S.settings.speech_rate = Number(e.target.value); $("optRateOut").textContent = `${e.target.value}%`; renderRibbon(); saveDraft(); };
   $("optNarration").onchange = (e) => {
@@ -685,7 +711,6 @@ function bindEvents() {
   };
   $("optSubtitles").onchange = (e) => { S.settings.subtitles = e.target.checked; syncControls(); saveDraft(); };
   $("quality").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; S.settings.quality = b.dataset.value; syncControls(); renderRibbon(); saveDraft(); };
-  $("model").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; S.settings.model = b.dataset.value; syncControls(); if (S.storyboard) renderRibbon(); saveDraft(); };
   $("btnAddColor").onclick = () => { S.brief.brand.colors.push("#D6336C"); renderBrandColors(); saveDraft(); };
   $("styles").onclick = (e) => { const b = e.target.closest(".style-tile"); if (!b) return; S.brief.style_id = b.dataset.style || null; syncControls(); saveDraft(); };
   $("briefChips").onclick = (e) => {
@@ -746,8 +771,13 @@ async function loadAppVersion() {
 }
 
 async function boot() {
-  loadAppVersion();
   AUTH = await (await fetch("/config.json", { cache: "no-store" })).json();
+  if (AUTH.androidEnabled === false) {
+    document.querySelector(".app-card").classList.add("hidden");
+    $("btnApp").classList.add("hidden");
+  } else loadAppVersion();
+  // Sites without the tour's media under /media/jobs/kizil-reborn-* hide its links.
+  if (AUTH.kizilEnabled === false) document.querySelectorAll('a[href="/kizil.html"]').forEach((a) => a.classList.add("hidden"));
   bindEvents();
   try { await handleRedirect(); } catch (e) { $("authError").textContent = e.message; }
   if (!(await accessToken())) { $("gate").classList.remove("hidden"); return; }
@@ -759,8 +789,8 @@ async function boot() {
 
   try {
     const cat = await api("/api/catalog");
-    S.models = cat.models;
-    Object.assign(S, { templates: cat.templates, styles: cat.styles, voices: cat.voices });
+    Object.assign(S, { templates: cat.templates, styles: cat.styles, voices: cat.voices, models: cat.models || [] });
+    for (const model of S.models) $("optModel").add(new Option(model.name, model.id));
   } catch (e) { toast(e.message, "err"); }
   for (let n = 1; n <= 12; n++) $("optShots").insertAdjacentHTML("beforeend", `<option>${n}</option>`);
   initSegmented();
