@@ -1,7 +1,10 @@
 import * as path from 'path';
 import * as cdk from 'aws-cdk-lib';
 import { Construct } from 'constructs';
+import * as appscaling from 'aws-cdk-lib/aws-applicationautoscaling';
 import * as cloudfront from 'aws-cdk-lib/aws-cloudfront';
+import * as cloudwatch from 'aws-cdk-lib/aws-cloudwatch';
+import * as cwActions from 'aws-cdk-lib/aws-cloudwatch-actions';
 import * as codebuild from 'aws-cdk-lib/aws-codebuild';
 import * as cognito from 'aws-cdk-lib/aws-cognito';
 import * as origins from 'aws-cdk-lib/aws-cloudfront-origins';
@@ -68,7 +71,7 @@ export class StudioMakerStack extends cdk.Stack {
 
     const dlq = new sqs.Queue(this, 'JobsDlq', { retentionPeriod: cdk.Duration.days(14), enforceSSL: true });
     const jobsQueue = new sqs.Queue(this, 'JobsQueue', {
-      // A render can take ~30 min; keep the message invisible while the worker holds it
+      // Default only: the worker takes a shorter lease and keeps extending it while a job runs
       visibilityTimeout: cdk.Duration.minutes(60),
       deadLetterQueue: { queue: dlq, maxReceiveCount: 2 },
       enforceSSL: true,
@@ -172,9 +175,10 @@ export class StudioMakerStack extends cdk.Stack {
       environment,
       minScalingCapacity: 0,
       maxScalingCapacity: 3,
-      // scale out by one task per waiting job; tasks protect themselves while rendering
+      // scale out by one task per waiting job; scaling in is handled below. CPU says nothing about
+      // load here: workers sit idle while the model writes.
+      disableCpuBasedScaling: true,
       scalingSteps: [
-        { upper: 0, change: -1 },
         { lower: 1, change: +1 },
         { lower: 3, change: +2 },
       ],
@@ -183,6 +187,30 @@ export class StudioMakerStack extends cdk.Stack {
       circuitBreaker: { rollback: true },
       logDriver: ecs.LogDrivers.awsLogs({ streamPrefix: 'worker', logRetention: logs.RetentionDays.ONE_MONTH }),
     });
+    // A job is invisible in the queue while it renders, so only scale to zero once no job has been
+    // waiting or in flight for 5 minutes.
+    const scaleToZero = new appscaling.StepScalingAction(this, 'WorkerScaleToZero', {
+      scalingTarget: worker.service.node.findChild('TaskCount').node.findChild('Target') as appscaling.ScalableTarget,
+      adjustmentType: appscaling.AdjustmentType.EXACT_CAPACITY,
+      metricAggregationType: appscaling.MetricAggregationType.MAXIMUM,
+      cooldown: cdk.Duration.seconds(90),
+    });
+    scaleToZero.addAdjustment({ adjustment: 0, upperBound: 0 });
+    const queueMetric = { period: cdk.Duration.minutes(1), statistic: 'Maximum' };
+    new cloudwatch.Alarm(this, 'WorkerIdle', {
+      metric: new cloudwatch.MathExpression({
+        expression: 'waiting + inflight',
+        usingMetrics: {
+          waiting: jobsQueue.metricApproximateNumberOfMessagesVisible(queueMetric),
+          inflight: jobsQueue.metricApproximateNumberOfMessagesNotVisible(queueMetric),
+        },
+        period: cdk.Duration.minutes(1),
+      }),
+      threshold: 0,
+      comparisonOperator: cloudwatch.ComparisonOperator.LESS_THAN_OR_EQUAL_TO_THRESHOLD,
+      evaluationPeriods: 5,
+      treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
+    }).addAlarmAction(new cwActions.ApplicationScalingAction(scaleToZero));
     worker.taskDefinition.defaultContainer!.addEnvironment('WORK_DIR', '/tmp/studiomaker');
     // give the worker the maximum grace period after SIGTERM
     const workerTaskDef = worker.taskDefinition.node.defaultChild as ecs.CfnTaskDefinition;

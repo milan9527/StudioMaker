@@ -25,6 +25,7 @@ from pydantic import ValidationError
 
 import agent
 import app
+import worker
 from studiomaker import astra, catalog, claude, config, director, models, pipeline, remote, store
 from studiomaker.auth import User, current_user
 from studiomaker.storyboard import Storyboard
@@ -53,6 +54,40 @@ class ModelTests(unittest.TestCase):
         with patch.object(claude, "_stream", side_effect=replies) as stream:
             claude.complete(system="s", messages=[])
         self.assertEqual([c.args[0] for c in stream.call_args_list], list(claude.MODELS))
+
+
+class WorkerTests(unittest.TestCase):
+    def run_worker(self, polls):
+        polls = iter(polls)
+        events = []
+
+        def receive(**kwargs):
+            self.assertEqual(kwargs["VisibilityTimeout"], worker.LEASE_SECONDS)
+            batch = next(polls)
+            if batch == "stop":
+                worker.stopping = True
+                return {}
+            if batch == "stop+job":
+                worker.stopping, batch = True, "late"
+            return {"Messages": [{"Body": json.dumps({"job_id": batch}), "ReceiptHandle": batch}]} if batch else {}
+
+        with patch.object(worker, "stopping", False), patch.object(worker, "sqs") as sqs, \
+                patch.object(worker.signal, "signal"), \
+                patch.object(worker, "set_scale_in_protection", side_effect=lambda on: events.append(on)), \
+                patch.object(worker.pipeline, "run_job", side_effect=events.append):
+            sqs.receive_message.side_effect = receive
+            worker.main()
+        return events, sqs
+
+    def test_protection_is_kept_between_back_to_back_jobs(self):
+        events, _ = self.run_worker(["a", "b", None, "stop"])
+        self.assertEqual(events, [True, "a", True, "b", False])
+
+    def test_job_received_while_stopping_is_returned_to_the_queue(self):
+        events, sqs = self.run_worker(["stop+job"])
+        self.assertEqual(events, [])
+        self.assertEqual(sqs.change_message_visibility.call_args.kwargs["VisibilityTimeout"], 0)
+        sqs.delete_message.assert_not_called()
 
 
 class AgentCoreTests(unittest.TestCase):

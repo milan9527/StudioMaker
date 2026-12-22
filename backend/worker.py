@@ -62,12 +62,25 @@ def on_sigterm(*_):
 def main() -> None:
     signal.signal(signal.SIGTERM, on_sigterm)
     log.info("worker started, queue=%s", config.JOBS_QUEUE_URL)
+    protected = False
     while not stopping:
-        resp = sqs.receive_message(QueueUrl=config.JOBS_QUEUE_URL, MaxNumberOfMessages=1, WaitTimeSeconds=20)
-        for msg in resp.get("Messages", []):
+        # A short lease (extended by the heartbeat) hands the job to another worker soon after a crash
+        resp = sqs.receive_message(QueueUrl=config.JOBS_QUEUE_URL, MaxNumberOfMessages=1, WaitTimeSeconds=20,
+                                   VisibilityTimeout=LEASE_SECONDS)
+        messages = resp.get("Messages", [])
+        if not messages and protected:
+            # Stay protected between back-to-back jobs, so a pending scale-in can't stop the next one
+            set_scale_in_protection(False)
+            protected = False
+        for msg in messages:
+            if stopping:  # told to stop while waiting: give the job back instead of being killed mid-render
+                sqs.change_message_visibility(QueueUrl=config.JOBS_QUEUE_URL, ReceiptHandle=msg["ReceiptHandle"],
+                                              VisibilityTimeout=0)
+                break
             job_id = json.loads(msg["Body"])["job_id"]
             log.info("job %s started", job_id)
             set_scale_in_protection(True)
+            protected = True
             done = threading.Event()
             threading.Thread(target=heartbeat, args=(msg["ReceiptHandle"], done), daemon=True).start()
             try:
@@ -76,7 +89,6 @@ def main() -> None:
                 done.set()
                 # run_job records failures on the job itself, so the message is always consumed
                 sqs.delete_message(QueueUrl=config.JOBS_QUEUE_URL, ReceiptHandle=msg["ReceiptHandle"])
-                set_scale_in_protection(False)
             log.info("job %s finished", job_id)
 
 
