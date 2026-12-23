@@ -60,8 +60,14 @@ def _check_capacity(user: User) -> None:
         raise HTTPException(status_code=429, detail=f"最多同时制作 {MAX_ACTIVE_JOBS_PER_USER} 个视频，请等待完成")
 
 
+def _check_voice(settings: store.OutputSettings) -> None:
+    if settings.voice != "auto" and settings.voice not in catalog.VOICE_BY_ID:
+        raise HTTPException(status_code=400, detail="Unknown voice")
+
+
 @app.post("/api/jobs/automatic", response_model=store.Job, status_code=202)
 def create_automatic_job(req: AutomaticRequest, user: User = Depends(current_user)):
+    _check_voice(req.output)
     _check_capacity(user)
     return pipeline.start_automatic_job(req.idea, owner=user.sub, output=req.output)
 
@@ -71,8 +77,7 @@ def create_job(req: RenderRequest, user: User = Depends(current_user)):
     if not req.storyboard.shots or len(req.storyboard.shots) > 12:
         raise HTTPException(status_code=400, detail="Storyboard needs 1-12 shots")
     _check_capacity(user)
-    if req.settings.voice != "auto" and req.settings.voice not in catalog.VOICE_BY_ID:
-        raise HTTPException(status_code=400, detail="Unknown voice")
+    _check_voice(req.settings)
     return pipeline.start_job(req.storyboard, owner=user.sub, settings=req.settings)
 
 

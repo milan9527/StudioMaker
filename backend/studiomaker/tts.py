@@ -1,4 +1,4 @@
-"""Narration with Amazon Polly (neural voices)."""
+"""One narration line with Amazon Polly. See narration.py for which videos use it."""
 from pathlib import Path
 from xml.sax.saxutils import escape
 
@@ -27,6 +27,11 @@ DEFAULT_VOICES = {
 }
 
 
+# Voices with the newer, more lifelike engine; there is none for Chinese or Japanese yet
+GENERATIVE = {"Ruth", "Joanna", "Danielle", "Matthew", "Stephen", "Amy", "Arthur", "Seoyeon", "Lea", "Remi", "Vicki",
+              "Daniel", "Lucia", "Sergio", "Camila", "Bianca"}
+
+
 def pick_voice(language: str, gender: str, voice: str = "auto") -> tuple[str, str]:
     if voice in catalog.VOICE_BY_ID:
         return catalog.VOICE_BY_ID[voice]["polly_language"], voice
@@ -42,7 +47,8 @@ def synthesize(text: str, language: str, gender: str, out_path: Path,
     code, voice_id = pick_voice(language, gender, voice)
     ssml = f'<speak><prosody rate="{rate}%">{escape(text)}</prosody></speak>'
     resp = _polly.synthesize_speech(
-        Text=ssml, TextType="ssml", OutputFormat="mp3", VoiceId=voice_id, Engine="neural",
+        Text=ssml, TextType="ssml", OutputFormat="mp3", VoiceId=voice_id,
+        Engine="generative" if voice_id in GENERATIVE else "neural",
         LanguageCode=code, SampleRate="24000",
     )
     out_path.write_bytes(resp["AudioStream"].read())

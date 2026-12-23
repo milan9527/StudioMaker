@@ -29,6 +29,9 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -43,6 +46,7 @@ import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -55,6 +59,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -69,8 +74,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.studiomaker.app.BuildConfig
 import com.studiomaker.app.StudioViewModel
 import com.studiomaker.app.data.Shot
+import com.studiomaker.app.data.Voice
 import com.studiomaker.app.ui.theme.Studio
 import com.studiomaker.app.ui.theme.Tabular
 import kotlinx.coroutines.launch
@@ -425,6 +432,66 @@ private val LANGUAGES = listOf<Pair<String?, String>>(
     "ja-JP" to "日语", "ko-KR" to "韩语", "fr-FR" to "法语", "de-DE" to "德语", "es-ES" to "西班牙语", "pt-BR" to "葡萄牙语",
 )
 
+/** Shows the chosen narrator; the dialog lists the voices of one language with a preview of each. */
+@Composable
+private fun VoicePicker(vm: StudioViewModel, language: String?) {
+    val voices = vm.catalog?.voices ?: return
+    val current = voices.firstOrNull { it.id == vm.settings.voice }
+    var open by remember { mutableStateOf(false) }
+    var playing by remember { mutableStateOf<String?>(null) }
+    val player = remember { android.media.MediaPlayer() }
+    DisposableEffect(Unit) { onDispose { player.release() } }
+    fun stop() { player.reset(); playing = null }
+    fun play(voice: Voice) {
+        val stopOnly = playing == voice.id
+        stop()
+        if (stopOnly) return
+        playing = voice.id
+        runCatching {
+            player.setDataSource(BuildConfig.API_BASE + voice.sample)
+            player.setOnPreparedListener { it.start() }
+            player.setOnCompletionListener { playing = null }
+            player.setOnErrorListener { _, _, _ -> playing = null; vm.say("试听加载失败，请稍后再试"); true }
+            player.prepareAsync()
+        }.onFailure { playing = null }
+    }
+    Column {
+        SectionLabel("配音员")
+        OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
+            Text(current?.name ?: "自动", modifier = Modifier.weight(1f))
+            Text("试听与更换", color = Studio.Accent, fontSize = 12.sp)
+        }
+    }
+    if (!open) return
+    val languages = voices.map { it.language }.distinct().filter { language == null || it == language }
+    var shown by remember { mutableStateOf(current?.language?.takeIf { it in languages } ?: languages.firstOrNull()) }
+    AlertDialog(
+        onDismissRequest = { stop(); open = false },
+        confirmButton = { TextButton(onClick = { stop(); open = false }) { Text("完成") } },
+        title = { Text("选择配音") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (languages.size > 1) Dropdown("语言", LANGUAGES.filter { it.first in languages }, shown) { shown = it }
+                LazyColumn(Modifier.heightIn(max = 380.dp)) {
+                    items(listOf<Voice?>(null) + voices.filter { it.language == shown }) { voice ->
+                        val id = voice?.id ?: "auto"
+                        Row(
+                            Modifier.fillMaxWidth().clickable { vm.settings = vm.settings.copy(voice = id) },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(selected = vm.settings.voice == id, onClick = { vm.settings = vm.settings.copy(voice = id) })
+                            Text(voice?.name ?: "自动（根据内容挑选）", fontSize = 14.sp, modifier = Modifier.weight(1f))
+                            if (voice != null && voice.sample.isNotEmpty()) TextButton(onClick = { play(voice) }) {
+                                Text(if (playing == voice.id) "停止" else "试听")
+                            }
+                        }
+                    }
+                }
+            }
+        },
+    )
+}
+
 @Composable
 private fun SoundOptions(vm: StudioViewModel) {
     val s = vm.settings
@@ -439,10 +506,7 @@ private fun SoundOptions(vm: StudioViewModel) {
             val voice = vm.catalog?.voices?.firstOrNull { it.id == s.voice }
             if (lang != null && voice != null && voice.language != lang) vm.settings = s.copy(voice = "auto")
         }
-        val voices = vm.catalog?.voices?.filter { vm.options.language == null || it.language == vm.options.language } ?: emptyList()
-        Dropdown("配音员", listOf<Pair<String?, String>>("auto" to "自动匹配语言") + voices.map { it.id to it.name }, s.voice) {
-            vm.settings = vm.settings.copy(voice = it ?: "auto")
-        }
+        VoicePicker(vm, vm.options.language)
         Column {
             SectionLabel("语速 ${s.speechRate}%")
             Slider(value = s.speechRate.toFloat(), onValueChange = { vm.settings = s.copy(speechRate = (it / 5).toInt() * 5) }, valueRange = 70f..140f, steps = 13)
@@ -487,6 +551,7 @@ private fun OutputOptions(vm: StudioViewModel) {
             Segmented(listOf("auto" to "自动", "animation" to "动画", "realistic" to "真实 3D"), s.look) { vm.settings = s.copy(look = it ?: "auto") }
             if (s.look == "realistic") Text("三维建模和光线追踪，约需 30–60 分钟；不适合人物和动物。", color = Studio.Muted, fontSize = 12.sp)
         }
+        if (vm.automatic) VoicePicker(vm, null)
         Column { SectionLabel("分辨率"); Segmented(listOf("720p" to "720p", "1080p" to "1080p"), s.resolution) { vm.settings = s.copy(resolution = it ?: "1080p") } }
         Column { SectionLabel("帧率"); Segmented(listOf("24" to "24 fps", "30" to "30 fps"), s.fps.toString()) { vm.settings = s.copy(fps = it?.toInt() ?: 30) } }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

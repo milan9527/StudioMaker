@@ -22,6 +22,7 @@ data class Storyboard(
     val shots: List<Shot>,
     val storyline: String = "",
     @SerialName("style_id") val styleId: String = "",
+    @SerialName("voice_style") val voiceStyle: String = "",
 )
 
 @Serializable
@@ -105,7 +106,10 @@ data class TemplateDef(
 )
 
 @Serializable
-data class Voice(val id: String, val name: String, val language: String, val gender: String)
+data class Voice(
+    val id: String, val name: String, val language: String, val gender: String,
+    val sample: String = "", val engine: String = "",
+)
 
 @Serializable
 data class ModelDef(val id: String, val name: String)
@@ -126,6 +130,7 @@ data class OutputSettings(
     val quality: String = "fine",
     val model: String = "claude",
     val look: String = "auto",
+    val voice: String = "auto",
 )
 
 @Serializable

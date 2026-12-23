@@ -248,8 +248,15 @@ TEMPLATES = [
 ]
 
 # Polly neural voices (cmn-CN has a single neural voice)
+# engine "qwen": Qwen3-TTS on a GPU (tts_agent.py), each in the speaker's native language; the rest are Amazon Polly.
+# The first voice of a language and gender is its default.
 VOICES = [
-    {"id": "Zhiyu", "name": "知语（普通话·女）", "language": "zh-CN", "polly_language": "cmn-CN", "gender": "female"},
+    {"id": "Serena", "name": "Serena（普通话·女·温柔）", "language": "zh-CN", "gender": "female", "engine": "qwen", "speaker": "Serena"},
+    {"id": "Vivian", "name": "Vivian（普通话·女·明亮）", "language": "zh-CN", "gender": "female", "engine": "qwen", "speaker": "Vivian"},
+    {"id": "UncleFu", "name": "Uncle Fu（普通话·男·沉稳）", "language": "zh-CN", "gender": "male", "engine": "qwen", "speaker": "Uncle_Fu"},
+    {"id": "Dylan", "name": "Dylan（京味·男·清朗）", "language": "zh-CN", "gender": "male", "engine": "qwen", "speaker": "Dylan"},
+    {"id": "Eric", "name": "Eric（川味·男·活泼）", "language": "zh-CN", "gender": "male", "engine": "qwen", "speaker": "Eric"},
+    {"id": "Zhiyu", "name": "知语（普通话·女·标准）", "language": "zh-CN", "polly_language": "cmn-CN", "gender": "female"},
     {"id": "Hiujin", "name": "晓晴（粤语·女）", "language": "yue-CN", "polly_language": "yue-CN", "gender": "female"},
     {"id": "Ruth", "name": "Ruth（美式·女）", "language": "en-US", "polly_language": "en-US", "gender": "female"},
     {"id": "Joanna", "name": "Joanna（美式·女）", "language": "en-US", "polly_language": "en-US", "gender": "female"},
@@ -285,6 +292,13 @@ for _t in TEMPLATES:
     _f = _STORYBOARDS / f"{_t.id}.json"
     if _f.exists():
         _t.storyboard = json.loads(_f.read_text(encoding="utf-8"))
+        _t.storyboard.setdefault("voice_style", f"语气{_t.tone}，自然流畅，像真人讲述，停顿得当")
+
+if not config.TTS_POOLS:
+    VOICES[:] = [v for v in VOICES if v.get("engine") != "qwen"]
+
+for _v in VOICES:
+    _v["sample"] = f"/voice-{_v['id']}.mp3"      # recorded by scripts/voice_samples.py
 
 STYLE_BY_ID = {s.id: s for s in STYLES}
 TEMPLATE_BY_ID = {t.id: t for t in TEMPLATES}

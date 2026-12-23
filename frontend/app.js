@@ -273,13 +273,43 @@ function resumeTemplateDraft() {
   if (draft.jobId) startPolling(draft.jobId); else saveDraft();
 }
 
+const LANGUAGE_NAMES = { "zh-CN": "普通话", "yue-CN": "粤语", "en-US": "英语（美式）", "en-GB": "英语（英式）", "ja-JP": "日语",
+  "ko-KR": "韩语", "fr-FR": "法语", "de-DE": "德语", "es-ES": "西班牙语", "pt-BR": "葡萄牙语" };
+const voiceById = (id) => S.voices.find((v) => v.id === id);
 function renderVoices() {
-  const lang = S.creationMode === "automatic" ? S.storyboard?.language : S.brief.language;
-  const list = S.voices.filter((v) => !lang || v.language === lang);
-  if (S.settings.voice !== "auto" && !list.some((v) => v.id === S.settings.voice)) S.settings.voice = "auto";
-  $("optVoice").innerHTML = `<option value="auto">自动匹配语言</option>` +
-    list.map((v) => `<option value="${v.id}">${esc(v.name)}</option>`).join("");
-  $("optVoice").value = S.settings.voice;
+  const lang = S.creationMode === "automatic" ? "" : S.brief.language, chosen = voiceById(S.settings.voice);
+  if (S.settings.voice !== "auto" && (!chosen || (lang && chosen.language !== lang))) S.settings.voice = "auto";
+  const name = voiceById(S.settings.voice)?.name || (S.creationMode === "automatic" ? "自动配音" : "自动匹配语言");
+  document.querySelectorAll("[data-voice-name]").forEach((el) => el.textContent = el.closest(".voice-trigger") ? name.replace(/（.*/, "") : name);
+}
+
+// ---------------------------------------------------------------- Voice picker
+const preview = new Audio();
+let previewing = null;     // id of the voice being played
+function playPreview(id) {
+  previewing = id && id !== previewing ? id : null;
+  preview.pause();
+  if (previewing) {
+    preview.src = voiceById(id).sample;
+    preview.play().catch(() => { previewing = null; renderVoiceList(); toast("试听加载失败，请稍后再试", "err"); });
+  }
+  renderVoiceList();
+}
+preview.onended = () => { previewing = null; renderVoiceList(); };
+function renderVoiceList() {
+  const lang = $("voiceLanguage").value;
+  const row = (id, name, note, sample) => `<div class="voice-row"><label><input type="radio" name="voice" value="${esc(id)}" ${S.settings.voice === id ? "checked" : ""}>
+      <span><b>${esc(name)}</b>${note ? `<small>${esc(note)}</small>` : ""}</span></label>
+    ${sample ? `<button type="button" class="btn secondary small" data-preview="${esc(id)}" aria-pressed="${previewing === id}" aria-label="${previewing === id ? "停止" : "试听"}${esc(name)}">${previewing === id ? "■ 停止" : "▶ 试听"}</button>` : ""}</div>`;
+  $("voiceList").innerHTML = row("auto", "自动", "根据内容和语言挑选合适的声音") + S.voices.filter((v) => v.language === lang).map((v) => row(v.id, v.name,
+    v.engine === "qwen" ? "自然人声，语气随内容变化；生成时间多几分钟" : "", v.sample)).join("");
+}
+function openVoicePicker() {
+  const fixed = S.creationMode === "automatic" ? "" : S.brief.language;
+  const languages = [...new Set(S.voices.map((v) => v.language))].filter((l) => !fixed || l === fixed);
+  $("voiceLanguage").innerHTML = languages.map((l) => `<option value="${l}">${LANGUAGE_NAMES[l] || l}</option>`).join("");
+  $("voiceLanguage").value = voiceById(S.settings.voice)?.language || languages[0];
+  renderVoiceList(); $("voiceDialog").showModal();
 }
 
 function renderBrandColors() {
@@ -437,8 +467,8 @@ async function startAutomatic() {
   if (idea.length < 2) { $("idea").focus(); return toast("先写下你的视频要求", "err"); }
   S.submitting = true; renderJobState();
   try {
-    const { model, look, resolution, fps, quality } = S.settings;
-    const job = await api("/api/jobs/automatic", { body: { idea, output: { model, look, resolution, fps, quality } } });
+    const { model, look, voice, resolution, fps, quality } = S.settings;
+    const job = await api("/api/jobs/automatic", { body: { idea, output: { model, look, voice, resolution, fps, quality } } });
     stopPolling(); S.job = job; S.storyboard = null; S.fromTemplate = null;
     saveDraft(); renderBoard(); startPolling(job.id);
     toast("已提交自动制作，完成后可在「作品」中播放");
@@ -507,6 +537,7 @@ function renderJobState() {
   const job = S.job, line = $("statusLine");
   $("btnRender").disabled = S.submitting;
   for (const id of ["btnAutomatic", "btnStoryboard", "btnRewrite", "optModel", "optLook"]) $(id).disabled = S.submitting || !!running();
+  document.querySelector(".voice-trigger").disabled = S.submitting || !!running();
   $("btnAddShot").disabled = !!running() || (S.storyboard?.shots.length || 0) >= 12;
   document.querySelectorAll("#shots input, #shots textarea, #shots button, #design").forEach((el) => el.disabled = !!running());
   $("automaticProgress").classList.toggle("hidden", job?.mode !== "automatic");
@@ -713,7 +744,12 @@ function bindEvents() {
   $("optLanguage").onchange = (e) => { S.brief.language = e.target.value; renderVoices(); saveDraft(); };
   $("optLook").onchange = (e) => { S.settings.look = e.target.value; renderAutomaticHint(); saveDraft(); };
   $("optModel").onchange = (e) => { S.settings.model = e.target.value; saveDraft(); };
-  $("optVoice").onchange = (e) => { S.settings.voice = e.target.value; saveDraft(); };
+  document.querySelectorAll("[data-voice-open]").forEach((b) => b.onclick = openVoicePicker);
+  $("voiceLanguage").onchange = renderVoiceList;
+  $("voiceList").onclick = (e) => { const b = e.target.closest("[data-preview]"); if (b) playPreview(b.dataset.preview); };
+  $("voiceList").onchange = (e) => { S.settings.voice = e.target.value; renderVoices(); saveDraft(); };
+  $("voiceClose").onclick = () => $("voiceDialog").close();
+  $("voiceDialog").onclose = () => playPreview(null);
   $("optRate").oninput = (e) => { S.settings.speech_rate = Number(e.target.value); $("optRateOut").textContent = `${e.target.value}%`; renderRibbon(); saveDraft(); };
   $("optNarration").onchange = (e) => {
     S.settings.narration = e.target.checked; S.brief.narration = e.target.checked;

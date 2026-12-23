@@ -132,6 +132,11 @@ export class StudioMakerStack extends cdk.Stack {
       file: 'Dockerfile.render',
       platform: ecrAssets.Platform.LINUX_AMD64,
     });
+    const ttsImage = new ecrAssets.DockerImageAsset(this, 'TtsImage', {     // Qwen3-TTS narration
+      directory: path.join(__dirname, '../../backend'),
+      file: 'Dockerfile.tts',
+      platform: ecrAssets.Platform.LINUX_AMD64,
+    });
     const agentCore = new iam.ServicePrincipal('bedrock-agentcore.amazonaws.com', {
       conditions: { StringEquals: { 'aws:SourceAccount': this.account } },
     });
@@ -141,6 +146,7 @@ export class StudioMakerStack extends cdk.Stack {
     });
     const renderRole = new iam.Role(this, 'RenderRole', { assumedBy: agentCore });
     renderImage.repository.grantPull(renderRole);
+    ttsImage.repository.grantPull(renderRole);
     mediaBucket.grantPut(renderRole, 'work/*');
     renderRole.addToPolicy(new iam.PolicyStatement({
       actions: ['logs:CreateLogGroup', 'logs:CreateLogStream', 'logs:DescribeLogStreams', 'logs:PutLogEvents'],
@@ -198,7 +204,16 @@ export class StudioMakerStack extends cdk.Stack {
         lifecycleConfiguration: { idleRuntimeSessionTimeout: 900, maxLifetime: 28800 },
       });
       runtime.node.addDependency(renderRole);
-      return { runtimeArn: runtime.attrAgentRuntimeArn, capacityArn, capacityId: capacity.attrCapacityProviderId };
+      const ttsRuntime = new agentcore.CfnRuntime(this, `TtsRuntime-${pool}`, {
+        agentRuntimeName: `studiomaker_tts_${pool}`,
+        roleArn: renderRole.roleArn,
+        agentRuntimeArtifact: { containerConfiguration: { containerUri: ttsImage.imageUri } },
+        protocolConfiguration: 'HTTP',
+        capacityProviderConfiguration: { capacityProviderArn: capacityArn },
+        lifecycleConfiguration: { idleRuntimeSessionTimeout: 900, maxLifetime: 3600 },
+      });
+      ttsRuntime.node.addDependency(renderRole);
+      return { pool, ttsArn: ttsRuntime.attrAgentRuntimeArn, runtimeArn: runtime.attrAgentRuntimeArn, capacityArn, capacityId: capacity.attrCapacityProviderId };
     });
 
     const environment = {
@@ -210,6 +225,9 @@ export class StudioMakerStack extends cdk.Stack {
       JOBS_TABLE: jobsTable.tableName,
       JOBS_QUEUE_URL: jobsQueue.queueUrl,
       RENDER_POOLS: renderPools.map((pool) => `${pool.runtimeArn}=${pool.capacityId}`).join(','),
+      // speech needs little GPU power, so the cheaper types come first
+      TTS_POOLS: ['g6', 'g5', 'g7', 'g6e'].map((name) => renderPools.find((pool) => pool.pool === name)!)
+        .map((pool) => `${pool.ttsArn}=${pool.capacityId}`).join(','),
     };
 
     // ---------- API service (internal ALB) ----------
@@ -318,7 +336,7 @@ export class StudioMakerStack extends cdk.Stack {
     mediaBucket.grantReadWrite(worker.taskDefinition.taskRole);
     worker.taskDefinition.taskRole.addToPrincipalPolicy(new iam.PolicyStatement({
       actions: ['bedrock-agentcore:InvokeAgentRuntime'],
-      resources: renderPools.flatMap((pool) => [pool.runtimeArn, `${pool.runtimeArn}/*`]),
+      resources: renderPools.flatMap((pool) => [pool.runtimeArn, pool.ttsArn]).flatMap((arn) => [arn, `${arn}/*`]),
     }));
     worker.taskDefinition.taskRole.addToPrincipalPolicy(new iam.PolicyStatement({
       actions: ['bedrock-agentcore:DeleteCapacityProviderSession'],

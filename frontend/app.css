@@ -474,3 +474,21 @@ dialog .row .meta { margin-right: auto; color: var(--ink-2); font-size: 13px; }
 .poster.photo::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.42), rgba(0,0,0,.05) 45%, rgba(0,0,0,.6)); }
 .poster.photo .cover-category { position: relative; }
 .poster.photo .cover-icon { display: none; }
+
+/* ---------- Voice picker ---------- */
+.auto-create .voice-trigger { display: inline-flex; }
+.create:not(.auto-create) .voice-trigger { display: none; }
+.voice-trigger:disabled { opacity: .65; cursor: default; }
+.voice-choice { display: flex; justify-content: space-between; gap: 8px; text-align: left; cursor: pointer; }
+.voice-choice span:last-child { color: var(--accent); font-size: 12px; white-space: nowrap; }
+.voice-dialog { width: min(520px, 94vw); }
+.voice-dialog .head .input { width: auto; }
+.voice-list { max-height: min(60vh, 520px); overflow: auto; }
+.voice-row { display: flex; align-items: center; gap: 12px; padding: 10px 4px; border-bottom: 1px solid var(--line); }
+.voice-row:last-child { border-bottom: 0; }
+.voice-row label { flex: 1; display: flex; align-items: center; gap: 12px; cursor: pointer; }
+.voice-row b { display: block; font-size: 14px; font-weight: 550; }
+.voice-row small { color: var(--muted); font-size: 12px; }
+.voice-row .btn { white-space: nowrap; min-width: 76px; justify-content: center; }
+.auto-create .composer .bar .hint { display: none; }
+.auto-create .composer .bar .btn:not(.hidden) { margin-left: auto; }

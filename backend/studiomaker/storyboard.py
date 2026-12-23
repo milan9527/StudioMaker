@@ -22,6 +22,8 @@ class Storyboard(BaseModel):
     title: str
     language: str = Field(description="BCP-47 code of the video language, e.g. zh-CN, en-US")
     voice_gender: Literal["female", "male"]
+    voice_style: str = Field(default="", description="How the narrator speaks throughout the video, in the video's language: "
+                                                     "one short sentence on mood, energy and pace")
     aspect_ratio: AspectRatio
     design: str = Field(description="Shared design system for every shot (English)")
     shots: List[Shot]

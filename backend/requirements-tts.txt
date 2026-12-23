@@ -1,0 +1,13 @@
+# Narration service (tts_agent.py) only. qwen-tts is installed without its dependencies, which include a web UI.
+--extra-index-url https://download.pytorch.org/whl/cu128
+torch==2.8.0+cu128
+torchaudio==2.8.0+cu128
+transformers==4.57.3
+accelerate==1.12.0
+librosa>=0.11
+soundfile>=0.13
+onnxruntime>=1.20
+einops>=0.8
+boto3>=1.42
+fastapi>=0.128
+uvicorn>=0.30

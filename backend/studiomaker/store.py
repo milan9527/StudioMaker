@@ -23,11 +23,11 @@ class OutputSettings(BaseModel):
     resolution: Literal["720p", "1080p"] = "1080p"
     fps: Literal[24, 30] = 30
     quality: Literal["standard", "fine", "ultra"] = "fine"
+    voice: str = "auto"                                # voice id from the catalog, or "auto"
 
 
 class RenderSettings(OutputSettings):
     narration: bool = True
-    voice: str = "auto"                                # Polly voice id or "auto"
     speech_rate: int = Field(default=100, ge=70, le=140)  # percent
     subtitles: bool = True
     subtitle_size: Literal["s", "m", "l"] = "m"

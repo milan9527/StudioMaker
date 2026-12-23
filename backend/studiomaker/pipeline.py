@@ -14,7 +14,7 @@ from pathlib import Path
 import boto3
 from botocore.exceptions import ClientError
 
-from . import animator, catalog, compose, config, director, realistic, renderer, store, tts
+from . import animator, catalog, compose, config, director, narration, realistic, renderer, store
 from .store import QUALITY, Job, RenderSettings, ShotState
 from .storyboard import Storyboard
 
@@ -205,7 +205,7 @@ def _animate(job: Job, index: int, duration: float, clip: Path) -> str:
     return html
 
 
-def _render_shot(job: Job, index: int, work: Path, library: str = "") -> Path:
+def _render_shot(job: Job, index: int, work: Path, voice: narration.Narration, library: str = "") -> Path:
     sb, settings = job.storyboard, job.settings
     shot = sb.shots[index]
     segment = work / f"segment_{index}.mp4"
@@ -216,13 +216,12 @@ def _render_shot(job: Job, index: int, work: Path, library: str = "") -> Path:
         except ClientError:
             pass  # segment expired or missing; render again
 
-    narration = None
+    voice_over = None
     if settings.narration and shot.narration.strip():
         # Narration first: the shot lasts as long as its voice-over
         store.update_shot(job.id, index, "voice")
-        narration = tts.synthesize(shot.narration, sb.language, sb.voice_gender, work / f"shot_{index}.mp3",
-                                   voice=settings.voice, rate=settings.speech_rate)
-        duration = compose.NARRATION_DELAY + compose.probe_duration(narration) + compose.TAIL_PADDING
+        voice_over = voice.line(index)
+        duration = compose.NARRATION_DELAY + compose.probe_duration(voice_over) + compose.TAIL_PADDING
     else:
         duration = shot.seconds
     duration = round(max(config.MIN_SHOT_SECONDS, duration), 2)
@@ -237,7 +236,7 @@ def _render_shot(job: Job, index: int, work: Path, library: str = "") -> Path:
 
     store.update_shot(job.id, index, "editing")
     width, height = config.output_size(sb.aspect_ratio, settings.resolution)
-    compose.render_segment(clip, narration, shot.narration, segment, width=width, height=height,
+    compose.render_segment(clip, voice_over, shot.narration, segment, width=width, height=height,
                            fps=settings.fps, subtitles=settings.subtitles, subtitle_size=settings.subtitle_size)
     _s3.upload_file(str(segment), config.MEDIA_BUCKET, _work_key(job.id, segment.name))
     store.update_shot(job.id, index, "done")
@@ -256,7 +255,7 @@ def run_job(job_id: str) -> None:
 
     def task(index: int) -> Path | None:
         try:
-            return _render_shot(job, index, work, library)
+            return _render_shot(job, index, work, voice, library)
         except Exception as e:  # keep other shots going; report per shot
             traceback.print_exc()
             store.update_shot(job_id, index, "failed", str(e)[:500])
@@ -274,6 +273,8 @@ def run_job(job_id: str) -> None:
         if not job.storyboard.shots:
             raise ValueError("没有可渲染的镜头")
         store.update_job(job_id, status="rendering", error=None)
+        voice = narration.Narration(job_id, job.storyboard, job.settings,      # speaks while the set is being built
+                                    [i for i, s in enumerate(job.shots) if s.status != "done"], work)
         if catalog.is_realistic(job.storyboard.style_id):
             library = _build_set(job)
         with ThreadPoolExecutor(max_workers=config.MAX_PARALLEL_SHOTS) as pool:

@@ -1,6 +1,6 @@
 # StudioMaker — 用 Amazon Bedrock 生成视频
 
-输入要求 → **所选模型** 组织故事线、分镜、视觉风格与配音方案 → **Amazon Polly** 配音 →
+输入要求 → **所选模型** 组织故事线、分镜、视觉风格与配音方案 → **Qwen3-TTS**（普通话）或 **Amazon Polly**（其他语言）配音 →
 为每个镜头**编写 HTML/CSS/SVG/Canvas 动画代码** → 无头 Chromium 逐帧渲染 →
 模型看关键帧**审片并修改** → ffmpeg 烧录字幕、拼接成片。
 
@@ -34,7 +34,7 @@ API (FastAPI) ── 手动模式生成可编辑分镜
 ECS Fargate「Worker」(按队列深度 0..3 自动伸缩，渲染中开启 Task Scale-in Protection)
   自动模式：根据原始要求生成故事线、分镜、风格和声音方案，保存后直接进入制作
   每个镜头并行：
-     1. Polly 配音 → 由旁白时长决定镜头时长
+     1. 配音 → 由旁白时长决定镜头时长
      2. 模型编写可逐帧定位的 HTML 动画（window.renderFrame(t) / CSS 动画）
      3. Playwright Chromium 逐帧截图 → ffmpeg 编码（断网沙箱）
         渲染报错 / 空白 / 静止 → 把错误发回模型修复（最多 2 次）
@@ -140,6 +140,14 @@ L40S 实测 1080p、64 采样每帧约 0.8–2.4 秒，一条 30 秒的视频连
 - **安全**：模型写的是 Python，因此运行前用语法树白名单检查（`render3d.check_script`），运行时用 seccomp 禁止联网和访问其他进程，并且不传入 AWS 环境变量。
 - **开关**：未设置 `RENDER_POOLS` 时隐藏该风格和模板。`scripts/deploy_aws.py` 尚未包含 GPU 渲染，用它部署的站点不显示。
 - **排查**：渲染日志在 `/aws/bedrock-agentcore/runtimes/studiomaker_render_*`；向运行时发送 `{"op": "diagnose"}` 可查看容器内的显卡状态。
+
+## 配音
+
+- **普通话**：Qwen3-TTS（Apache-2.0，`backend/tts_agent.py`、`Dockerfile.tts`），在 AgentCore GPU 实例上一次性生成全片旁白，音色和语气统一。语气由分镜的 `voice_style` 指定，按 g6 → g5 → g7 → g6e 的顺序找空闲机型，10 分钟内没有 GPU 或生成失败时整片改用 Polly。
+- **其他语言**：Amazon Polly，有 generative 音色的用新引擎，否则用 neural。
+- **选择与试听**：网页和 Android 的「选择配音」列出全部音色，可逐个试听；「一句话成片」传 `output.voice`，指定后视频语言随音色而定。
+- 试听文件是 `frontend/voice-<音色>.mp3`。新增或更换音色后，在 `backend/` 下运行 `python -m scripts.voice_samples [音色 ...]` 重新录制（需设置 `TTS_POOLS` 和 `MEDIA_BUCKET`）。
+- 未设置 `TTS_POOLS` 时不显示 Qwen 音色，全部使用 Polly。
 
 ## Android 客户端
 

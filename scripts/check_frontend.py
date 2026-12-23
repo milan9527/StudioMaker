@@ -20,7 +20,7 @@ from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "backend"))
-os.environ["RENDER_POOLS"] = "arn=id"   # show the photorealistic templates
+os.environ["RENDER_POOLS"] = os.environ["TTS_POOLS"] = "arn=id"   # show the photorealistic templates
 from studiomaker import catalog, models
 
 
@@ -169,6 +169,15 @@ def main():
             page.locator("#idea").fill("给小学生讲光合作用，15秒竖屏，无旁白")
             page.locator("#optLook").select_option("realistic")
             expect(page.locator("#automaticHint")).to_contain_text("30–60 分钟")
+            page.locator(".voice-trigger").click()
+            page.locator('#voiceList [data-preview="UncleFu"]').click()
+            expect(page.locator('#voiceList [data-preview="UncleFu"]')).to_have_attribute("aria-pressed", "true")
+            page.wait_for_timeout(800)
+            expect(page.locator(".toast.err", has_text="试听")).to_have_count(0)      # the recording loads and plays
+            page.locator('#voiceList input[value="UncleFu"]').check()
+            page.screenshot(path=str(output / "voice-picker.png"))
+            page.locator("#voiceClose").click()
+            expect(page.locator(".voice-trigger")).to_contain_text("Uncle Fu")
             page.screenshot(path=str(output / "automatic-look.png"))
             page.locator("#btnAutomatic").click()
             expect(page.locator(".toast.err").last).to_contain_text("最多同时制作")
@@ -179,7 +188,8 @@ def main():
             expect(page.locator("#btnAutomatic")).to_be_disabled()
             assert len(submissions) == 1
             assert set(submissions[0]) == {"idea", "output"}  # previously selected template must not leak
-            assert set(submissions[0]["output"]) == {"model", "look", "resolution", "fps", "quality"}
+            assert set(submissions[0]["output"]) == {"model", "look", "voice", "resolution", "fps", "quality"}
+            assert submissions[0]["output"]["voice"] == "UncleFu"
             assert submissions[0]["output"]["look"] == "realistic"
             assert submissions[0]["output"]["model"] == models.ModelId.ASTRA
             expect(page.locator("#optModel")).to_be_disabled()

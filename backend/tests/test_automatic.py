@@ -19,6 +19,7 @@ os.environ["AWS_ACCESS_KEY_ID"] = "offline-test"
 os.environ["AWS_SECRET_ACCESS_KEY"] = "offline-test"
 os.environ["AWS_EC2_METADATA_DISABLED"] = "true"
 os.environ["RENDER_POOLS"] = "arn:runtime/first=pool-1,arn:runtime/second=pool-2"
+os.environ["TTS_POOLS"] = "arn:runtime/tts=pool-1"
 
 import httpx
 import openai
@@ -30,7 +31,7 @@ import agent
 import app
 import render_agent
 import worker
-from studiomaker import astra, catalog, claude, config, director, models, pipeline, realistic, remote, render3d, store, storyboard
+from studiomaker import astra, catalog, claude, config, director, gpu, models, narration, pipeline, realistic, remote, render3d, store, storyboard
 from studiomaker.auth import User, current_user
 from studiomaker.storyboard import Storyboard
 
@@ -101,7 +102,7 @@ class RealisticTests(unittest.TestCase):
 
     def test_style_is_hidden_without_a_gpu_renderer(self):
         code = "from studiomaker import catalog; print(len(catalog.TEMPLATES), 'realistic' in catalog.STYLE_BY_ID)"
-        env = {**os.environ, "RENDER_POOLS": "", "PYTHONPATH": str(Path(app.__file__).parent)}
+        env = {**os.environ, "RENDER_POOLS": "", "TTS_POOLS": "", "PYTHONPATH": str(Path(app.__file__).parent)}
         out = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True, check=True).stdout
         self.assertEqual(out.strip(), "33 False")
 
@@ -127,8 +128,8 @@ class GpuRendererTests(unittest.TestCase):
                              get_object=lambda Bucket, Key: {"Body": io.BytesIO(self.stored[Key])},
                              upload_file=lambda path, bucket, key: self.stored.update({key: Path(path).read_bytes()}),
                              download_file=lambda bucket, key, path: Path(path).write_bytes(self.stored[key]))
-        for target in (patch.object(realistic, "_runtime"), patch.object(realistic, "_s3", s3),
-                       patch.object(render_agent.boto3, "client", return_value=s3), patch.object(realistic.time, "sleep")):
+        for target in (patch.object(gpu, "_runtime"), patch.object(realistic, "_s3", s3),
+                       patch.object(render_agent.boto3, "client", return_value=s3), patch.object(gpu.time, "sleep")):
             mock = target.start()
             self.addCleanup(target.stop)
             if target.attribute == "_runtime":
@@ -168,6 +169,66 @@ class GpuRendererTests(unittest.TestCase):
         self.gpu.close()
         self.assertEqual(self.runtime.delete_capacity_provider_session.call_args.kwargs,
                          {"capacityProviderId": "pool-1", "sessionId": self.gpu.session})
+
+
+class NarrationTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.work, self.stored = Path(folder.name), {}
+        self.board = Storyboard.model_validate(catalog.TEMPLATE_BY_ID["bedtime-story"].storyboard)
+
+        def download(bucket, key, path):
+            if key not in self.stored:
+                raise ClientError({"Error": {"Code": "404"}}, "HeadObject")
+            Path(path).write_bytes(self.stored[key])
+
+        s3 = SimpleNamespace(download_file=download, upload_file=lambda path, bucket, key: self.stored.update(
+            {key: Path(path).read_bytes()}))
+        self.addCleanup(patch.stopall)
+        self.polly = patch.object(narration.tts, "synthesize", return_value=Path("polly.mp3")).start()
+        patch.object(narration, "_s3", s3).start()
+        patch.object(narration, "master", lambda source, target, rate: target.write_bytes(source.read_bytes())).start()
+        self.session = patch.object(narration.gpu, "Session").start()
+
+    def speak(self, lines):
+        for i, line in enumerate(lines):
+            self.stored[f"out/{i}"] = line["text"].encode()
+        return {"files": [{"key": f"out/{i}"} for i in range(len(lines))]}
+
+    def test_chinese_is_spoken_on_the_gpu_in_one_task_and_kept_for_retries(self):
+        self.session.return_value.run.side_effect = self.speak
+        settings = store.RenderSettings()
+        voice = narration.Narration("job", self.board, settings, [0, 1, 2], self.work)
+        self.assertEqual(voice.line(1).read_text(), self.board.shots[1].narration)
+        lines = self.session.return_value.run.call_args.kwargs["lines"]
+        self.assertEqual({(line["speaker"], line["language"], line["style"]) for line in lines},
+                         {("Serena", "Chinese", self.board.voice_style)})
+        self.session.return_value.close.assert_called_once()
+        again = narration.Narration("job", self.board, settings, [1], self.work)
+        self.assertEqual(again.line(1).read_text(), self.board.shots[1].narration)
+        self.session.return_value.run.assert_called_once()
+        self.polly.assert_not_called()
+
+    def test_polly_takes_over_when_the_gpu_fails(self):
+        self.session.return_value.run.side_effect = RuntimeError("no capacity")
+        voice = narration.Narration("job", self.board, store.RenderSettings(voice="UncleFu"), [0], self.work)
+        self.assertEqual(voice.line(0), Path("polly.mp3"))
+        self.assertEqual(self.polly.call_args.kwargs["voice"], "auto")
+        self.session.return_value.close.assert_called_once()
+
+    def test_other_languages_and_polly_voices_do_not_start_a_gpu(self):
+        english = self.board.model_copy(update={"language": "en-US"})
+        for board, name in [(english, "auto"), (self.board, "Zhiyu")]:
+            voice = narration.Narration("job", board, store.RenderSettings(voice=name), [0], self.work)
+            self.assertEqual(voice.line(0), Path("polly.mp3"))
+        self.session.assert_not_called()
+
+    def test_default_voice_follows_the_storyboard(self):
+        self.assertEqual(narration.choose_voice(self.board, "auto")["id"], "Serena")
+        male = self.board.model_copy(update={"voice_gender": "male"})
+        self.assertEqual(narration.choose_voice(male, "auto")["id"], "UncleFu")
+        self.assertEqual(narration.choose_voice(self.board, "Zhiyu")["id"], "Zhiyu")
 
 
 class WorkerTests(unittest.TestCase):
@@ -305,7 +366,7 @@ class DirectorTests(unittest.TestCase):
 
     def test_voice_is_matched_to_language(self):
         plan = sample_plan(voice="Matthew")
-        self.assertEqual(plan.voice, "Zhiyu")
+        self.assertEqual(plan.voice, "Serena")
         self.assertEqual(plan.storyboard.voice_gender, "female")
 
     def test_invalid_plans_cannot_start_rendering(self):
@@ -337,6 +398,23 @@ class DirectorTests(unittest.TestCase):
                     self.assertEqual(board.style_id, expected)
                 self.assertEqual(storyboard.REALISTIC_PROMPT in parse.call_args.kwargs["system"], look != "animation")
 
+    def test_chosen_voice_reaches_the_plan(self):
+        with patch.object(claude, "parse", return_value=sample_plan(voice="Serena")) as parse:
+            _, settings = director.plan_video("故事", store.RenderSettings(voice="UncleFu"))
+        self.assertEqual(settings.voice, "UncleFu")
+        voices = json.loads(parse.call_args.kwargs["messages"][0]["content"])["voices"]
+        self.assertEqual([v["id"] for v in voices], ["UncleFu"])
+        self.assertIn("UncleFu", parse.call_args.kwargs["system"])
+        # The language can still differ when the text demands it; the voice then has to follow
+        with patch.object(claude, "parse", return_value=sample_plan(voice="Serena")):
+            _, settings = director.plan_video("故事", store.RenderSettings(voice="Matthew"))
+        self.assertEqual(settings.voice, "Serena")
+
+    def test_every_voice_has_a_recorded_preview(self):
+        frontend = Path(app.__file__).parents[1] / "frontend"
+        for voice in catalog.VOICES:
+            self.assertGreater((frontend / voice["sample"].lstrip("/")).stat().st_size, 5000, voice["id"])
+
     def test_output_preferences_survive_automatic_choices(self):
         with patch.object(claude, "parse", return_value=sample_plan(narration=False)) as parse:
             board, settings = director.plan_video("无旁白睡前故事", store.RenderSettings(resolution="720p", fps=24, quality="standard"))
@@ -354,6 +432,7 @@ class ProductionTests(unittest.TestCase):
         self.updates = []
         self.sqs = self.stack.enter_context(patch.object(pipeline, "_sqs"))
         self.s3 = self.stack.enter_context(patch.object(pipeline, "_s3"))
+        self.stack.enter_context(patch.object(pipeline.narration, "Narration"))
         self.stack.enter_context(patch.object(store, "put_job", side_effect=self.put))
         self.stack.enter_context(patch.object(store, "get_job", side_effect=lambda jid: self.jobs[jid].model_copy(deep=True)))
         self.stack.enter_context(patch.object(store, "update_job", side_effect=self.update))
@@ -385,7 +464,7 @@ class ProductionTests(unittest.TestCase):
         plan = sample_plan()
         return plan.storyboard, store.RenderSettings(voice=plan.voice)
 
-    def rendered(self, job, index, work, library=""):
+    def rendered(self, job, index, work, voice, library=""):
         self.update_shot(job.id, index, "done")
         return work / f"segment_{index}.mp4"
 
@@ -422,11 +501,11 @@ class ProductionTests(unittest.TestCase):
         self.s3.put_object.side_effect = lambda Bucket, Key, Body, **k: files.update({Key: Body})
         libraries = []
 
-        def shot(job, index, work, library=""):
+        def shot(job, index, work, voice, library=""):
             libraries.append(library)
             if len(libraries) == 1:
                 raise RuntimeError("gpu lost")
-            return self.rendered(job, index, work)
+            return self.rendered(job, index, work, voice)
 
         gpu = SimpleNamespace(stills=lambda *a: ([], []), close=lambda: None)
         with patch.multiple(realistic, Renderer=lambda *a, **k: gpu, review_set=lambda m, st, **k: ([], None)), \
@@ -448,7 +527,7 @@ class ProductionTests(unittest.TestCase):
             job = self.realistic_job()
             pipeline.run_job(job.id)
         self.assertEqual(self.jobs[job.id].status, "done")
-        self.assertEqual({call.args[3] for call in render.call_args_list}, {""})
+        self.assertEqual({call.args[4] for call in render.call_args_list}, {""})
 
     def test_submission_queues_without_calling_model(self):
         with patch.object(director, "plan_video") as plan:
@@ -462,10 +541,10 @@ class ProductionTests(unittest.TestCase):
 
     def test_worker_plans_saves_then_renders(self):
         job = self.create()
-        def render(saved_job, index, work, library=""):
+        def render(saved_job, index, work, voice, library=""):
             self.assertTrue(self.jobs[job.id].storyboard.shots)
             self.assertEqual(saved_job.settings.voice, "Zhiyu")
-            return self.rendered(saved_job, index, work)
+            return self.rendered(saved_job, index, work, voice)
         with patch.object(director, "plan_video", side_effect=self.planned) as plan, \
              patch.object(pipeline, "_render_shot", side_effect=render):
             pipeline.run_job(job.id)
@@ -491,10 +570,10 @@ class ProductionTests(unittest.TestCase):
 
     def test_render_retry_preserves_plan_and_completed_shots(self):
         job = self.create()
-        def fail_one(saved_job, index, work, library=""):
+        def fail_one(saved_job, index, work, voice, library=""):
             if index == 1:
                 raise RuntimeError("renderer failed")
-            return self.rendered(saved_job, index, work)
+            return self.rendered(saved_job, index, work, voice)
         with patch.object(director, "plan_video", side_effect=self.planned), \
              patch.object(pipeline, "_render_shot", side_effect=fail_one):
             pipeline.run_job(job.id)

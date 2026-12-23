@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>StudioMaker</title>
 <meta name="theme-color" content="#f7f8f5">
-<link rel="stylesheet" href="/app.css?v=20261223-look">
+<link rel="stylesheet" href="/app.css?v=20261223-voices">
 </head>
 <body>
 
@@ -100,6 +100,7 @@
           <div class="bar">
             <label class="model-picker">模型<select id="optModel" aria-label="生成模型"></select></label>
             <label class="model-picker hidden" id="lookField">画面<select id="optLook" aria-label="画面类型"><option value="auto">自动</option><option value="animation">动画</option><option value="realistic">真实 3D</option></select></label>
+            <button class="output-trigger voice-trigger" type="button" data-voice-open aria-haspopup="dialog"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span data-voice-name>自动配音</span></button>
             <button class="output-trigger" id="btnOutput" type="button" aria-expanded="false" aria-controls="videoSettings"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg><span id="outputSummary">1080p · 精细</span><span class="chevron">⌄</span></button>
             <span class="hint" id="briefHint">准备好，就开始创作</span>
             <button class="btn secondary hidden" id="btnStoryboard">先生成分镜</button>
@@ -204,7 +205,7 @@
                 <option value="ko-KR">韩语</option><option value="fr-FR">法语</option><option value="de-DE">德语</option>
                 <option value="es-ES">西班牙语</option><option value="pt-BR">葡萄牙语</option>
               </select></div>
-            <div class="field"><label for="optVoice">配音员</label><select class="input" id="optVoice"></select></div>
+            <div class="field"><span class="label">配音员</span><button class="input voice-choice" type="button" data-voice-open aria-haspopup="dialog"><span data-voice-name></span><span>试听与更换</span></button></div>
             <div class="field"><label for="optRate">语速</label>
               <div class="range"><input type="range" id="optRate" min="70" max="140" step="5" value="100"><output id="optRateOut" class="num">100%</output></div></div>
             <label class="switch"><span class="label">烧录字幕</span><input type="checkbox" id="optSubtitles" checked></label>
@@ -266,6 +267,11 @@
   </div>
 </dialog>
 
+<dialog id="voiceDialog" class="voice-dialog" aria-labelledby="voiceDialogTitle">
+  <div class="head"><b id="voiceDialogTitle">选择配音</b><select class="input" id="voiceLanguage" aria-label="配音语言"></select><button class="btn quiet small" id="voiceClose">完成</button></div>
+  <div class="content"><div class="voice-list" id="voiceList" role="radiogroup" aria-label="配音员"></div></div>
+</dialog>
+
 <dialog id="workDialog">
   <div class="head"><b id="dlgTitle"></b><button class="btn quiet small" id="dlgClose">关闭</button></div>
   <div class="content">
@@ -281,6 +287,6 @@
 </dialog>
 
 <div class="toasts" id="toasts" aria-live="polite"></div>
-<script type="module" src="/app.js?v=20261223-look"></script>
+<script type="module" src="/app.js?v=20261223-voices"></script>
 </body>
 </html>
