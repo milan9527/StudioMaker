@@ -82,43 +82,75 @@ def delete_job(job: Job) -> None:
     store.delete_job(job.id)
 
 
-def _animate_realistic(job: Job, index: int, duration: float, clip: Path) -> str:
+def _approve(gpu: realistic.Renderer, first: tuple[list, str], review, rounds: int, size: tuple, status, args: dict) -> str:
+    """Render test stills of a script, let the model fix and improve it, and return the last version that rendered."""
+    (messages, script), approved, reviews, fixes = first, None, 0, 0
+    while True:
+        status("test render")
+        errors, stills = gpu.stills(script, *size)
+        if errors:
+            if fixes == config.MAX_FIX_ATTEMPTS + 1:
+                if approved:
+                    return approved
+                raise RuntimeError("; ".join(errors[:3]))
+            fixes += 1
+            status(f"fixing ({fixes})")
+            messages, script = realistic.fix_errors(messages, errors, **args)
+            continue
+        approved = script
+        if reviews == rounds:
+            return approved
+        reviews += 1
+        status("reviewing")
+        messages, revised = review(messages, stills, **args)
+        if revised is None:
+            return approved
+        script = revised
+
+
+def _build_set(job: Job) -> str:
+    """Model the places and props that recur in the video once, so that every shot shows the same ones."""
+    key = _work_key(job.id, "set.py")
+    try:       # a retry must match the shots that are already finished
+        return _s3.get_object(Bucket=config.MEDIA_BUCKET, Key=key)["Body"].read().decode()
+    except ClientError:
+        pass
+    waiting = [i for i, shot in enumerate(job.shots) if shot.status != "done"]
+    if len(waiting) < 2 or len(waiting) < len(job.shots):
+        return ""
+    for index in waiting:
+        store.update_shot(job.id, index, "building set")
+    size = (4.0, *config.RESOLUTIONS[job.storyboard.aspect_ratio])
+    effort, _ = QUALITY[job.settings.quality]
+    args = dict(effort=effort, model=job.settings.model)
+    gpu = realistic.Renderer(f"{job.id}-set", f"work/{job.id}/render", preview=True)
+    try:
+        code = _approve(gpu, realistic.write_set(job.storyboard, **args), realistic.review_set, 1, size, lambda text: None, args)
+    except Exception:      # the shots can still be built separately, only less alike
+        traceback.print_exc()
+        return ""
+    finally:
+        gpu.close()
+    _s3.put_object(Bucket=config.MEDIA_BUCKET, Key=key, Body=code.encode(), ContentType="text/x-python; charset=utf-8")
+    return code
+
+
+def _animate_realistic(job: Job, index: int, duration: float, clip: Path, library: str = "") -> str:
     """The model builds a Blender scene, checks test stills, and only then is the full shot path-traced."""
     sb, settings = job.storyboard, job.settings
-    width, height = config.RESOLUTIONS[sb.aspect_ratio]
+    size = (duration, *config.RESOLUTIONS[sb.aspect_ratio])
     effort, review_rounds = QUALITY[settings.quality]
     args = dict(effort=effort, model=settings.model)
-    gpu = realistic.Renderer(f"{job.id}-{index}", f"work/{job.id}/render")   # starts when first used
+    gpu = realistic.Renderer(f"{job.id}-{index}", f"work/{job.id}/render", library)   # starts when first used
 
     def status(text: str) -> None:
         store.update_shot(job.id, index, text)
 
     try:
         status("modeling")
-        messages, script = realistic.write_shot(sb, index, duration, width, height, **args)
-        approved, reviews, fixes = None, 0, 0     # approved: last script whose stills rendered
-        while True:
-            status("test render")
-            errors, stills = gpu.stills(script, duration, width, height)
-            if errors:
-                if fixes == config.MAX_FIX_ATTEMPTS + 1:
-                    if approved:
-                        break
-                    raise RuntimeError("; ".join(errors[:3]))
-                fixes += 1
-                status(f"fixing ({fixes})")
-                messages, script = realistic.fix_errors(messages, errors, **args)
-                continue
-            approved = script
-            if reviews == review_rounds + 1:      # stills are cheap next to the full render: always review once
-                break
-            reviews += 1
-            status("reviewing")
-            messages, revised = realistic.review(messages, stills, **args)
-            if revised is None:
-                break
-            script = revised
-
+        first = realistic.write_shot(sb, index, *size, **args, library=library)
+        # stills are cheap next to the full render: always review at least once
+        script = _approve(gpu, first, realistic.review, review_rounds + 1, size, status, args)
         status("rendering 0%")
         last = [0.0]
 
@@ -127,11 +159,11 @@ def _animate_realistic(job: Job, index: int, duration: float, clip: Path) -> str
                 last[0] = time.time()
                 status(f"rendering {percent}%")
 
-        errors = gpu.render(approved, duration, *config.output_size(sb.aspect_ratio, settings.resolution), clip,
+        errors = gpu.render(script, duration, *config.output_size(sb.aspect_ratio, settings.resolution), clip,
                             fps=settings.fps, quality=settings.quality, on_progress=progress)
         if errors:
             raise RuntimeError("; ".join(errors[:3]))
-        return approved
+        return script
     finally:
         gpu.close()
 
@@ -173,7 +205,7 @@ def _animate(job: Job, index: int, duration: float, clip: Path) -> str:
     return html
 
 
-def _render_shot(job: Job, index: int, work: Path) -> Path:
+def _render_shot(job: Job, index: int, work: Path, library: str = "") -> Path:
     sb, settings = job.storyboard, job.settings
     shot = sb.shots[index]
     segment = work / f"segment_{index}.mp4"
@@ -197,7 +229,7 @@ def _render_shot(job: Job, index: int, work: Path) -> Path:
 
     clip = work / f"shot_{index}_clip.mp4"
     if catalog.is_realistic(sb.style_id):
-        source, name, kind = _animate_realistic(job, index, duration, clip), f"shot_{index}.py", "text/x-python"
+        source, name, kind = _animate_realistic(job, index, duration, clip, library), f"shot_{index}.py", "text/x-python"
     else:
         source, name, kind = _animate(job, index, duration, clip), f"shot_{index}.html", "text/html"
     _s3.put_object(Bucket=config.MEDIA_BUCKET, Key=_work_key(job.id, name),
@@ -220,10 +252,11 @@ def run_job(job_id: str) -> None:
     work = config.WORK_DIR / job_id
     work.mkdir(parents=True, exist_ok=True)
     errors: list[str] = []
+    library = ""
 
     def task(index: int) -> Path | None:
         try:
-            return _render_shot(job, index, work)
+            return _render_shot(job, index, work, library)
         except Exception as e:  # keep other shots going; report per shot
             traceback.print_exc()
             store.update_shot(job_id, index, "failed", str(e)[:500])
@@ -241,6 +274,8 @@ def run_job(job_id: str) -> None:
         if not job.storyboard.shots:
             raise ValueError("没有可渲染的镜头")
         store.update_job(job_id, status="rendering", error=None)
+        if catalog.is_realistic(job.storyboard.style_id):
+            library = _build_set(job)
         with ThreadPoolExecutor(max_workers=config.MAX_PARALLEL_SHOTS) as pool:
             segments = list(pool.map(task, range(len(job.storyboard.shots))))
         if errors:

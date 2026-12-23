@@ -81,8 +81,9 @@ def _size(width: int, height: int, longer: int) -> tuple[int, int]:
 
 
 def _run(code: str, duration: float, size: tuple[int, int], times: list[float], samples: int, work: Path,
-         motion_blur: bool, on_frame=None) -> RenderResult:
-    errors = check_script(code)
+         motion_blur: bool, on_frame=None, library: str = "") -> RenderResult:
+    """library: the video's shared set, whose functions the shot's code calls."""
+    errors = check_script(library) + check_script(code)
     if errors:
         return RenderResult(errors=errors)
     out, scratch = work / "frames", work / "scratch"
@@ -90,9 +91,10 @@ def _run(code: str, duration: float, size: tuple[int, int], times: list[float], 
         folder.mkdir(parents=True, exist_ok=True)
         for old in folder.iterdir():
             old.unlink()
-    (work / "shot.py").write_text(code, encoding="utf-8")
+    for name, source in (("set.py", library), ("shot.py", code)):
+        (work / name).write_text(source, encoding="utf-8")
     (work / "job.json").write_text(json.dumps({
-        "script": str(work / "shot.py"), "out": str(out), "fps": 24, "duration": duration,
+        "folder": str(work), "out": str(out), "fps": 24, "duration": duration,
         "width": size[0], "height": size[1], "samples": samples, "motion_blur": motion_blur, "times": times}))
     env = {key: value for key, value in os.environ.items()      # GPU driver locations, but no AWS settings
            if key in ("PATH", "LD_LIBRARY_PATH") or key.startswith(("NVIDIA_", "CUDA_"))}
@@ -144,10 +146,11 @@ def _run(code: str, duration: float, size: tuple[int, int], times: list[float], 
     return RenderResult(frames=[out / f"{i:05d}.png" for i in range(len(times))])
 
 
-def stills(code: str, duration: float, width: int, height: int, work: Path) -> tuple[list[str], list[tuple[float, bytes]]]:
+def stills(code: str, duration: float, width: int, height: int, work: Path,
+           library: str = "") -> tuple[list[str], list[tuple[float, bytes]]]:
     """Quick test frames as JPEG for review; returns (errors, [(time, jpeg)])."""
     times = [round(duration * p, 3) for p in STILL_POSITIONS]
-    result = _run(code, duration, _size(width, height, 960), times, STILL_SAMPLES, work, False)
+    result = _run(code, duration, _size(width, height, 960), times, STILL_SAMPLES, work, False, library=library)
     if result.errors:
         return result.errors, []
     images, spread = [], []
@@ -163,7 +166,7 @@ def stills(code: str, duration: float, width: int, height: int, work: Path) -> t
 
 
 def render(code: str, duration: float, width: int, height: int, out_path: Path, *, fps: int, quality: str,
-           work: Path, on_progress=None) -> list[str]:
+           work: Path, on_progress=None, library: str = "") -> list[str]:
     """Render the approved scene to a clip at the output frame rate; returns errors."""
     times = [i / fps for i in range(max(2, round(duration * fps)))]
 
@@ -171,11 +174,12 @@ def render(code: str, duration: float, width: int, height: int, out_path: Path, 
         if on_progress:
             on_progress(int(100 * finished / total))
 
-    result = _run(code, duration, (width, height), times, SAMPLES[quality], work, True, report)
+    result = _run(code, duration, (width, height), times, SAMPLES[quality], work, True, report, library)
     if result.errors:
         return result.errors
     process = subprocess.run(
-        [FFMPEG, "-hide_banner", "-y", "-framerate", str(fps), "-i", str(work / "frames" / "%05d.png"), "-vf", "noise=alls=2:allf=t,format=yuv420p",     # light grain hides banding in smooth gradients
+        [FFMPEG, "-hide_banner", "-y", "-framerate", str(fps), "-i", str(work / "frames" / "%05d.png"),
+         "-vf", "noise=alls=2:allf=t,format=yuv420p",     # light grain hides banding in smooth gradients
          "-t", f"{duration:.3f}", "-c:v", "libx264", "-preset", "medium", "-crf", "15", str(out_path)],
         capture_output=True, text=True)
     if process.returncode:

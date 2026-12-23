@@ -138,6 +138,7 @@ class GpuRendererTests(unittest.TestCase):
 
     def test_stills_and_clip_round_trip(self):
         self.fail_first = 1     # the first pool is sold out
+        self.gpu.library = "SHARED = 1"
         with patch.object(render3d, "stills", return_value=([], [(0.1, b"one"), (2.5, b"two")])), \
                 patch.object(render3d, "render", side_effect=lambda *a, **k: a[4].write_bytes(b"clip") and []), \
                 tempfile.TemporaryDirectory() as folder:
@@ -369,7 +370,7 @@ class ProductionTests(unittest.TestCase):
         plan = sample_plan()
         return plan.storyboard, store.RenderSettings(voice=plan.voice)
 
-    def rendered(self, job, index, work):
+    def rendered(self, job, index, work, library=""):
         self.update_shot(job.id, index, "done")
         return work / f"segment_{index}.mp4"
 
@@ -394,6 +395,46 @@ class ProductionTests(unittest.TestCase):
         self.assertEqual(steps, [("stills", "v1"), ("stills", "v2"), ("stills", "v3"), ("render", "v3"), "closed"])
         self.assertEqual(source, "v3")
 
+    def test_shared_set_is_built_once_and_reused_on_retry(self):
+        files = {}
+
+        def get(Bucket, Key):
+            if Key not in files:
+                raise ClientError({"Error": {"Code": "NoSuchKey"}}, "GetObject")
+            return {"Body": io.BytesIO(files[Key])}
+
+        self.s3.get_object.side_effect = get
+        self.s3.put_object.side_effect = lambda Bucket, Key, Body, **k: files.update({Key: Body})
+        libraries = []
+
+        def shot(job, index, work, library=""):
+            libraries.append(library)
+            if len(libraries) == 1:
+                raise RuntimeError("gpu lost")
+            return self.rendered(job, index, work)
+
+        gpu = SimpleNamespace(stills=lambda *a: ([], []), close=lambda: None)
+        with patch.multiple(realistic, Renderer=lambda *a, **k: gpu, review_set=lambda m, st, **k: ([], None)), \
+                patch.object(realistic, "write_set", return_value=([], "def preview(): pass")) as write, \
+                patch.object(pipeline, "_render_shot", side_effect=shot):
+            job = self.realistic_job()
+            pipeline.run_job(job.id)
+            self.assertEqual(self.jobs[job.id].status, "failed")
+            pipeline.retry_job(self.jobs[job.id])
+            pipeline.run_job(job.id)
+        self.assertEqual(self.jobs[job.id].status, "done")
+        write.assert_called_once()
+        self.assertEqual(set(libraries), {"def preview(): pass"})
+
+    def test_video_is_still_made_when_the_shared_set_fails(self):
+        self.s3.get_object.side_effect = ClientError({"Error": {"Code": "NoSuchKey"}}, "GetObject")
+        with patch.object(realistic, "write_set", side_effect=RuntimeError("model down")), \
+                patch.object(pipeline, "_render_shot", side_effect=self.rendered) as render:
+            job = self.realistic_job()
+            pipeline.run_job(job.id)
+        self.assertEqual(self.jobs[job.id].status, "done")
+        self.assertEqual({call.args[3] for call in render.call_args_list}, {""})
+
     def test_submission_queues_without_calling_model(self):
         with patch.object(director, "plan_video") as plan:
             job = self.create()
@@ -406,7 +447,7 @@ class ProductionTests(unittest.TestCase):
 
     def test_worker_plans_saves_then_renders(self):
         job = self.create()
-        def render(saved_job, index, work):
+        def render(saved_job, index, work, library=""):
             self.assertTrue(self.jobs[job.id].storyboard.shots)
             self.assertEqual(saved_job.settings.voice, "Zhiyu")
             return self.rendered(saved_job, index, work)
@@ -435,7 +476,7 @@ class ProductionTests(unittest.TestCase):
 
     def test_render_retry_preserves_plan_and_completed_shots(self):
         job = self.create()
-        def fail_one(saved_job, index, work):
+        def fail_one(saved_job, index, work, library=""):
             if index == 1:
                 raise RuntimeError("renderer failed")
             return self.rendered(saved_job, index, work)

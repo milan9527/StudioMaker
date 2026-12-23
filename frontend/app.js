@@ -123,10 +123,10 @@ function archiveLegacyTemplate() {
 const isRealistic = (sb) => styleById(sb?.style_id)?.renderer === "blender";   // path-traced, takes far longer
 const styleById = (id) => S.styles.find((s) => s.id === id);
 const templateById = (id) => S.templates.find((t) => t.id === id);
-const STATUS_TEXT = { pending: "等待中", voice: "配音", "writing animation": "编写动画", modeling: "3D 建模", "test render": "试渲染", rendering: "渲染",
+const STATUS_TEXT = { pending: "等待中", voice: "配音", "writing animation": "编写动画", modeling: "3D 建模", "building set": "搭建布景", "test render": "试渲染", rendering: "渲染",
   reviewing: "审片", "re-rendering": "按审片修改", editing: "剪辑", done: "完成", failed: "失败",
   queued: "排队中，正在准备制作", planning: "编排故事线、分镜与声音", composing: "合成成片" };
-const STATUS_PROGRESS = { pending: 0, voice: .08, "writing animation": .3, modeling: .12, "test render": .25, rendering: .55, reviewing: .7,
+const STATUS_PROGRESS = { pending: 0, voice: .08, "writing animation": .3, "building set": .04, modeling: .12, "test render": .25, rendering: .55, reviewing: .7,
   "re-rendering": .82, editing: .92, done: 1, failed: 1 };
 const renderPercent = (s) => Number(s.match(/^rendering (\d+)%$/)?.[1] ?? NaN);   // long 3D renders report progress
 const stateLabel = (s) => STATUS_TEXT[s] || (s.startsWith("fixing") ? "修复渲染错误" : s.replace(/^rendering /, "渲染 "));

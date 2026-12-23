@@ -88,6 +88,29 @@ What makes a shot look real:
 - Budget: at most 400 scattered items; no volumetrics, particles, hair, cloth or fluid simulation."""
 
 
+SET_BRIEF = """Do not build a shot yet. First write the shared set: the script that defines everything recurring in this video,
+so that shots built separately show the same objects in the same place. Later scripts run after it and call it.
+- Define functions only; nothing may be created while the script loads except constants and random seeds.
+- One function per recurring prop that needs any modelling or a specific choice of asset, variant, colour or size, e.g.
+  def brass_lamp(location=(0, 0, 0), rotation=0.0). It returns one object (an Empty parent when there are several
+  parts) whose origin is the base centre, so it can be placed, moved and animated as a whole.
+- One function per location, e.g. def living_room(hour="morning"), which builds the surroundings, places all its props
+  in their standard positions and adds the default light. It returns a dict of the placed props by name. Offer a few
+  keyword arguments for what the shots need to vary, such as time of day or leaving a prop out.
+- Give each function a docstring with its real dimensions, which way it faces, and for locations the coordinates of the
+  main props and good camera positions; the other artists rely on it.
+- No camera anywhere except in def preview(): it builds the most important location and calls kit.camera with keys at
+  DURATION * 0.03, DURATION * 0.5 and DURATION * 0.97: a wide view, then two closer views of the key props."""
+
+SHARED_SET = """The video's shared set is below. It has already run before your script, so call its functions directly and do not
+repeat, import or redefine them. Build the shot from its locations and props, keeping their standard arrangement and
+look: viewers must recognise the same objects from shot to shot. Add only what the scene needs beyond it. You may
+adjust light, hide or move a prop when the scene asks for it. preview() is not for you. Its docstrings give coordinates.
+```python
+{code}
+```"""
+
+
 def _extract(text: str) -> str:
     m = re.search(r"```(?:python|py)?\s*\n(.*?)```", text, re.S)
     code = (m.group(1) if m else text).strip()
@@ -102,11 +125,28 @@ def _ask(messages: list, effort: str | None, model: models.ModelId) -> tuple[lis
 
 
 def write_shot(sb: Storyboard, index: int, duration: float, width: int, height: int,
-               effort: str | None = None, *, model: models.ModelId) -> tuple[list, str]:
+               effort: str | None = None, *, model: models.ModelId, library: str = "") -> tuple[list, str]:
     """Returns (conversation so far, script)."""
+    shared = [{"type": "text", "text": SHARED_SET.format(code=library), "cache_control": {"type": "ephemeral"}}] if library else []
     messages, text = _ask([{"role": "user", "content": [
-        context_block(sb), shot_block(sb, index, duration, width, height)]}], effort, model)
+        context_block(sb), *shared, shot_block(sb, index, duration, width, height)]}], effort, model)
     return messages, _extract(text)
+
+
+def write_set(sb: Storyboard, effort: str | None = None, *, model: models.ModelId) -> tuple[list, str]:
+    """The places and props that recur in the video, as functions every shot calls."""
+    messages, text = _ask([{"role": "user", "content": [context_block(sb), {"type": "text", "text": SET_BRIEF}]}], effort, model)
+    return messages, _extract(text)
+
+
+def review_set(messages: list, stills: list[tuple[float, bytes]], effort: str | None = None, *,
+               model: models.ModelId) -> tuple[list, str | None]:
+    """Returns a revised set, or None if the model approves its preview."""
+    return _review(messages, stills, (
+        "Preview of your set. Every shot of the video will be filmed in it, so check it closely: does each prop look like "
+        "the real thing with believable proportions and materials; does everything rest on its surface; is the "
+        "arrangement natural and the default light attractive; does it match the design system? If it is ready for "
+        "filming, reply with exactly APPROVED. Otherwise reply with the complete improved set script."), effort, model)
 
 
 def fix_errors(messages: list, errors: list[str], effort: str | None = None, *, model: models.ModelId) -> tuple[list, str]:
@@ -119,12 +159,18 @@ def fix_errors(messages: list, errors: list[str], effort: str | None = None, *, 
 def review(messages: list, stills: list[tuple[float, bytes]], effort: str | None = None, *,
            model: models.ModelId) -> tuple[list, str | None]:
     """Show the model its test stills; returns a revised script, or None if it approves."""
-    messages, text = _ask(messages + [{"role": "user", "content": as_image_blocks(stills) + [{"type": "text", "text": (
+    return _review(messages, stills, (
         "Test stills from your scene. Judge them as a cinematographer who must pass this off as real footage: is the "
         "subject clearly visible, well framed and in focus; is anything floating, sunk into a surface, intersecting, "
         "wrongly scaled or upside down; is the exposure right (not murky, not blown out); do materials and props look "
         "real; does it show the scene described; is the bottom 14% clear? If it is convincing, reply with exactly "
-        "APPROVED. Otherwise reply with the complete improved script.")}]}], effort, model)
+        "APPROVED. Otherwise reply with the complete improved script."), effort, model)
+
+
+def _review(messages: list, stills: list[tuple[float, bytes]], question: str, effort: str | None,
+            model: models.ModelId) -> tuple[list, str | None]:
+    messages, text = _ask(messages + [{"role": "user", "content":
+        as_image_blocks(stills) + [{"type": "text", "text": question}]}], effort, model)
     if "```" not in text and "APPROVED" in text:
         return messages, None
     return messages, _extract(text)
@@ -134,11 +180,13 @@ def review(messages: list, stills: list[tuple[float, bytes]], effort: str | None
 class Renderer:
     """A GPU instance for one shot, so shots render in parallel. It boots on first use; always call close()."""
 
-    def __init__(self, name: str, prefix: str):
+    def __init__(self, name: str, prefix: str, library: str = "", preview: bool = False):
         self.name = f"studiomaker-{name}"[:80]
         self.prefix = prefix               # where results are exchanged in the media bucket
         self.pool: tuple[str, str] | None = None     # (runtime ARN, capacity provider id) once an instance runs
         self.session = ""
+        self.library = library             # the video's shared set
+        self.preview = preview             # scripts are sets: render their preview()
 
     def _call(self, pool: tuple[str, str], session: str, payload: dict) -> dict:
         response = _runtime.invoke_agent_runtime(
@@ -195,15 +243,18 @@ class Renderer:
 
     def stills(self, code: str, duration: float, width: int, height: int) -> tuple[list[str], list[tuple[float, bytes]]]:
         """Quick test frames for review; returns (errors, [(time, jpeg)])."""
-        state = self._run(kind="stills", script=code, duration=duration, width=width, height=height)
+        library = self.library
+        if self.preview:
+            library, code = code, "preview()"
+        state = self._run(kind="stills", script=code, library=library, duration=duration, width=width, height=height)
         return state["errors"], [(f["t"], _s3.get_object(Bucket=config.MEDIA_BUCKET, Key=f["key"])["Body"].read())
                                  for f in state["files"]]
 
     def render(self, code: str, duration: float, width: int, height: int, out_path: Path, *, fps: int, quality: str,
                on_progress=None) -> list[str]:
         """Render the approved scene to a clip; returns errors."""
-        state = self._run(on_progress, kind="clip", script=code, duration=duration, width=width, height=height,
-                          fps=fps, quality=quality)
+        state = self._run(on_progress, kind="clip", script=code, library=self.library, duration=duration,
+                          width=width, height=height, fps=fps, quality=quality)
         if not state["errors"]:
             _s3.download_file(config.MEDIA_BUCKET, state["files"][0]["key"], str(out_path))
         return state["errors"]

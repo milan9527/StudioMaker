@@ -117,12 +117,12 @@ fun templateIcon(id: String?) = TemplateIcons[id] ?: Icons.Outlined.AutoAwesome
 fun hex(c: String): Color = runCatching { Color(android.graphics.Color.parseColor(c)) }.getOrDefault(Studio.LineStrong)
 
 val STATUS_TEXT = mapOf(
-    "pending" to "等待中", "voice" to "配音", "writing animation" to "编写动画", "modeling" to "3D 建模", "test render" to "试渲染", "rendering" to "渲染",
+    "pending" to "等待中", "voice" to "配音", "writing animation" to "编写动画", "modeling" to "3D 建模", "building set" to "搭建布景", "test render" to "试渲染", "rendering" to "渲染",
     "reviewing" to "审片", "re-rendering" to "按审片修改", "editing" to "剪辑", "done" to "完成", "failed" to "失败",
     "queued" to "排队中", "planning" to "编排故事线、分镜与声音", "composing" to "合成成片",
 )
 private val STATUS_PROGRESS = mapOf(
-    "pending" to 0f, "voice" to .08f, "writing animation" to .3f, "modeling" to .12f, "test render" to .25f, "rendering" to .55f, "reviewing" to .7f,
+    "pending" to 0f, "voice" to .08f, "writing animation" to .3f, "building set" to .04f, "modeling" to .12f, "test render" to .25f, "rendering" to .55f, "reviewing" to .7f,
     "re-rendering" to .82f, "editing" to .92f, "done" to 1f, "failed" to 1f,
 )
 fun statusLabel(s: String) = STATUS_TEXT[s] ?: if (s.startsWith("fixing")) "修复渲染错误" else s.replace("rendering ", "渲染 ")

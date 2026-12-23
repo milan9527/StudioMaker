@@ -76,17 +76,21 @@ def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     kit.FPS = job["fps"]
     random.seed(1)
-    source = Path(job["script"]).read_text()
     env = {"bpy": bpy, "kit": kit, "math": math, "random": random, "mathutils": mathutils,
            "Vector": mathutils.Vector, "DURATION": job["duration"], "ASPECT": job["width"] / job["height"],
            "__name__": "shot"}
     try:
-        exec(compile(source, "shot.py", "exec"), env)
+        for name in ("set.py", "shot.py"):      # the video's shared set, then this shot, in one namespace
+            source = Path(job["folder"]) / name
+            if source.exists():
+                exec(compile(source.read_text(), name, "exec"), env)
         scene = bpy.context.scene
         check(scene)
     except Exception as exc:
-        line = next((f.lineno for f in reversed(traceback.extract_tb(exc.__traceback__)) if f.filename == "shot.py"), None)
-        print("SHOT_ERROR " + json.dumps(f"{type(exc).__name__}: {exc}" + (f" (line {line})" if line else "")), flush=True)
+        lines = [f"line {f.lineno} of {f.filename}" for f in traceback.extract_tb(exc.__traceback__)
+                 if f.filename in ("set.py", "shot.py")]
+        where = f" ({', called from '.join(reversed(lines[-2:]))})" if lines else ""
+        print("SHOT_ERROR " + json.dumps(f"{type(exc).__name__}: {exc}{where}"), flush=True)
         return
 
     configure(job)

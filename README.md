@@ -124,15 +124,15 @@ ECS Fargate「Worker」(按队列深度 0..3 自动伸缩，渲染中开启 Task
 
 ## 真实 3D
 
-选用「真实 3D」风格时，分镜、配音和剪辑仍由普通 Worker 完成，渲染交给 AgentCore Runtime 的 GPU 实例（Instances 计算类型）。每个镜头：
+选用「真实 3D」风格时，分镜、配音和剪辑仍由普通 Worker 完成，渲染交给 AgentCore Runtime 的 GPU 实例（Instances 计算类型）。先做一份全片共用的布景（`work/<任务>/set.py`）：模型把反复出现的场景、道具、材质和默认灯光写成函数，渲染预览并自审一次，之后各镜头都调用它，保证前后一致；失败重试时沿用同一份。然后每个镜头：
 
-1. 模型根据 `backend/studiomaker/blender/kit.py` 提供的工具编写 Blender 场景脚本。
+1. 模型调用共用布景，并根据 `backend/studiomaker/blender/kit.py` 提供的工具编写 Blender 场景脚本。
 2. GPU 渲染 3 张静帧，模型审片并修改（标准 1 轮、精细 2 轮、极致 3 轮），确认后才渲染整段。
 3. Cycles（OptiX）按输出分辨率和帧率逐帧光线追踪，Open Image Denoise 降噪，AgX 胶片色调。每像素采样数：标准 32、精细 64、极致 128。
 
 L40S 实测 1080p、64 采样每帧约 0.8–2.4 秒，一条 30 秒的视频连同建模和审片约 15–45 分钟。
 
-- **GPU 会话**（`realistic.Renderer`）：每个镜头一个会话、一台实例，各镜头并行，首次试渲染时启动（约 1.5–4 分钟），镜头完成或失败后立即删除会话并终止实例。Worker 异常退出时，闲置 15 分钟自动停机，最长 8 小时。
+- **GPU 会话**（`realistic.Renderer`）：布景预览和每个镜头各用一个会话、一台实例，各镜头并行，首次试渲染时启动（约 1.5–4 分钟），镜头完成或失败后立即删除会话并终止实例。Worker 异常退出时，闲置 15 分钟自动停机，最长 8 小时。
 - **缺货切换**：按 g6e → g7 → g5 → g6 的顺序尝试四个容量池，覆盖 5 个可用区，45 分钟内都没有容量才报错。
 - **镜像**：`backend/Dockerfile.render`（x86_64），全程只复制文件，可在 ARM 主机上直接构建。检测不到显卡时任务直接失败，不会退回 CPU。
 - **素材**：101 个扫描模型、33 种扫描材质和 16 张实拍 HDRI，来自 [Poly Haven](https://polyhaven.com)（CC0）。清单和校验值在 `blender/assets.json`，

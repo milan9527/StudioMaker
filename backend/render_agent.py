@@ -35,6 +35,7 @@ class Request(BaseModel):
     id: str = ""
     kind: Literal["stills", "clip"] = "stills"
     script: str = ""
+    library: str = ""
     duration: float = 0
     width: int = 0
     height: int = 0
@@ -58,7 +59,7 @@ def _run(request: Request) -> None:
         size = (request.duration, request.width, request.height)
         results = []
         if request.kind == "stills":
-            errors, stills = render3d.stills(request.script, *size, work)
+            errors, stills = render3d.stills(request.script, *size, work, request.library)
             for index, (t, jpeg) in enumerate(stills):
                 key = f"{request.prefix}/{index}.jpg"
                 s3.put_object(Bucket=request.bucket, Key=key, Body=jpeg, ContentType="image/jpeg")
@@ -66,6 +67,7 @@ def _run(request: Request) -> None:
         else:
             clip = WORK / f"{request.id}.mp4"
             errors = render3d.render(request.script, *size, clip, fps=request.fps, quality=request.quality, work=work,
+                                     library=request.library,
                                      on_progress=lambda percent: task.update(percent=percent))
             if not errors:
                 key = f"{request.prefix}/clip.mp4"
