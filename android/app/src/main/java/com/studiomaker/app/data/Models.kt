@@ -55,6 +55,7 @@ data class RenderSettings(
     val fps: Int = 30,
     val quality: String = "fine",
     val model: String = "claude",
+    val look: String = "auto",
     val narration: Boolean = true,
     val voice: String = "auto",
     @SerialName("speech_rate") val speechRate: Int = 100,
@@ -84,7 +85,7 @@ data class Job(
 }
 
 @Serializable
-data class StyleDef(val id: String, val name: String, val description: String, val swatch: List<String>)
+data class StyleDef(val id: String, val name: String, val description: String, val swatch: List<String>, val renderer: String = "html")
 
 @Serializable
 data class TemplateDef(
@@ -124,6 +125,7 @@ data class OutputSettings(
     val fps: Int = 30,
     val quality: String = "fine",
     val model: String = "claude",
+    val look: String = "auto",
 )
 
 @Serializable

@@ -322,6 +322,21 @@ class DirectorTests(unittest.TestCase):
         with self.assertRaises(ValidationError):
             director.AutomaticRequest(idea="   ")
 
+    def test_chosen_look_is_enforced(self):
+        for look, answer, expected, offered in [
+                ("auto", "realistic", "realistic", {"realistic", "papercut"}), ("auto", "papercut", "papercut", {"realistic", "papercut"}),
+                ("realistic", "papercut", "realistic", {"realistic"}), ("animation", "papercut", "papercut", {"papercut"}),
+                ("animation", "realistic", None, {"papercut"})]:
+            with self.subTest(look=look, answer=answer), \
+                    patch.object(claude, "parse", return_value=sample_plan(style_id=answer)) as parse:
+                board, _ = director.plan_video("故事", store.RenderSettings(look=look))
+                styles = {s["id"] for s in json.loads(parse.call_args.kwargs["messages"][0]["content"])["styles"]}
+                self.assertEqual(styles & {"realistic", "papercut"}, offered)
+                self.assertEqual(catalog.is_realistic(board.style_id), expected == "realistic")
+                if expected:
+                    self.assertEqual(board.style_id, expected)
+                self.assertEqual(storyboard.REALISTIC_PROMPT in parse.call_args.kwargs["system"], look != "animation")
+
     def test_output_preferences_survive_automatic_choices(self):
         with patch.object(claude, "parse", return_value=sample_plan(narration=False)) as parse:
             board, settings = director.plan_video("无旁白睡前故事", store.RenderSettings(resolution="720p", fps=24, quality="standard"))

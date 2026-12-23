@@ -482,6 +482,11 @@ private fun OutputOptions(vm: StudioViewModel) {
         vm.catalog?.models?.takeIf { it.isNotEmpty() }?.let { models ->
             Column { SectionLabel("生成模型"); Segmented(models.map { it.id to it.name }, models.firstOrNull { it.id == s.model }?.id ?: models.first().id) { vm.settings = s.copy(model = it ?: "claude") } }
         }
+        if (vm.automatic && vm.catalog?.styles?.any { it.renderer == "blender" } == true) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            SectionLabel("画面")
+            Segmented(listOf("auto" to "自动", "animation" to "动画", "realistic" to "真实 3D"), s.look) { vm.settings = s.copy(look = it ?: "auto") }
+            if (s.look == "realistic") Text("三维建模和光线追踪，约需 30–60 分钟；不适合人物和动物。", color = Studio.Muted, fontSize = 12.sp)
+        }
         Column { SectionLabel("分辨率"); Segmented(listOf("720p" to "720p", "1080p" to "1080p"), s.resolution) { vm.settings = s.copy(resolution = it ?: "1080p") } }
         Column { SectionLabel("帧率"); Segmented(listOf("24" to "24 fps", "30" to "30 fps"), s.fps.toString()) { vm.settings = s.copy(fps = it?.toInt() ?: 30) } }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

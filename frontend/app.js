@@ -88,7 +88,7 @@ const S = {
   brief: { template_id: null, style_id: null, aspect_ratio: "", shots: "", target_seconds: "", pacing: "",
            audience: "", tone: "", language: "", narration: true,
            brand: { name: "", slogan: "", call_to_action: "", colors: [] } },
-  settings: { resolution: "1080p", fps: 30, quality: "fine", narration: true, voice: "auto",
+  settings: { resolution: "1080p", fps: 30, quality: "fine", look: "auto", narration: true, voice: "auto",
               speech_rate: 100, subtitles: true, subtitle_size: "m" },
   idea: "", storyboard: null, job: null, filter: "全部", templateSearch: "",
   fromTemplate: null,   // id of the template the current storyboard was loaded from
@@ -185,9 +185,16 @@ function modelName(id) {
   return S.models.find((m) => m.id === id)?.name || "模型";
 }
 
+const LOOK_HINTS = { auto: "写下你想讲的故事，其余交给 StudioMaker。", animation: "制作成图形动画，通常 10–20 分钟完成。",
+  realistic: "用三维建模和光线追踪做出接近实拍的画面，约需 30–60 分钟；不适合人物和动物。" };
+function renderAutomaticHint() { $("automaticHint").textContent = LOOK_HINTS[S.settings.look] || LOOK_HINTS.auto; }
+
 function syncControls() {
   if (!S.models.some((m) => m.id === S.settings.model)) S.settings.model = S.models[0]?.id;
   $("optModel").value = S.settings.model;
+  // One-sentence videos only: templates carry their own style, chosen under 视觉风格
+  $("lookField").classList.toggle("hidden", S.creationMode !== "automatic" || !S.styles.some((s) => s.renderer === "blender"));
+  $("optLook").value = S.settings.look; renderAutomaticHint();
   renderCreationMode();
   $("ideaCount").textContent = `${$("idea").value.length} / 4000`;
   $("outputSummary").textContent = `${S.settings.resolution} · ${{ standard: "标准", fine: "精细", ultra: "极致" }[S.settings.quality]}`;
@@ -393,7 +400,7 @@ function renderRibbon() {
   }).join("");
   $("boardMeta").textContent = `${sb.shots.length} 个镜头，约 ${Math.round(total)} 秒，${sb.aspect_ratio}`;
   const q = { standard: "标准", fine: "精细", ultra: "极致" }[S.settings.quality];
-  $("summary").textContent = `${S.settings.resolution}，${S.settings.fps} fps，${q}精度${S.settings.narration ? "" : "，无旁白"}${isRealistic(S.storyboard) ? "，真实 3D 渲染约需 15–45 分钟" : ""}`;
+  $("summary").textContent = `${S.settings.resolution}，${S.settings.fps} fps，${q}精度${S.settings.narration ? "" : "，无旁白"}${isRealistic(S.storyboard) ? "，真实 3D 渲染约需 30–60 分钟" : ""}`;
   let start = 0;
   document.querySelectorAll(".shot").forEach((el, i) => {
     el.querySelector(".tc").textContent = `${tc(start)} 起，${durs[i].toFixed(1)} 秒`;
@@ -430,8 +437,8 @@ async function startAutomatic() {
   if (idea.length < 2) { $("idea").focus(); return toast("先写下你的视频要求", "err"); }
   S.submitting = true; renderJobState();
   try {
-    const { model, resolution, fps, quality } = S.settings;
-    const job = await api("/api/jobs/automatic", { body: { idea, output: { model, resolution, fps, quality } } });
+    const { model, look, resolution, fps, quality } = S.settings;
+    const job = await api("/api/jobs/automatic", { body: { idea, output: { model, look, resolution, fps, quality } } });
     stopPolling(); S.job = job; S.storyboard = null; S.fromTemplate = null;
     saveDraft(); renderBoard(); startPolling(job.id);
     toast("已提交自动制作，完成后可在「作品」中播放");
@@ -499,7 +506,7 @@ function jobFailure(job) {
 function renderJobState() {
   const job = S.job, line = $("statusLine");
   $("btnRender").disabled = S.submitting;
-  for (const id of ["btnAutomatic", "btnStoryboard", "btnRewrite", "optModel"]) $(id).disabled = S.submitting || !!running();
+  for (const id of ["btnAutomatic", "btnStoryboard", "btnRewrite", "optModel", "optLook"]) $(id).disabled = S.submitting || !!running();
   $("btnAddShot").disabled = !!running() || (S.storyboard?.shots.length || 0) >= 12;
   document.querySelectorAll("#shots input, #shots textarea, #shots button, #design").forEach((el) => el.disabled = !!running());
   $("automaticProgress").classList.toggle("hidden", job?.mode !== "automatic");
@@ -513,7 +520,7 @@ function renderJobState() {
       `<li class="${i < stage ? "complete" : i === stage ? "current" : ""}">${i + 1}. ${text}</li>`).join("");
     $("automaticDetail").textContent = job.status === "failed" ? `制作失败：${jobFailure(job)}`
       : job.status === "done" ? "视频已完成，可播放或下载，也可以在作品库中找到。"
-      : planned ? `${job.shots.filter((s) => s.status === "done").length}/${job.shots.length} 个镜头完成。方案已保存，正在后台制作。${isRealistic(job.storyboard) ? "真实 3D 逐帧渲染，约需 15–45 分钟。" : ""}`
+      : planned ? `${job.shots.filter((s) => s.status === "done").length}/${job.shots.length} 个镜头完成。方案已保存，正在后台制作。${isRealistic(job.storyboard) ? "真实 3D 逐帧渲染，约需 30–60 分钟。" : ""}`
       : "正在后台安排内容、分镜、风格和配音。可以离开页面，稍后在作品中查看。";
     $("btnPlanRetry").classList.toggle("hidden", job.status !== "failed" || planned);
   }
@@ -704,6 +711,7 @@ function bindEvents() {
   bindValue("brandSlogan", (v) => S.brief.brand.slogan = v);
   bindValue("brandCta", (v) => S.brief.brand.call_to_action = v);
   $("optLanguage").onchange = (e) => { S.brief.language = e.target.value; renderVoices(); saveDraft(); };
+  $("optLook").onchange = (e) => { S.settings.look = e.target.value; renderAutomaticHint(); saveDraft(); };
   $("optModel").onchange = (e) => { S.settings.model = e.target.value; saveDraft(); };
   $("optVoice").onchange = (e) => { S.settings.voice = e.target.value; saveDraft(); };
   $("optRate").oninput = (e) => { S.settings.speech_rate = Number(e.target.value); $("optRateOut").textContent = `${e.target.value}%`; renderRibbon(); saveDraft(); };

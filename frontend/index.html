@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>StudioMaker</title>
 <meta name="theme-color" content="#f7f8f5">
-<link rel="stylesheet" href="/app.css?v=20261223-gpu">
+<link rel="stylesheet" href="/app.css?v=20261223-look">
 </head>
 <body>
 
@@ -99,6 +99,7 @@
           <div class="input-meta"><span>可指定时长、画幅、风格与配音</span><span class="num" id="ideaCount">0 / 4000</span></div>
           <div class="bar">
             <label class="model-picker">模型<select id="optModel" aria-label="生成模型"></select></label>
+            <label class="model-picker hidden" id="lookField">画面<select id="optLook" aria-label="画面类型"><option value="auto">自动</option><option value="animation">动画</option><option value="realistic">真实 3D</option></select></label>
             <button class="output-trigger" id="btnOutput" type="button" aria-expanded="false" aria-controls="videoSettings"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg><span id="outputSummary">1080p · 精细</span><span class="chevron">⌄</span></button>
             <span class="hint" id="briefHint">准备好，就开始创作</span>
             <button class="btn secondary hidden" id="btnStoryboard">先生成分镜</button>
@@ -280,6 +281,6 @@
 </dialog>
 
 <div class="toasts" id="toasts" aria-live="polite"></div>
-<script type="module" src="/app.js?v=20261223-gpu"></script>
+<script type="module" src="/app.js?v=20261223-look"></script>
 </body>
 </html>

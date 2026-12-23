@@ -3,10 +3,13 @@ from pathlib import Path
 from xml.sax.saxutils import escape
 
 import boto3
+from botocore.config import Config
 
 from . import catalog, config
 
-_polly = boto3.client("polly", region_name=config.POLLY_REGION)
+# The connection sits idle while shots are being built, so it is often closed by the time it is needed again
+_polly = boto3.client("polly", region_name=config.POLLY_REGION,
+                      config=Config(retries={"mode": "standard", "total_max_attempts": 6}, tcp_keepalive=True))
 
 # language prefix -> (Polly LanguageCode, female voice, male voice); cmn-CN has one neural voice
 DEFAULT_VOICES = {

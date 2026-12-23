@@ -16,7 +16,7 @@
 | Claude Opus 5.6 | `anthropic.claude-opus-5-6` | Messages |
 | GPT-6.2 Astra | `openai.gpt-6.2-astra` | Responses |
 
-`GET /api/catalog` 的 `models` 返回可选模型列表。自动成片 `POST /api/jobs/automatic` 传 `output.model`，手动生成分镜 `POST /api/storyboard` 传 `model`，提交分镜制作 `POST /api/jobs` 传 `settings.model`，值均为表中的模型 ID。
+`GET /api/catalog` 的 `models` 返回可选模型列表。自动成片 `POST /api/jobs/automatic` 传 `output.model`（以及 `output.look`：`auto` 由模型判断、`animation` 图形动画、`realistic` 真实 3D），手动生成分镜 `POST /api/storyboard` 传 `model`，提交分镜制作 `POST /api/jobs` 传 `settings.model`，值均为表中的模型 ID。
 
 默认区域为 `us-east-1`，`ASTRA_REGION` 默认沿用 `CLAUDE_REGION`。服务调用时使用带 `us.` 前缀的美国跨区域推理配置，账号需获准访问所选模型。Astra 未开通时会提示权限错误，可改选 Claude 重新提交。
 
@@ -65,7 +65,7 @@ ECS Fargate「Worker」(按队列深度 0..3 自动伸缩，渲染中开启 Task
   新增旅行攻略、餐饮门店、房产空间介绍、课程招生、产品选型对比、客户案例、新员工入职、项目路演、
   技术原理动画、信息安全培训、环保公益、家常食谱、久坐活动提醒、读书分享、儿童睡前故事、婚礼邀请。
 - **真实影像（真实 3D 风格）**：8 个模板（质感产品大片、咖啡与晨光、家居空间实景、东方茶席、甜品美食特写、山野自然、月球漫步、大航海时代），
-  用 Blender 建模和光线追踪做出接近实拍的画面。也可以在一句话成片里写明「真实感」「实拍质感」，或在模板编辑里选择「真实 3D」风格。
+  用 Blender 建模和光线追踪做出接近实拍的画面。也可以在一句话成片的「画面」菜单选择「真实 3D」（选「自动」时根据描述里的「真实感」「实拍质感」等判断），或在模板编辑里选择「真实 3D」风格。
 - **13 种视觉风格**：真实 3D、扁平插画、等距 2.5D、剪纸层叠、水墨国风、赛博霓虹、瑞士极简、数据新闻、孟菲斯波普、线条手绘、复古像素、科技蓝图、玻璃拟态；或交给模型决定。
 - **画面**：画幅 16:9 / 9:16 / 1:1、镜头数、目标时长、节奏、目标受众、语气。
 - **声音**：旁白开关（关闭后由画面文字叙述）、11 种语言、21 个 Polly 神经语音、语速 70–140%、字幕开关与字号。

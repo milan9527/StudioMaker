@@ -85,18 +85,35 @@ Choose style_id "realistic" only when the requirements ask for a realistic, live
 3D-rendered look (真实、写实、实拍、电影感、3D 建模); it takes far longer to produce.""" + REALISTIC_PROMPT
 
 
+REALISTIC_REQUIRED = """
+The user has chosen the realistic look for this video: use style_id "realistic".""" + REALISTIC_PROMPT
+
+ANIMATION_REQUIRED = """
+The user has chosen 2D animation for this video. If the requirements mention a realistic, live-action or 3D look,
+use the closest of the supplied styles."""
+
+
 def plan_video(idea: str, settings: RenderSettings) -> tuple[Storyboard, RenderSettings]:
+    realistic = [s for s in catalog.STYLES if s.renderer == "blender"]
+    animated = [s for s in catalog.STYLES if s.renderer != "blender"]
+    if not realistic:      # this site has no GPU renderer
+        styles, choice = animated, ""
+    else:
+        styles, choice = {"auto": (catalog.STYLES, REALISTIC_CHOICE), "realistic": (realistic, REALISTIC_REQUIRED),
+                          "animation": (animated, ANIMATION_REQUIRED)}[settings.look]
     context = {
         "requirements": idea,
         "output": {key: getattr(settings, key) for key in ("resolution", "fps", "quality")},
-        "styles": [s.model_dump() for s in catalog.STYLES],
+        "styles": [s.model_dump() for s in styles],
         "voices": catalog.VOICES,
     }
     plan = models.provider(settings.model).parse(
-        system=SYSTEM_PROMPT + DIRECTOR_PROMPT + (REALISTIC_CHOICE if catalog.is_realistic("realistic") else ""),
+        system=SYSTEM_PROMPT + DIRECTOR_PROMPT + choice,
         messages=[{"role": "user", "content": json.dumps(context, ensure_ascii=False)}],
         output_format=VideoPlan,
     )
+    if plan.style_id not in {s.id for s in styles}:     # the user's choice decides cost and time, so enforce it
+        plan.style_id = plan.storyboard.style_id = styles[0].id
     resolved = settings.model_copy(update={
         "narration": plan.narration, "voice": plan.voice,
         "speech_rate": plan.speech_rate, "subtitles": plan.subtitles,

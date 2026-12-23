@@ -134,6 +134,7 @@ def main():
             page.locator("#templateSearch").fill("睡前")
             expect(page.locator("#gallery .tpl")).to_have_count(1)
             page.locator("#gallery .tpl").click()
+            expect(page.locator("#lookField")).to_be_hidden()
             expect(page.locator("#btnStoryboard")).to_be_visible()
             expect(page.locator("#shots .shot")).to_have_count(5)
             expect(page.locator("#storylineBox")).to_be_visible()
@@ -166,6 +167,9 @@ def main():
             expect(page.locator("#optModel")).to_have_value(models.ModelId.CLAUDE.value)
             page.locator("#optModel").select_option(models.ModelId.ASTRA.value)
             page.locator("#idea").fill("给小学生讲光合作用，15秒竖屏，无旁白")
+            page.locator("#optLook").select_option("realistic")
+            expect(page.locator("#automaticHint")).to_contain_text("30–60 分钟")
+            page.screenshot(path=str(output / "automatic-look.png"))
             page.locator("#btnAutomatic").click()
             expect(page.locator(".toast.err").last).to_contain_text("最多同时制作")
             expect(page.locator("#btnAutomatic")).to_be_enabled()
@@ -175,7 +179,8 @@ def main():
             expect(page.locator("#btnAutomatic")).to_be_disabled()
             assert len(submissions) == 1
             assert set(submissions[0]) == {"idea", "output"}  # previously selected template must not leak
-            assert set(submissions[0]["output"]) == {"model", "resolution", "fps", "quality"}
+            assert set(submissions[0]["output"]) == {"model", "look", "resolution", "fps", "quality"}
+            assert submissions[0]["output"]["look"] == "realistic"
             assert submissions[0]["output"]["model"] == models.ModelId.ASTRA
             expect(page.locator("#optModel")).to_be_disabled()
 

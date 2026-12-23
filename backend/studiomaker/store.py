@@ -19,6 +19,7 @@ QUALITY = {"standard": ("medium", 0), "fine": ("high", 1), "ultra": ("xhigh", 2)
 
 class OutputSettings(BaseModel):
     model: ModelId = ModelId.CLAUDE
+    look: Literal["auto", "animation", "realistic"] = "auto"    # automatic jobs: who picks between 2D and 3D
     resolution: Literal["720p", "1080p"] = "1080p"
     fps: Literal[24, 30] = 30
     quality: Literal["standard", "fine", "ultra"] = "fine"
