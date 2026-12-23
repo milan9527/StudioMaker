@@ -1,6 +1,6 @@
 """Templates, visual styles and voices offered in the UI.
 
-Styles and templates are written as English briefs for Claude; names and descriptions are
+Styles and templates are written as English briefs for the model; names and descriptions are
 what users see. Each style's swatch is used by the frontend to draw a preview.
 """
 import json
@@ -8,13 +8,16 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
+from . import config
+
 
 class Style(BaseModel):
     id: str
     name: str
     description: str
     swatch: list[str]          # preview colors (background first)
-    brief: str                 # design direction given to Claude
+    brief: str                 # design direction given to the model
+    renderer: str = "html"     # html | blender
 
 
 class SampleBrand(BaseModel):
@@ -37,11 +40,16 @@ class Template(BaseModel):
     example: str               # sample idea shown in the composer
     structure: str             # narrative structure given to Claude
     audience: str = ""
+    cover: str = ""            # preview image served by the frontend
     brand: SampleBrand = SampleBrand()
     storyboard: dict | None = None   # complete, ready-to-edit storyboard (loaded from template_storyboards/)
 
 
 STYLES = [
+    Style(id="realistic", name="真实 3D", description="Blender 建模与光线追踪，接近实拍，制作时间较长",
+          swatch=["#2B2622", "#C79A5B", "#7C8B6F", "#E8DCC8", "#8A4B2D"], renderer="blender",
+          brief="Photorealistic 3D: real-scale sets with scanned props and materials, natural or studio light, "
+                "shallow depth of field, slow cinematic camera moves. It must read as live-action footage."),
     Style(id="flat", name="扁平插画", description="干净的几何形状与柔和配色，通用耐看",
           swatch=["#F3F6FB", "#3D5AFE", "#FFB74D", "#26A69A", "#263238"],
           brief="Flat vector illustration from simple geometric shapes, no outlines, soft shadows "
@@ -267,6 +275,11 @@ VOICES = [
 _CATALOG_DIR = Path(__file__).parent
 TEMPLATES.extend(Template.model_validate(t) for t in json.loads(
     (_CATALOG_DIR / "additional_templates.json").read_text(encoding="utf-8")))
+TEMPLATES[:0] = [Template.model_validate(t) for t in json.loads(
+    (_CATALOG_DIR / "realistic_templates.json").read_text(encoding="utf-8"))]
+if not config.RENDER_POOLS:
+    STYLES[:] = [s for s in STYLES if s.renderer != "blender"]
+    TEMPLATES[:] = [t for t in TEMPLATES if t.style_id in {s.id for s in STYLES}]
 _STORYBOARDS = _CATALOG_DIR / "template_storyboards"
 for _t in TEMPLATES:
     _f = _STORYBOARDS / f"{_t.id}.json"
@@ -276,3 +289,7 @@ for _t in TEMPLATES:
 STYLE_BY_ID = {s.id: s for s in STYLES}
 TEMPLATE_BY_ID = {t.id: t for t in TEMPLATES}
 VOICE_BY_ID = {v["id"]: v for v in VOICES}
+
+
+def is_realistic(style_id: str) -> bool:
+    return style_id in STYLE_BY_ID and STYLE_BY_ID[style_id].renderer == "blender"

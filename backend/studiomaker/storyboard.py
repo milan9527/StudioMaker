@@ -94,6 +94,27 @@ lines, snappy motion, frequent changes.
 When a brand is given, end with a brand card (name, slogan, call to action) unless the template
 says otherwise. Content must be suitable for a general audience."""
 
+REALISTIC_PROMPT = """
+
+The "realistic" style changes how shots are made: each one is a physically based 3D scene path-traced in Blender
+and must pass for live-action footage. For that style the rules above about illustration, flat shapes and
+kinetic typography do not apply. Instead:
+- Plan 3-5 shots of 4-8 seconds; about 30 seconds in total unless the brief asks for something else.
+- Write each scene as a filmable shot: one place, one clear subject, two to five props, time of day and light
+  direction, lens feel (close-up, medium, wide), one slow camera move. Keep props, materials and light
+  consistent across shots.
+- These scanned objects are available and look real; build scenes around them: armchairs, sofas, tables,
+  bookshelf, lamps, lanterns, candles, picture frames, mirror, potted plants, vases, books, clocks, pocket and
+  wrist watch, film camera, laptop, radio, kettle, tea set, bowls, pans, croissant, cakes, apples, pears, pomegranate,
+  lemons, bananas, wine bottles and barrel, basket, suitcases, chess set, marble bust, Chinese tea table, armchair and
+  screen, trees, ferns, shrubs, grass, flowers, boulders, mossy rocks, cliff, moon rocks, tree stump, fire pit,
+  picnic table, bench, street lamp, crates, treasure chest, sailing ships, pier, compass, ball, ukulele. Simple objects
+  can also be modelled: cups, bottles, boxes, packaging, plates, jewellery-like forms, buildings blocks, planets, water.
+- Never show people, faces, hands, animals, vehicles in traffic, crowds, smoke, fire simulation or splashing liquids.
+- Avoid on-screen text except a short physical sign or a final title; narration and subtitles carry the words.
+- design then describes the film look: palette, light, materials, lenses, recurring set and props with real sizes
+  in metres, camera language. Do not specify fonts or proportions of the frame."""
+
 NO_NARRATION = """Narration is OFF for this video: set every narration to "" and give each shot
 `seconds` (3-10). The on-screen text must carry the message, so write the exact on-screen copy
 into each scene and keep it readable within the shot's length."""
@@ -107,7 +128,8 @@ def _brief_text(brief: Brief) -> str:
     if style:
         parts.append(f"Visual style ID {style.id} ({style.name}): {style.brief}")
     else:
-        parts.append("Choose a style ID from: " + "; ".join(f"{s.id}: {s.name}" for s in catalog.STYLES))
+        parts.append("Choose a style ID from: " + "; ".join(f"{s.id}: {s.name}" for s in catalog.STYLES
+                                                            if s.renderer != "blender"))
     if brief.aspect_ratio:
         parts.append(f"Aspect ratio: {brief.aspect_ratio}")
     if brief.shots:
@@ -134,11 +156,17 @@ def _brief_text(brief: Brief) -> str:
 
 
 def generate_storyboard(brief: Brief) -> Storyboard:
+    template = catalog.TEMPLATE_BY_ID.get(brief.template_id or "")
+    if not brief.style_id and template and catalog.is_realistic(template.style_id):
+        brief = brief.model_copy(update={"style_id": template.style_id})
+    realistic = catalog.is_realistic(brief.style_id or "")
     sb = models.provider(brief.model).parse(
-        system=SYSTEM_PROMPT,
+        system=SYSTEM_PROMPT + (REALISTIC_PROMPT if realistic else ""),
         messages=[{"role": "user", "content": _brief_text(brief)}],
         output_format=Storyboard,
     )
+    if realistic:   # the style decides how the job is rendered, so don't leave it to the model
+        sb.style_id = brief.style_id
     if not brief.narration:
         for shot in sb.shots:
             shot.narration = ""

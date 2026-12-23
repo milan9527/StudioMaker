@@ -23,6 +23,9 @@ POLLY_REGION = os.getenv("POLLY_REGION", "us-east-1")
 # Shared state (DynamoDB, SQS and S3)
 JOBS_TABLE = os.getenv("JOBS_TABLE", "studiomaker-jobs")
 JOBS_QUEUE_URL = os.getenv("JOBS_QUEUE_URL", "")
+# AgentCore runtimes with GPUs for photorealistic (Blender) shots, in order of preference:
+# "<runtime ARN>=<capacity provider id>,...". Empty hides that style and its templates.
+RENDER_POOLS = [tuple(pool.split("=", 1)) for pool in os.getenv("RENDER_POOLS", "").split(",") if pool]
 # Finished videos, served by CloudFront under /media/*; resumable segments under work/
 MEDIA_BUCKET = os.getenv("MEDIA_BUCKET", "")
 MEDIA_URL_PREFIX = "/media"

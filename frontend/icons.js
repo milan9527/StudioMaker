@@ -38,6 +38,14 @@ export const TEMPLATE_ICONS = {
   "book-summary": P("M4 4h13a2 2 0 0 1 2 2v15H6a2 2 0 0 1-2-2zM4 17h15M9 4v8l3-2 3 2V4"),
   "bedtime-story": P("M17 3a8 8 0 1 0 4 13A9 9 0 0 1 17 3zM6 3v4M4 5h4"),
   "wedding-invite": P("M3 8l9 7 9-7M3 8v13h18V8M12 10C3 4 8 1 12 5c4-4 9-1 0 5z"),
+  "real-product": `<circle cx="12" cy="14" r="7"/>` + P("M12 10v4l3 2M10 4h4M12 4v3"),
+  "real-coffee": P("M5 9h12v6a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM17 11h2a2 2 0 0 1 0 5h-2M9 3v3M13 3v3"),
+  "real-interior": P("M4 12V9a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v3M3 12h3v4h12v-4h3v7H3zM6 19v2M18 19v2"),
+  "real-tea": P("M5 10h12c0 6-2 9-6 9s-6-3-6-9zM17 12c4-1 4 4-1 4M3 21h16M9 4c-1 2 1 2 0 4M13 4c-1 2 1 2 0 4"),
+  "real-dessert": P("M3 13l18-5v11H3zM3 16h18M14 6a2 2 0 1 1 4 0"),
+  "real-nature": P("M2 20l7-12 4 7 2-3 7 8zM17 7a2 2 0 1 0 0-.1"),
+  "real-moon": `<circle cx="12" cy="12" r="9"/><circle cx="9" cy="9" r="2"/><circle cx="15" cy="14" r="2.5"/><circle cx="9" cy="16" r="1"/>`,
+  "real-voyage": P("M3 16h18l-3 4H6zM11 3v13M11 4c5 2 6 6 6 9h-6M9 7c-3 2-4 4-4 6h4"),
 };
 const FALLBACK = P("M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z");
 export const templateIcon = (id, size = 22) =>

@@ -468,3 +468,9 @@ dialog .row .meta { margin-right: auto; color: var(--ink-2); font-size: 13px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* Templates with a rendered preview: keep the text readable over the photo */
+.poster.photo { background-size: cover; background-position: center; color: #fff; }
+.poster.photo::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.42), rgba(0,0,0,.05) 45%, rgba(0,0,0,.6)); }
+.poster.photo .cover-category { position: relative; }
+.poster.photo .cover-icon { display: none; }

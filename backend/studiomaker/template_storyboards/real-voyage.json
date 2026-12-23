@@ -1,0 +1,31 @@
+{
+  "title": "驶向未知：大航海时代的导航术",
+  "language": "zh-CN",
+  "voice_gender": "male",
+  "aspect_ratio": "16:9",
+  "design": "Photorealistic period film look, path-traced, must read as live-action footage. Palette: deep ocean blue #12263A, sunset amber #E08A3C, candle gold #F2B866, aged oak brown #4A2F1D, parchment #D8C19A, tarnished brass #A67C3D. Materials: weathered oak with scratches and worn edges, oxidised brass, creased matte parchment, off-white canvas sails, calm-to-moderate sea with fine ripples and soft specular glints. Recurring set: one three-masted wooden sailing ship, about 40 m long with 35 m masts; one oak captain's table, 2.0 x 1.0 m, 0.78 m high; one brass compass, 0.12 m wide; one parchment sea chart, 0.9 x 0.6 m, with faint coastlines and rhumb lines, no readable text; one brass lantern, 0.35 m high. Light: low warm sun outdoors, warm lantern and candle light with cool blue window fill indoors. Lenses: 35 mm wide, 50 mm medium, 85-100 mm macro, shallow depth of field, gentle film grain, soft highlight roll-off. Camera: one very slow, steady move per shot. No people, animals, smoke or splashing water.",
+  "shots": [
+    {
+      "scene": "Wide shot on the open sea at sunset. The three-masted wooden ship, full canvas sails set, sits right of centre, gently rolling on long, low swells. The sun hangs just above the horizon behind it at left, rim-lighting sails and rigging in amber and laying a glittering path across dark blue water. Thin high clouds glow orange. 35 mm lens near the waterline, very slow push-in towards the ship. No other vessels or land.",
+      "narration": "五百多年前，水手们扬帆离岸，驶入海图上的一片空白。没有卫星，没有灯塔，他们靠什么找到方向？",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Macro close-up on the oak captain's table at night. The open brass compass rests on the parchment sea chart, its dark needle trembling slightly, then settling. A brass lantern glows from the left, giving warm highlights on the worn metal rim and long soft shadows across the creases. Behind, a blurred wooden window frame shows a deep blue sky with a few sharp stars. 100 mm lens, very shallow focus, slow slide from left to right.",
+      "narration": "罗盘的磁针，在阴云与黑夜里守住航向。当夜空放晴，北极星的高度，便告诉他们身在何处的纬度。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Medium shot of the same oak table in the captain's cabin before dawn. The parchment chart lies spread out, held by the brass compass and a stack of old leather-bound books. A small open treasure chest with dull gold coins stands behind, beside the brass lantern and one lit candle with a steady flame. Cool blue light enters from a window at right, balancing the warm glow. 50 mm lens, slow descending push-in towards the chart, background softly blurred.",
+      "narration": "船长的桌上，最珍贵的未必是金币，而是这张海图。每一段海岸，每一处暗礁，都是前人用航程换来的记忆。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Wide shot from behind and slightly above the same three-masted ship, sailing away towards the horizon at early dawn. The low sun, just rising straight ahead, turns the canvas sails translucent gold, while the foreground sea stays deep blue with gentle ripples and a faint smooth wake. A few last stars fade in the upper sky. 35 mm lens, very slow rise as the ship grows smaller, ending on a calm, open horizon with generous empty sky.",
+      "narration": "罗盘指引方向，星空标定纬度，海图留下来路。凭着这三样，他们把未知的大洋，一寸一寸，变成了人类的航线。",
+      "seconds": 8.0
+    }
+  ],
+  "storyline": "开篇：夕阳下，一艘帆船驶入海图上的空白，提出悬念：水手靠什么找到方向？发展：镜头走近罗盘与星空，讲述磁针守住航向、北极星指示纬度；再到船长的桌前，揭示比金币更珍贵的是凝聚前人经验的海图。结尾：黎明时分，帆船驶向海平线，罗盘、星空与海图合而为一，未知的大洋终成人类的航线。",
+  "style_id": "realistic"
+}

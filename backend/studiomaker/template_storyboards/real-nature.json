@@ -1,0 +1,31 @@
+{
+  "title": "石上生林",
+  "language": "zh-CN",
+  "voice_gender": "male",
+  "aspect_ratio": "16:9",
+  "design": "Live-action nature documentary look, path-traced 3D, one consistent mountain woodland clearing. Palette: cool stone grey #6F7470, deep moss green #3F5A2A, fresh fern green #7C9A4B, dark humus brown #3A2A1E, pale mist blue #B9C6C9, golden light #E9B66A. Light: soft overcast dawn in shot 1, gentle side light in shots 2-3, low warm sun from camera left in shot 4; thin still haze only in the far distance. Hero prop: one weathered grey granite boulder, about 2.2 m wide and 1.3 m high, with a diagonal crack across its front face and moss on its upper left shoulder. Recurring set: smaller mossy rocks 0.3-0.8 m, ferns 0.4-0.6 m, low shrubs under 1 m, conifers and broadleaf trees 10-15 m, a grey cliff behind. Materials: rough mineral grain, damp moss, matte soil, translucent leaves. Lenses: 28 mm wide, 100 mm macro, 50 mm medium, shallow depth of field in close shots. Camera: one slow, steady, eased move per shot; soft dissolves. No people, animals or on-screen text.",
+  "shots": [
+    {
+      "scene": "Wide establishing shot at dawn, 28 mm lens, camera 1.5 m above ground. The weathered grey granite boulder with its diagonal crack sits in the lower right third of a mountain clearing, smaller mossy rocks and sparse grass around it. Tall trees stand behind, a grey cliff fades into pale distant haze. Soft cool overcast light, muted greens. The camera glides slowly forward towards the boulder, grass blades barely stirring, ending with the boulder larger and clearly the subject.",
+      "narration": "一片森林，最初可能只是一块裸露的岩石。没有土壤，树木无处扎根。那么，第一把土从哪里来？",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Macro close-up on the same granite boulder, 100 mm lens, very shallow depth of field. Cushions of damp green moss spread over the upper left shoulder and into the diagonal crack, where dark crumbs of humus and mineral grains have gathered. A few tiny still dew beads rest on the moss. Soft morning side light from camera left reveals every fibre and the rough stone grain. The camera slides slowly right along the crack, focus drifting from bare rock to moss and settling on the dark soil.",
+      "narration": "苔藓没有真正的根，却能贴着石面生长。它留住水分，拦下尘埃，也缓慢地促进岩石风化。一代代枯落之后，石缝里有了薄薄一层土。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Medium shot, 50 mm lens at 0.6 m height, beside the same boulder. Green ferns rise from the soil-filled diagonal crack and the boulder's mossy base, with a low shrub just behind and brown fallen leaves on dark humus in front. Late-morning side light from camera left glows through the translucent fronds; the woodland background is softly blurred. Fronds sway almost imperceptibly. The camera rises slowly from the leaf litter, past the ferns, to reveal the shrub and tree trunks beyond.",
+      "narration": "有了这层薄土，蕨类便能扎下根来。根须固住碎屑，枯叶化作腐殖质。土层渐渐加厚，灌木也随之而来。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Wide golden-hour shot, 28 mm lens, in the same clearing. The moss-covered boulder with its diagonal crack anchors the lower right foreground, surrounded by ferns, shrubs and grass, with tall trees and the grey cliff behind. Low warm sun from camera left rims the leaves and lays long soft shadows across dark soil. The camera pulls back and rises very slowly from the boulder to reveal the full layered woodland, then eases to a quiet, stable final view with open sky above.",
+      "narration": "从苔藓到森林，往往要走过数百年，甚至更久。下次在山间遇见一片青苔，请轻轻绕行。那里，也许正长着未来的森林。",
+      "seconds": 8.0
+    }
+  ],
+  "storyline": "开篇：晨光中的山野，一块岩石引出疑问——森林的第一把土从哪里来。发展：苔藓在石面留住水分与尘埃，促进风化，积成薄土；蕨类随后扎根，枯叶化为腐殖质，土层加厚，灌木到来。结尾：金色夕照里，岩石、苔藓、蕨类与树林同框，点明土壤来自漫长积累，提醒人们在山间善待脚边的青苔。",
+  "style_id": "realistic"
+}

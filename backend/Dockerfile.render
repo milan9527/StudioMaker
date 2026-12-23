@@ -1,0 +1,49 @@
+# GPU renderer for photorealistic shots (linux/amd64), hosted by AgentCore Runtime on EC2 GPU instances.
+# The amd64 image is assembled only by copying files, so it builds on any host without emulation.
+FROM --platform=$BUILDPLATFORM public.ecr.aws/docker/library/python:3.12-slim AS fetch
+RUN apt-get update && apt-get install -y --no-install-recommends curl xz-utils && rm -rf /var/lib/apt/lists/*
+
+# Official Blender build: Cycles with OptiX and Open Image Denoise
+FROM fetch AS blender
+ARG VERSION=4.5.18
+ARG SHA256=1109ac2261edee8d1074283ddefc6f150a7590e1d6c73ac00144ce64cc81ffad
+RUN curl -fsSL --retry 5 -o /tmp/blender.tar.xz \
+      https://mirrors.ocf.berkeley.edu/blender/release/Blender4.5/blender-$VERSION-linux-x64.tar.xz \
+ && echo "$SHA256  /tmp/blender.tar.xz" | sha256sum -c \
+ && mkdir /opt/blender && tar -xJf /tmp/blender.tar.xz -C /opt/blender --strip-components=1 && rm /tmp/blender.tar.xz
+
+# CC0 scanned models, materials and HDRIs, pinned by checksum in assets.json
+FROM fetch AS assets
+COPY scripts/fetch_3d_assets.py /src/scripts/
+COPY studiomaker/blender/assets.json /src/studiomaker/blender/
+RUN python /src/scripts/fetch_3d_assets.py download /opt/assets3d
+
+# Shared libraries Blender links to, unpacked for amd64
+FROM fetch AS libraries
+RUN dpkg --add-architecture amd64 && apt-get update \
+ && apt-get install -y --no-install-recommends --download-only \
+      libx11-6:amd64 libxi6:amd64 libxxf86vm1:amd64 libxfixes3:amd64 libxrender1:amd64 libxkbcommon0:amd64 \
+      libsm6:amd64 libice6:amd64 libgl1:amd64 libegl1:amd64 libgomp1:amd64 fonts-noto-cjk \
+ && mkdir /rootfs && rm -f /var/cache/apt/archives/libc6_* /var/cache/apt/archives/libc-bin_* \
+ && for package in /var/cache/apt/archives/*.deb; do dpkg-deb -x "$package" /rootfs; done
+
+FROM fetch AS python
+COPY requirements-render.txt .
+RUN pip install --no-cache-dir --target /python --only-binary=:all: --python-version 3.12 --implementation cp \
+      --platform manylinux2014_x86_64 --platform manylinux_2_17_x86_64 --platform manylinux_2_28_x86_64 \
+      -r requirements-render.txt
+
+FROM --platform=linux/amd64 public.ecr.aws/docker/library/python:3.12-slim
+COPY --from=libraries /rootfs/usr /usr
+COPY --from=blender /opt/blender /opt/blender
+COPY --from=assets /opt/assets3d /opt/assets3d
+COPY --from=python /python /python
+WORKDIR /app
+COPY studiomaker ./studiomaker
+COPY render_agent.py .
+# The NVIDIA container runtime only exposes the GPU to images that ask for it; OptiX needs the graphics libraries
+# (AgentCore mounts the driver in /usr/lib64, where Debian does not look by itself)
+ENV NVIDIA_VISIBLE_DEVICES=all NVIDIA_DRIVER_CAPABILITIES=all LD_LIBRARY_PATH=/usr/lib64
+ENV PYTHONPATH=/python PYTHONUNBUFFERED=1 PATH=/opt/blender:/usr/local/bin:/usr/bin:/bin
+EXPOSE 8080
+CMD ["python", "-m", "uvicorn", "render_agent:app", "--host", "0.0.0.0", "--port", "8080"]

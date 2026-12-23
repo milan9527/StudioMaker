@@ -1,0 +1,31 @@
+{
+  "title": "草莓遇见巧克力",
+  "language": "zh-CN",
+  "voice_gender": "female",
+  "aspect_ratio": "1:1",
+  "design": "Photoreal live-action dessert film, path-traced at real scale. Palette: deep cocoa #3B2116, strawberry red #C3202F, warm cream #F3E6D3, walnut #7A5236, muted sage #8A9680. Set: one walnut tabletop 1.6 x 0.9 m, 0.75 m high, in front of a softly blurred warm plaster wall. Light: late-morning window light from camera left at a low angle, soft shadows, gentle cream bounce from the right, small crisp highlights on glaze and fruit. Hero: round chocolate cake, 0.18 m wide, 0.09 m tall, glossy dark ganache with slightly uneven hand-finished edges, a ring of whole fresh strawberries (each about 0.035 m) on top, on a matte cream ceramic stand 0.24 m wide, 0.10 m high. Recurring props: small ceramic bowl of strawberries, dark chocolate pieces, folded cream linen, clear glass vase with small white flowers. Lenses: 100 mm macro for details, 50-85 mm for wider views, shallow depth of field. One slow, eased camera move per shot; clean cuts matched on red fruit and light direction. No people, hands, smoke or splashes.",
+  "shots": [
+    {
+      "scene": "Extreme macro close-up of one ripe strawberry resting on glossy dark chocolate ganache, late-morning window light from the left. Fine golden seeds, tiny static water droplets and fresh green leaves are crisply visible; two more strawberries melt into soft red blur behind. 100 mm macro lens, very shallow depth of field. The camera slides slowly from left to right as a highlight travels across the red skin, ending with the strawberry centred against dark chocolate.",
+      "narration": "先别眨眼。这一颗鲜红欲滴的草莓，正落在浓郁的巧克力上。",
+      "seconds": 6.0
+    },
+    {
+      "scene": "Medium shot of the whole strawberry chocolate cake on its matte cream ceramic stand, centred on the walnut table. Glossy dark ganache coats the sides with slightly uneven hand-finished edges, and a ring of whole strawberries crowns the top. Folded cream linen lies beside the stand, with the plaster wall softly blurred behind. Window light from the left. 85 mm lens at cake height; the camera pulls back slowly from the strawberries to reveal the complete cake, then settles.",
+      "narration": "草莓巧克力蛋糕，新品登场。鲜果的清甜，遇上可可的醇厚，一口就是两种心动。",
+      "seconds": 7.0
+    },
+    {
+      "scene": "Close-up still life of the ingredients on the same walnut table: a small ceramic bowl filled with fresh strawberries, a loose stack of broken dark chocolate pieces with matte snapped edges, and folded cream linen. The finished cake on its stand is a soft dark shape in the background. Window light from the left rakes across the chocolate texture. 85 mm lens, low three-quarter angle; the camera glides slowly sideways from chocolate to strawberries, ending on the bright red fruit.",
+      "narration": "新鲜草莓，浓郁巧克力，再加上一份手工制作的耐心。好味道，藏在每一处细节里。",
+      "seconds": 7.0
+    },
+    {
+      "scene": "Wide hero view of the finished table in the same late-morning window light from the left. The strawberry chocolate cake stands at centre on its cream ceramic stand, with the bowl of strawberries at left, dark chocolate pieces in front, and the glass vase of small white flowers behind at right. A small cream card on the table reads \"新品上市\" in dark cocoa lettering. 50 mm lens, slightly raised angle; the camera pushes in very slowly and comes to rest on the cake.",
+      "narration": "把这份甜，留给自己，也分享给喜欢的人。草莓巧克力蛋糕，现在就来店里尝一口吧。",
+      "seconds": 7.0
+    }
+  ],
+  "storyline": "开场以一颗落在巧克力上的鲜草莓微距特写勾起食欲；随后镜头拉开，新品蛋糕完整亮相，点出清甜与醇厚的搭配；接着回到草莓与巧克力原料，展现手工制作的用心；最后以精致的主桌画面收尾，邀请顾客到店品尝。",
+  "style_id": "realistic"
+}

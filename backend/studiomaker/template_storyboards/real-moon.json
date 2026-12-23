@@ -1,0 +1,31 @@
+{
+  "title": "月球漫步:尘土与石块的来历",
+  "language": "zh-CN",
+  "voice_gender": "male",
+  "aspect_ratio": "16:9",
+  "design": "Film look: photorealistic lunar surface, as if shot on a large-format camera in vacuum. Palette: pure black sky #000000, charcoal shadow #1B1B1D, regolith grey #6F6C68, sunlit dust #B9B4AB, a single accent of Earth blue #3F6FA8. Light: one hard, slightly warm white sun about 8 degrees above the horizon, always from frame left; razor-edged long shadows, only faint ground bounce as fill; no haze, no atmosphere, no stars visible at this exposure. Materials: fine matte powdery regolith with millimetre grains, tiny pits and clods; rough dust-coated grey moon rocks, 0.1-0.5 m; angular boulders 1-3 m; shallow craters 1-10 m wide with soft raised rims. Lenses: 24-35 mm for wides, 85-100 mm macro for details, shallow depth of field in close-ups, subtle film grain. Camera: one very slow, smooth dolly, crane or push per shot, no shake. No people, vehicles, smoke, airborne dust or on-screen text. Gentle cuts matched on shadow direction.",
+  "shots": [
+    {
+      "scene": "Wide shot, 28 mm lens, camera 0.6 m above the ground on a vast grey lunar plain in early lunar morning. Low hard sun from frame left rakes across powdery regolith, small craters and a few scattered moon rocks, throwing long ink-black shadows to the right. Softly rounded hills sit on the distant horizon beneath a pure black, starless sky. The camera glides forward very slowly, passing one half-metre rock in the left foreground. Everything else is perfectly still.",
+      "narration": "这里没有风,没有雨,也没有声音。月球的表面,为什么铺满了尘土和石块?",
+      "seconds": 7.0
+    },
+    {
+      "scene": "Macro close-up, 100 mm lens, camera 0.15 m above the regolith. A single crisp boot-sole impression, 0.32 m long with parallel tread ridges, is pressed into fine grey powder beside two fist-sized, pitted moon rocks. Low sun from frame left catches each ridge and fills the grooves with black shadow. Shallow depth of field melts the plain behind into dark grey beneath black sky. The camera slides slowly sideways along the print, revealing individual grains and sharp edges.",
+      "narration": "月球几乎没有大气,也就没有风雨来抹平痕迹。一枚脚印,可以在这里保存上百万年。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Medium-wide shot, 35 mm lens, on the rim of a shallow crater 10 m across. Angular grey boulders, 1 to 3 m tall, lie half-buried around the rim among smaller broken rocks and powdery regolith. Low sun from frame left lights their fractured, pitted faces; the crater bowl falls into deep black shadow. The camera cranes slowly upward from behind the nearest boulder, gradually revealing the crater and the debris field spreading outward beneath black sky. All rocks remain motionless.",
+      "narration": "没有大气的阻挡,大大小小的陨石直击月面。几十亿年的撞击,把岩石击碎成石块,又一点点磨成细尘。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Wide shot, 35 mm lens, camera 1 m above the same lunar plain. A small, partly lit Earth, with blue oceans and white cloud bands, hangs above rounded grey hills in the black sky, its bright side facing frame left toward the sun. In the foreground, two dusty moon rocks and a shallow crater cast long shadows to the right. The camera pushes forward extremely slowly and rises slightly, then settles into a still, balanced final composition with Earth as the only colour.",
+      "narration": "脚下的每一粒尘埃,都是太阳系撞击史的见证。月球沉默不语,却替我们记住了几十亿年的时光。",
+      "seconds": 8.0
+    }
+  ],
+  "storyline": "开场:低垂的阳光掠过寂静的月球平原,提出疑问——月面为何布满尘土和石块?发展:近看月壤与脚印,说明月球几乎没有大气,没有风雨侵蚀,痕迹可保存上百万年;再到撞击坑边的巨石场,揭示几十亿年来陨石不断撞击,把岩石击碎、磨成细尘。结尾:地球悬于月平线之上,点明每一粒月尘都是太阳系撞击史的见证。",
+  "style_id": "realistic"
+}

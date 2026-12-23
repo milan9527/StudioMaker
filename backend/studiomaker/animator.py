@@ -53,7 +53,7 @@ Craft:
 Reply with only the complete HTML document in a single ```html code block."""
 
 
-def _context_block(sb: Storyboard) -> dict:
+def context_block(sb: Storyboard) -> dict:
     """Video-wide context shared by every shot request (cached prefix)."""
     shots = "\n".join(f"{i + 1}. scene: {s.scene}\n   narration: {s.narration}" for i, s in enumerate(sb.shots))
     text = (f"Video title: {sb.title}\nLanguage: {sb.language}\nAspect ratio: {sb.aspect_ratio}\n\n"
@@ -61,7 +61,7 @@ def _context_block(sb: Storyboard) -> dict:
     return {"type": "text", "text": text, "cache_control": {"type": "ephemeral"}}
 
 
-def _shot_block(sb: Storyboard, index: int, duration: float, width: int, height: int) -> dict:
+def shot_block(sb: Storyboard, index: int, duration: float, width: int, height: int) -> dict:
     shot = sb.shots[index]
     return {"type": "text", "text": (
         f"Build shot {index + 1} of {len(sb.shots)}.\n"
@@ -69,6 +69,15 @@ def _shot_block(sb: Storyboard, index: int, duration: float, width: int, height:
         f"Scene: {shot.scene}\n"
         + (f"Narration (read by TTS over this shot): {shot.narration}" if shot.narration
            else "No narration: the on-screen text carries the message and the bottom band is free."))}
+
+
+def as_image_blocks(frames: list[tuple[float, bytes]]) -> list:
+    content: list = []
+    for t, jpeg in frames:
+        content.append({"type": "text", "text": f"Frame at t={t:.1f}s:"})
+        content.append({"type": "image", "source": {
+            "type": "base64", "media_type": "image/jpeg", "data": base64.b64encode(jpeg).decode()}})
+    return content
 
 
 def extract_html(text: str) -> str:
@@ -82,7 +91,7 @@ def extract_html(text: str) -> str:
 def write_shot(sb: Storyboard, index: int, duration: float, width: int, height: int,
                effort: str | None = None, *, model: models.ModelId) -> tuple[list, str]:
     """Returns (conversation so far, html) so follow-up fixes can continue the same thread."""
-    messages = [{"role": "user", "content": [_context_block(sb), _shot_block(sb, index, duration, width, height)]}]
+    messages = [{"role": "user", "content": [context_block(sb), shot_block(sb, index, duration, width, height)]}]
     text, content = models.provider(model).complete(system=SYSTEM_PROMPT, messages=messages, effort=effort)
     return messages + [{"role": "assistant", "content": content}], extract_html(text)
 
@@ -100,11 +109,7 @@ def fix_errors(messages: list, errors: list[str], effort: str | None = None, *, 
 def review(messages: list, keyframes: list[tuple[float, bytes]],
            effort: str | None = None, *, model: models.ModelId) -> tuple[list, str | None]:
     """Show the model rendered keyframes; returns a revised HTML document, or None if it approves."""
-    content: list = []
-    for t, jpeg in keyframes:
-        content.append({"type": "text", "text": f"Frame at t={t:.1f}s:"})
-        content.append({"type": "image", "source": {
-            "type": "base64", "media_type": "image/jpeg", "data": base64.b64encode(jpeg).decode()}})
+    content = as_image_blocks(keyframes)
     content.append({"type": "text", "text": (
         "These are frames rendered from your HTML. Check them critically: text overflowing or "
         "clipped, elements overlapping, content in the bottom subtitle band, empty or unbalanced "

@@ -1,0 +1,31 @@
+{
+  "title": "时间的重量",
+  "language": "zh-CN",
+  "voice_gender": "male",
+  "aspect_ratio": "16:9",
+  "design": "Film look: restrained, nostalgic luxury commercial that reads as live-action. Palette: near-black brown #14100C (shadows), dark walnut #3B2516, aged brass #B08A4A (hero), warm ivory #E9DCC0 (dial, paper), deep bottle green #22332B (leather accents). Light: late-afternoon sun from a window at camera left, low and warm, about 3200K, with soft dim fill from the right; the same direction in every shot. Hero object: one vintage brass pocket watch, 0.05 m diameter, 0.012 m thick, engraved scrollwork case, ribbed crown and bow at twelve o'clock, ivory dial, slim dark hands, 0.3 m brass chain; fine scratches and darker patina in the recesses. Set: worn walnut desk 1.4 m wide, 0.75 m high; old cloth and green leather books 0.22 m tall; brass candlestick 0.2 m, candle unlit. Lenses: 100 mm macro for details, 50 mm for the setting, f/2.8 shallow focus. Camera: one slow, eased move per shot, no shake; gentle cuts. No people, hands or smoke.",
+  "shots": [
+    {
+      "scene": "Extreme macro, late afternoon. The closed engraved brass case of the pocket watch lies on dark walnut, filling most of the image. Low warm sunlight from the left rakes across the scrollwork, bright on raised edges, dark patina in the grooves. The 100 mm lens slides slowly left to right, very close to the surface, focus gliding from soft foreground engraving to the crisp centre. Background falls into near-black brown. Ends as the ribbed crown enters the edge of view.",
+      "narration": "有些时间，不只用来看，更值得握在掌心。黄铜之上，每一道雕花，都留住了光。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Medium shot, 50 mm lens, the same walnut desk beside a window at camera left. The brass pocket watch rests open on a closed green leather book, its chain curving down onto the wood. Behind it stand a short stack of old cloth books and a brass candlestick with an unlit candle, softly blurred. Warm low sun casts long window-shaped light across the desk. The camera pushes in slowly at desk height toward the watch, which stays sharp while the background softens.",
+      "narration": "旧书、木桌、午后的斜阳。它静静躺在那里，像一位不必多言的老友。",
+      "seconds": 7.0
+    },
+    {
+      "scene": "Macro close-up of the open watch on the green leather book, seen from a low three-quarter angle. The ivory dial, slim dark hands and ribbed brass crown fill the view, with fine scratches along the rim catching warm sunlight from the left. The small seconds hand advances in tiny, steady mechanical ticks while the main hands hold still. The camera makes a very slow arc of about fifteen degrees, focus easing from the crown to the seconds hand. Chain links blur in the foreground.",
+      "narration": "旋紧表冠，齿轮低语。一格，又一格，机械的心跳，从容而笃定。",
+      "seconds": 7.0
+    },
+    {
+      "scene": "Hero shot, 85 mm lens, last warm sunlight from the left. The brass pocket watch stands upright, leaning against one green leather book on the walnut desk, engraved case half open to show both scrollwork and ivory dial, chain coiled neatly in front. The background is deep, dark brown with one faint blurred candlestick. The camera pulls back slowly and settles, leaving calm empty space at right, where the small final title “时间，自有分量” fades in softly in warm ivory. Hold still to the end.",
+      "narration": "岁月会走远，质感会留下。复古黄铜怀表，时间，自有分量。",
+      "seconds": 8.0
+    }
+  ],
+  "storyline": "开篇以微距掠过雕花表壳，让光影唤起触摸黄铜的欲望；随后镜头退至午后书桌，旧书与斜阳交代怀表的怀旧气质；再贴近表冠与秒针，以一格一格的走动呈现机械的生命感；结尾怀表静立于余晖之中，以“时间，自有分量”收束，点明时间的厚重。",
+  "style_id": "realistic"
+}

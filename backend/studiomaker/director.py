@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from . import catalog, models
 from .store import OutputSettings, RenderSettings
-from .storyboard import SYSTEM_PROMPT, Storyboard
+from .storyboard import REALISTIC_PROMPT, SYSTEM_PROMPT, Storyboard
 
 
 class AutomaticRequest(BaseModel):
@@ -80,6 +80,11 @@ The output resolution, frame rate and production quality are fixed by output set
 """
 
 
+REALISTIC_CHOICE = """
+Choose style_id "realistic" only when the requirements ask for a realistic, live-action, photographic, cinematic or
+3D-rendered look (真实、写实、实拍、电影感、3D 建模); it takes far longer to produce.""" + REALISTIC_PROMPT
+
+
 def plan_video(idea: str, settings: RenderSettings) -> tuple[Storyboard, RenderSettings]:
     context = {
         "requirements": idea,
@@ -88,7 +93,7 @@ def plan_video(idea: str, settings: RenderSettings) -> tuple[Storyboard, RenderS
         "voices": catalog.VOICES,
     }
     plan = models.provider(settings.model).parse(
-        system=SYSTEM_PROMPT + DIRECTOR_PROMPT,
+        system=SYSTEM_PROMPT + DIRECTOR_PROMPT + (REALISTIC_CHOICE if catalog.is_realistic("realistic") else ""),
         messages=[{"role": "user", "content": json.dumps(context, ensure_ascii=False)}],
         output_format=VideoPlan,
     )

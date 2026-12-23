@@ -1,0 +1,31 @@
+{
+  "title": "一盏斜阳",
+  "language": "zh-CN",
+  "voice_gender": "female",
+  "aspect_ratio": "16:9",
+  "design": "Film look: quiet live-action footage of one Chinese tea room in late afternoon. Palette: warm shadow brown #2B1E16, aged walnut #6B4429, porcelain white #F1EDE4, honey sunlight #E3A85C, muted plaster grey-beige #B8AA96. Single key light: low sun from a window at camera left, about 15 degrees above the horizon, casting long soft-edged lattice shadows; faint cool sky fill, deep but readable shadows. Materials: oiled walnut with visible grain and worn edges, glossy white porcelain with subtle glaze variation, matte lime plaster, dark wood floor. Recurring set: Chinese tea table 1.4 m long and 0.7 m high, white porcelain tea set (teapot 0.12 m high, cups 0.06 m wide), one wooden Chinese armchair 1 m high, folding wooden screen 1.8 m high behind the table, small potted plant at the window side. Camera: 35 mm for wides, 85 mm for details, shallow depth of field, one very slow stabilised move per shot, gentle natural film grain. No people, no steam, no lettering.",
+  "shots": [
+    {
+      "scene": "Wide shot, 35 mm lens at seated eye height, late afternoon. The walnut tea table stands in the middle of a quiet plaster-walled room, the white porcelain tea set small upon it, the armchair at its right and the folding screen behind. Low honey-coloured sun enters from camera left, laying long window-lattice shadows across the floor and table edge. The camera dollies forward very slowly, about 0.4 m, and settles with the sunlit tabletop at the centre of frame.",
+      "narration": "日影西斜，屋里慢慢静了下来。一张木桌，一席茶，等一个不赶时间的人。",
+      "seconds": 7.0
+    },
+    {
+      "scene": "Close-up, 85 mm lens just above tabletop height, same low sun from camera left. The white porcelain teapot sits in sharp focus on the walnut table, with two small cups beside it, one holding still amber tea. Light grazes the glaze, giving a soft highlight along the spout and a warm translucent glow at the cup rims; long shadows stretch right over the wood grain. The screen is a dark blur behind. The camera slides slowly right, focus easing from teapot to filled cup.",
+      "narration": "白瓷素净，不争颜色。光落在釉面上，温润如玉，也衬出一盏茶汤的清亮。",
+      "seconds": 7.0
+    },
+    {
+      "scene": "Medium detail shot, 50 mm lens, same room and hour. The wooden Chinese armchair stands three-quarter to camera before the folding screen, the potted plant softly out of focus at the left foreground edge. Raking sun from camera left reveals the curve of the armrest, the joinery, the worn walnut grain and the screen's panel relief, while leaf shadows rest on the wood. The camera trucks slowly from left to right, letting gentle parallax open between chair and screen, with no other movement.",
+      "narration": "椅背的弧线，留着木头的温度；一扇屏风，隔开喧嚣，也留出余地。东方的雅致，常在这分寸之间。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Medium-wide shot, 40 mm lens slightly above the table, the sun now a little lower and more amber from camera left. The tea table is ready: white teapot at centre, two filled cups placed neatly before it, the empty armchair turned invitingly towards the table, the screen in soft shadow behind. One narrow band of sunlight crosses the wood and touches the nearest cup. The camera pulls back very slowly and comes to rest on a balanced, still composition with calm dark space above.",
+      "narration": "茶已备好，斜阳正暖。所谓从容，不过是愿意为一杯茶，慢慢坐下来。",
+      "seconds": 8.0
+    }
+  ],
+  "storyline": "开篇以斜阳中的茶室引人入静，留下“等一个不赶时间的人”的悬念；继而走近白瓷与茶汤，看光在釉面上的温润；再由木椅与屏风，体会东方起居中的分寸与留白；最后回到备好的茶席，以空椅相邀，点出主旨：从容，就是愿意为一杯茶慢慢坐下来。",
+  "style_id": "realistic"
+}

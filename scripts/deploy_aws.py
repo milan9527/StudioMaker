@@ -233,7 +233,7 @@ def frontend(domain):
     config = dict(authDomain=f"https://{prefix}.auth.{REGION}.amazoncognito.com",
                   clientId=app["ClientId"], redirectUri=redirect, androidEnabled=False)
     for file in (ROOT / "frontend").iterdir():
-        if file.suffix in {".js", ".css", ".html", ".svg"}:
+        if file.suffix in {".js", ".css", ".html", ".svg", ".jpg"}:
             s3.put_object(Bucket=site, Key=file.name, Body=file.read_bytes(),
                           ContentType=mimetypes.guess_type(file.name)[0], CacheControl="no-cache")
     s3.put_object(Bucket=site, Key="config.json", Body=json.dumps(config).encode(),

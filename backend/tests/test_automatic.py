@@ -6,6 +6,8 @@ import asyncio
 import io
 import json
 import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from contextlib import ExitStack
@@ -16,6 +18,7 @@ from unittest.mock import patch
 os.environ["AWS_ACCESS_KEY_ID"] = "offline-test"
 os.environ["AWS_SECRET_ACCESS_KEY"] = "offline-test"
 os.environ["AWS_EC2_METADATA_DISABLED"] = "true"
+os.environ["RENDER_POOLS"] = "arn:runtime/first=pool-1,arn:runtime/second=pool-2"
 
 import httpx
 import openai
@@ -25,8 +28,9 @@ from pydantic import ValidationError
 
 import agent
 import app
+import render_agent
 import worker
-from studiomaker import astra, catalog, claude, config, director, models, pipeline, remote, store
+from studiomaker import astra, catalog, claude, config, director, models, pipeline, realistic, remote, render3d, store, storyboard
 from studiomaker.auth import User, current_user
 from studiomaker.storyboard import Storyboard
 
@@ -54,6 +58,115 @@ class ModelTests(unittest.TestCase):
         with patch.object(claude, "_stream", side_effect=replies) as stream:
             claude.complete(system="s", messages=[])
         self.assertEqual([c.args[0] for c in stream.call_args_list], list(claude.MODELS))
+
+
+class RealisticTests(unittest.TestCase):
+    def test_scene_scripts_are_limited_to_scene_building(self):
+        fine = ("import bmesh\nfrom mathutils import noise\nfor _ in range(3):\n"
+                "    bpy.ops.mesh.primitive_cube_add(size=1)\nkit.asset('croissant')\n"
+                "bpy.context.object.modifiers.new('b', 'BEVEL').width = 0.01")
+        self.assertEqual(render3d.check_script(fine), [])
+        for code in ["import os", "from bpy import app", "open('/etc/passwd')", "().__class__", "getattr(bpy, 'x')",
+                     "bpy.ops.wm.save_mainfile()", "o = bpy.ops\no.wm", "bpy.data.libraries.load('x')",
+                     "bpy.data.texts.new('x').as_module()", "kit.Path('/')", "kit._load('x')", "import bpy.ops as o",
+                     "obj.driver_add('location')", "class A(bpy.types.Operator): pass", "x = ("]:
+            with self.subTest(code=code):
+                self.assertTrue(render3d.check_script(code))
+
+    @unittest.skipUnless(sys.platform == "linux", "seccomp is Linux only")
+    def test_sandbox_blocks_the_network_but_not_local_sockets(self):
+        code = ("import ctypes, os, socket\n"
+                "def tried(call):\n"
+                "    try: call(); return 'ok'\n"
+                "    except PermissionError: return 'denied'\n"
+                "print(tried(lambda: socket.socket(socket.AF_INET)), tried(lambda: socket.socket(socket.AF_INET6)),"
+                " tried(lambda: socket.socket(socket.AF_NETLINK, socket.SOCK_RAW)), tried(lambda: socket.socket(socket.AF_UNIX)),"
+                " tried(lambda: os.listdir('/')), ctypes.CDLL(None).ptrace(0, 0, 0, 0))")
+        run = subprocess.run([sys.executable, str(render3d.BLENDER_DIR / "sandbox.py"), sys.executable, "-c", code],
+                             capture_output=True, text=True, check=True)
+        self.assertEqual(run.stdout.split(), ["denied", "denied", "denied", "ok", "ok", "-1"])
+
+    def test_prompt_lists_kit_and_assets(self):
+        self.assertIn("kit.camera(keys", realistic.SYSTEM_PROMPT)
+        self.assertIn("croissant", realistic.SYSTEM_PROMPT)
+        self.assertNotIn("kit._", realistic.SYSTEM_PROMPT)
+
+    def test_storyboards_get_the_live_action_brief_only_for_the_realistic_style(self):
+        board = Storyboard.model_validate(catalog.TEMPLATE_BY_ID["real-moon"].storyboard)
+        for brief, expected in [(dict(style_id="realistic"), True), (dict(template_id="real-moon"), True),
+                                (dict(style_id="flat"), False)]:
+            with self.subTest(brief=brief), patch.object(claude, "parse", return_value=board.model_copy(deep=True)) as parse:
+                storyboard.generate_storyboard(storyboard.Brief(idea="月球", **brief))
+                self.assertEqual(storyboard.REALISTIC_PROMPT in parse.call_args.kwargs["system"], expected)
+
+    def test_style_is_hidden_without_a_gpu_renderer(self):
+        code = "from studiomaker import catalog; print(len(catalog.TEMPLATES), 'realistic' in catalog.STYLE_BY_ID)"
+        env = {**os.environ, "RENDER_POOLS": "", "PYTHONPATH": str(Path(app.__file__).parent)}
+        out = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True, check=True).stdout
+        self.assertEqual(out.strip(), "33 False")
+
+
+class GpuRendererTests(unittest.TestCase):
+    """The worker's client against the real agent, with AgentCore, S3 and Blender replaced."""
+
+    def setUp(self):
+        self.agent = TestClient(render_agent.app)
+        self.sessions, self.stored = [], {}
+        self.fail_first = 0
+
+        def invoke(**request):
+            self.sessions.append((request["agentRuntimeArn"], request["runtimeSessionId"]))
+            if self.fail_first:
+                self.fail_first -= 1
+                raise ClientError({"Error": {"Code": "RuntimeClientError", "Message": "no capacity"}}, "InvokeAgentRuntime")
+            reply = self.agent.post("/invocations", json=json.loads(request["payload"]))
+            reply.raise_for_status()
+            return {"response": io.BytesIO(reply.content)}
+
+        s3 = SimpleNamespace(put_object=lambda Bucket, Key, Body, **k: self.stored.update({Key: Body}),
+                             get_object=lambda Bucket, Key: {"Body": io.BytesIO(self.stored[Key])},
+                             upload_file=lambda path, bucket, key: self.stored.update({key: Path(path).read_bytes()}),
+                             download_file=lambda bucket, key, path: Path(path).write_bytes(self.stored[key]))
+        for target in (patch.object(realistic, "_runtime"), patch.object(realistic, "_s3", s3),
+                       patch.object(render_agent.boto3, "client", return_value=s3), patch.object(realistic.time, "sleep")):
+            mock = target.start()
+            self.addCleanup(target.stop)
+            if target.attribute == "_runtime":
+                self.runtime = mock
+        self.runtime.invoke_agent_runtime.side_effect = invoke
+        self.gpu = realistic.Renderer("20261223-000000-abc-0", "work/20261223-000000-abc/render")
+
+    def test_stills_and_clip_round_trip(self):
+        self.fail_first = 1     # the first pool is sold out
+        with patch.object(render3d, "stills", return_value=([], [(0.1, b"one"), (2.5, b"two")])), \
+                patch.object(render3d, "render", side_effect=lambda *a, **k: a[4].write_bytes(b"clip") and []), \
+                tempfile.TemporaryDirectory() as folder:
+            self.assertEqual(self.gpu.stills("code", 5, 1280, 720), ([], [(0.1, b"one"), (2.5, b"two")]))
+            out = Path(folder) / "shot.mp4"
+            self.assertEqual(self.gpu.render("code", 5, 1280, 720, out, fps=30, quality="fine"), [])
+            self.assertEqual(out.read_bytes(), b"clip")
+        (first, failed), *rest = self.sessions
+        self.assertEqual((first, {arn for arn, _ in rest}), ("arn:runtime/first", {"arn:runtime/second"}))
+        self.assertEqual({session for _, session in rest}, {self.gpu.session})   # one instance for the whole shot
+        self.assertTrue(33 <= len(self.gpu.session) <= 100)
+        release = self.runtime.delete_capacity_provider_session.call_args
+        self.assertEqual(release.kwargs, {"capacityProviderId": "pool-1", "sessionId": failed})
+        self.assertTrue(all(key.startswith("work/20261223-000000-abc/render/") for key in self.stored))
+        self.assertEqual(self.agent.get("/ping").json(), {"status": "Healthy"})
+
+    def test_script_errors_are_returned_and_crashes_raise(self):
+        self.assertTrue(self.gpu.stills("import os", 5, 1280, 720)[0])
+        with patch.object(render3d, "stills", side_effect=RuntimeError("disk full")), \
+                self.assertRaisesRegex(RuntimeError, "disk full"):
+            self.gpu.stills("code", 5, 1280, 720)
+
+    def test_close_deletes_the_instance_session(self):
+        self.gpu.close()
+        self.runtime.delete_capacity_provider_session.assert_not_called()    # nothing was started
+        self.gpu._ensure_started()
+        self.gpu.close()
+        self.assertEqual(self.runtime.delete_capacity_provider_session.call_args.kwargs,
+                         {"capacityProviderId": "pool-1", "sessionId": self.gpu.session})
 
 
 class WorkerTests(unittest.TestCase):
@@ -175,7 +288,7 @@ class AgentCoreTests(unittest.TestCase):
 
 class DirectorTests(unittest.TestCase):
     def test_catalog_has_unique_complete_templates(self):
-        self.assertEqual(len(catalog.TEMPLATES), 33)
+        self.assertEqual(len(catalog.TEMPLATES), 41)
         self.assertEqual(len(catalog.TEMPLATE_BY_ID), len(catalog.TEMPLATES))
         for template in catalog.TEMPLATES:
             with self.subTest(template=template.id):
@@ -259,6 +372,27 @@ class ProductionTests(unittest.TestCase):
     def rendered(self, job, index, work):
         self.update_shot(job.id, index, "done")
         return work / f"segment_{index}.mp4"
+
+    def realistic_job(self):
+        board = Storyboard.model_validate(catalog.TEMPLATE_BY_ID["real-moon"].storyboard)
+        return pipeline.start_job(board, "alice", store.RenderSettings(quality="fine"))
+
+    def test_realistic_shot_is_tested_on_stills_before_the_full_render(self):
+        job = self.realistic_job()
+        steps = []
+        gpu = SimpleNamespace(
+            stills=lambda code, *a: steps.append(("stills", code)) or (["boom"] if code == "v1" else [], []),
+            render=lambda code, *a, **k: steps.append(("render", code)) or [], close=lambda: steps.append("closed"))
+        with patch.multiple(realistic, Renderer=lambda *a: gpu,
+                            write_shot=lambda *a, **k: ([], "v1"), fix_errors=lambda m, e, **k: ([], "v2"),
+                            review=lambda m, st, **k: ([], None if steps[-1] == ("stills", "v3") else "v3")):
+            source = pipeline._animate_realistic(job, 0, 5.0, Path("/tmp/none.mp4"))
+            gpu.stills = lambda *a: (_ for _ in ()).throw(RuntimeError("gpu lost"))
+            with self.assertRaisesRegex(RuntimeError, "gpu lost"):
+                pipeline._animate_realistic(job, 0, 5.0, Path("/tmp/none.mp4"))
+        self.assertEqual(steps.pop(), "closed")    # released after failures too
+        self.assertEqual(steps, [("stills", "v1"), ("stills", "v2"), ("stills", "v3"), ("render", "v3"), "closed"])
+        self.assertEqual(source, "v3")
 
     def test_submission_queues_without_calling_model(self):
         with patch.object(director, "plan_video") as plan:

@@ -120,15 +120,17 @@ function archiveLegacyTemplate() {
   } catch { return null; }
 }
 
+const isRealistic = (sb) => styleById(sb?.style_id)?.renderer === "blender";   // path-traced, takes far longer
 const styleById = (id) => S.styles.find((s) => s.id === id);
 const templateById = (id) => S.templates.find((t) => t.id === id);
-const STATUS_TEXT = { pending: "等待中", voice: "配音", "writing animation": "编写动画", rendering: "渲染",
+const STATUS_TEXT = { pending: "等待中", voice: "配音", "writing animation": "编写动画", modeling: "3D 建模", "test render": "试渲染", rendering: "渲染",
   reviewing: "审片", "re-rendering": "按审片修改", editing: "剪辑", done: "完成", failed: "失败",
   queued: "排队中，正在准备制作", planning: "编排故事线、分镜与声音", composing: "合成成片" };
-const STATUS_PROGRESS = { pending: 0, voice: .08, "writing animation": .3, rendering: .55, reviewing: .7,
+const STATUS_PROGRESS = { pending: 0, voice: .08, "writing animation": .3, modeling: .12, "test render": .25, rendering: .55, reviewing: .7,
   "re-rendering": .82, editing: .92, done: 1, failed: 1 };
-const stateLabel = (s) => STATUS_TEXT[s] || (s.startsWith("fixing") ? "修复渲染错误" : s);
-const stateProgress = (s) => STATUS_PROGRESS[s] ?? (s.startsWith("fixing") ? .5 : .2);
+const renderPercent = (s) => Number(s.match(/^rendering (\d+)%$/)?.[1] ?? NaN);   // long 3D renders report progress
+const stateLabel = (s) => STATUS_TEXT[s] || (s.startsWith("fixing") ? "修复渲染错误" : s.replace(/^rendering /, "渲染 "));
+const stateProgress = (s) => STATUS_PROGRESS[s] ?? (renderPercent(s) >= 0 ? .4 + renderPercent(s) * .005 : undefined) ?? (s.startsWith("fixing") ? .5 : .2);
 
 function toast(message, kind = "") {
   const el = document.createElement("div");
@@ -391,7 +393,7 @@ function renderRibbon() {
   }).join("");
   $("boardMeta").textContent = `${sb.shots.length} 个镜头，约 ${Math.round(total)} 秒，${sb.aspect_ratio}`;
   const q = { standard: "标准", fine: "精细", ultra: "极致" }[S.settings.quality];
-  $("summary").textContent = `${S.settings.resolution}，${S.settings.fps} fps，${q}精度${S.settings.narration ? "" : "，无旁白"}`;
+  $("summary").textContent = `${S.settings.resolution}，${S.settings.fps} fps，${q}精度${S.settings.narration ? "" : "，无旁白"}${isRealistic(S.storyboard) ? "，真实 3D 渲染约需 15–45 分钟" : ""}`;
   let start = 0;
   document.querySelectorAll(".shot").forEach((el, i) => {
     el.querySelector(".tc").textContent = `${tc(start)} 起，${durs[i].toFixed(1)} 秒`;
@@ -511,7 +513,7 @@ function renderJobState() {
       `<li class="${i < stage ? "complete" : i === stage ? "current" : ""}">${i + 1}. ${text}</li>`).join("");
     $("automaticDetail").textContent = job.status === "failed" ? `制作失败：${jobFailure(job)}`
       : job.status === "done" ? "视频已完成，可播放或下载，也可以在作品库中找到。"
-      : planned ? `${job.shots.filter((s) => s.status === "done").length}/${job.shots.length} 个镜头完成。方案已保存，正在后台制作。`
+      : planned ? `${job.shots.filter((s) => s.status === "done").length}/${job.shots.length} 个镜头完成。方案已保存，正在后台制作。${isRealistic(job.storyboard) ? "真实 3D 逐帧渲染，约需 15–45 分钟。" : ""}`
       : "正在后台安排内容、分镜、风格和配音。可以离开页面，稍后在作品中查看。";
     $("btnPlanRetry").classList.toggle("hidden", job.status !== "failed" || planned);
   }
@@ -563,7 +565,7 @@ function templateCard(t, posterHeight = 112) {
   const palettes = [["#E6EEE7", "#365846"], ["#ECEAF1", "#57506D"], ["#F2E9DF", "#7A5840"], ["#E4EDF1", "#345C70"]];
   const palette = palettes[S.templates.indexOf(t) % palettes.length];
   return `<button type="button" class="tpl" data-tpl="${t.id}">
-    <div class="poster" style="--cover-bg:${palette[0]};--cover-ink:${palette[1]}">
+    <div class="poster${t.cover ? " photo" : ""}" style="${t.cover ? `background-image:url(${esc(t.cover)});` : ""}--cover-bg:${palette[0]};--cover-ink:${palette[1]}">
       <span class="cover-category">${esc(t.category)}</span><span class="cover-icon">${templateIcon(t.id, 64)}</span>
       <strong>${esc(t.name)}</strong><span class="cover-format">${t.aspect_ratio} <span>↗</span></span></div>
     <div class="body"><div class="tpl-title"><span class="ticon" style="color:${s?.swatch[1] || "var(--ink)"}">${templateIcon(t.id)}</span><b>${esc(t.name)}</b></div>

@@ -1,0 +1,31 @@
+{
+  "title": "咖啡与晨光",
+  "language": "zh-CN",
+  "voice_gender": "female",
+  "aspect_ratio": "9:16",
+  "design": "Live-action film look, quiet early morning in a small café. Palette: honey sunlight #F2C48A, warm cream plaster #EADFCF, oiled walnut #6B4429, coffee black #1E130D, muted sage #7F8B6F. One set throughout: a rectangular walnut table, 1.2 m long, 0.7 m wide, 0.75 m high, visible grain and satin oil finish, beside a tall paned window on camera left; cream plaster wall behind. Recurring props: matte off-white ceramic cup 8 cm wide on a 15 cm saucer, one golden croissant 14 cm long on a 20 cm stoneware plate, a small clear glass vase 15 cm tall with white flowers, a wooden chair. Light: low sun at about 15 degrees from the left, 3500K, soft-edged window-pane shadows, gentle cool fill from the room, faint dust in the beam. Lenses: 35 mm wide, 85 mm and 100 mm macro close-ups, shallow depth of field, natural highlight roll-off, subtle film grain. Camera: a single slow, eased move per shot, never handheld. Soft cuts on matching light direction. No people, no text.",
+  "shots": [
+    {
+      "scene": "Medium-wide vertical shot, 35 mm lens at seated eye level, just after sunrise. The walnut table stands beside the tall paned window at left, bare except for the small glass vase of white flowers near the back edge; the wooden chair is tucked in behind. Low honey sunlight rakes across the grain, casting long window-pane shadows onto table and cream wall. Faint dust drifts in the beam. The camera pushes in very slowly toward the sunlit, empty tabletop, ending on the warm patch of light.",
+      "narration": "清晨的第一束光，先落在窗边的木桌上。这座城市，还没有开始催你。",
+      "seconds": 7.0
+    },
+    {
+      "scene": "Close-up, 85 mm lens, slightly above the rim. The matte off-white cup of freshly made black coffee sits on its saucer in the same sunlit patch of walnut table. The still, dark surface carries a thin amber crema ring at the edge and a soft reflection of the bright window. Low sun from the left rims the ceramic and throws a long shadow to the right; the flower vase melts into blur behind. The camera glides slowly in a small arc around the cup, the window reflection sliding across the coffee.",
+      "narration": "一杯刚做好的黑咖啡，安静地映着窗光。先不急着喝，闻一闻它的香气。",
+      "seconds": 7.0
+    },
+    {
+      "scene": "Macro close-up, 100 mm lens, low angle near table height. The golden croissant rests on its stoneware plate, a few crisp flakes scattered beside it. Low morning sun from the left grazes the laminated layers, revealing glossy ridges, fine cracks and deep caramel edges, with a gentle translucent glow on the thinnest flakes. The off-white coffee cup is a soft blurred shape behind. The camera tracks slowly sideways along the croissant from tip to centre, focus holding on the crisp surface, settling on its brightest ridge.",
+      "narration": "可颂烤得金黄，层层酥脆。轻轻掰开，黄油香就跟着晨光一起散开。",
+      "seconds": 7.0
+    },
+    {
+      "scene": "Medium shot, 35 mm lens, from a gentle three-quarter high angle. The full breakfast is laid on the walnut table: coffee cup on its saucer, croissant on the stoneware plate, glass vase of white flowers behind. The wooden chair is now angled slightly outward, as if waiting for a guest. Slightly brighter honey sunlight streams from the left window, pane shadows stretching across table and cream wall. The camera pulls back slowly and smoothly from the cup and croissant to reveal the whole setting, then eases to a peaceful hold.",
+      "narration": "位置给你留好了，咖啡也正热。今天，慢下来，好好吃顿早餐吧。",
+      "seconds": 8.0
+    }
+  ],
+  "storyline": "开篇：清晨的阳光落在窗边空着的木桌上，城市尚未喧闹。发展：镜头靠近一杯刚做好的黑咖啡，再细看金黄酥脆的可颂，用光影与香气唤醒感官。结尾：完整的早餐桌呈现眼前，椅子微微拉开，邀请观众坐下来，慢慢吃顿早餐。",
+  "style_id": "realistic"
+}

@@ -20,6 +20,7 @@ from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "backend"))
+os.environ["RENDER_POOLS"] = "arn=id"   # show the photorealistic templates
 from studiomaker import catalog, models
 
 
@@ -128,7 +129,7 @@ def main():
             expect(page.locator("#videoSettings")).to_be_hidden()
             page.locator("#idea").fill("我自己的一句话创意")
             page.locator("#btnChooseTemplate").click()
-            expect(page.locator("#gallery .tpl")).to_have_count(33)
+            expect(page.locator("#gallery .tpl")).to_have_count(41)
             page.screenshot(path=str(output / "templates-redesign.png"), full_page=True)
             page.locator("#templateSearch").fill("睡前")
             expect(page.locator("#gallery .tpl")).to_have_count(1)
@@ -254,7 +255,7 @@ def main():
             assert briefs[-1]["model"] == models.ModelId.ASTRA
             assert not errors, errors
             browser.close()
-        print("PASS: empty startup with legacy automatic draft, empty refresh and Create navigation, explicit template/library opening, output panel, legacy migration, 33 templates, automatic lifecycle, 320/390/768px layouts")
+        print("PASS: empty startup with legacy automatic draft, empty refresh and Create navigation, explicit template/library opening, output panel, legacy migration, 41 templates, automatic lifecycle, 320/390/768px layouts")
     finally:
         server.shutdown()
 

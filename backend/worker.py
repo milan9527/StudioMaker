@@ -1,6 +1,6 @@
 """Worker service: consume render jobs from SQS, one at a time per task.
 
-While a job runs the task keeps ECS task scale-in protection on and keeps extending the
+While a job runs the task has ECS task scale-in protection and keeps extending the
 message's visibility, so autoscaling never stops a render and no second worker picks it up.
 """
 import json
@@ -21,7 +21,8 @@ stopping = False
 
 
 HEARTBEAT_SECONDS = 300
-LEASE_SECONDS = 900   # message stays invisible / task stays protected this long past each heartbeat
+LEASE_SECONDS = 900      # the message stays invisible this long past each heartbeat
+PROTECT_MINUTES = 480    # longest job; protection is lifted as soon as the queue is empty
 
 
 def set_scale_in_protection(enabled: bool) -> None:
@@ -30,11 +31,13 @@ def set_scale_in_protection(enabled: bool) -> None:
         return
     body = {"ProtectionEnabled": enabled}
     if enabled:
-        body["ExpiresInMinutes"] = LEASE_SECONDS // 60
+        body["ExpiresInMinutes"] = PROTECT_MINUTES
     req = urllib.request.Request(f"{agent}/task-protection/v1/state", data=json.dumps(body).encode(),
                                  method="PUT", headers={"Content-Type": "application/json"})
     try:
-        urllib.request.urlopen(req, timeout=5).read()
+        reply = json.loads(urllib.request.urlopen(req, timeout=5).read())
+        if reply.get("failure") or reply.get("error"):      # reported with a 200 status
+            log.warning("task protection not updated: %s", reply)
     except Exception:
         log.exception("could not update task protection")
 

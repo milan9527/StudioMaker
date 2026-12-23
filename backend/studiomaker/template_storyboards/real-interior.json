@@ -1,0 +1,31 @@
+{
+  "title": "中古风客厅：三个搭配要点",
+  "language": "zh-CN",
+  "voice_gender": "female",
+  "aspect_ratio": "16:9",
+  "design": "Live-action interior film look, physically based and quietly lived-in. Palette: warm plaster white #EDE4D6 walls, walnut brown #6B4226, cognac leather #A65E2E, olive green #5E6B3F foliage, aged brass #B08D4F, soft shadow #2E2620. One set throughout: living room 5 x 4 m, ceiling 2.8 m, oak herringbone floor, tall window 1.8 x 2.4 m on the left wall with sheer linen curtains. Recurring props, always in the same positions: cognac leather lounge armchair 0.8 m wide with walnut frame, angled toward the window; walnut sideboard 1.6 x 0.45 x 0.75 m against the back wall; potted plant 1.5 m tall between them; cream wool rug 2 x 3 m; brass table lamp 0.5 m, ceramic vase 0.3 m, stacked books and a vintage radio on the sideboard. Light: real sun through the left window, late morning moving to golden hour, soft bounce fill, gentle film contrast, fine grain. Lenses 28-85 mm, shallow depth of field, one slow, smooth camera move per shot, soft dissolves. No people, no on-screen text.",
+  "shots": [
+    {
+      "scene": "Wide shot, 28 mm lens at 1.2 m height, late morning. The whole sunlit living room: cognac leather armchair on the cream wool rug at centre right, walnut sideboard against the plaster back wall, tall potted plant between them. Sun enters from the tall left window through sheer curtains, laying long window-shaped light patches across the oak herringbone floor. Camera dollies forward very slowly, about 0.5 m, drifting toward the armchair and settling with it slightly larger in frame.",
+      "narration": "有些客厅，一走进来就想坐下。中古风的温润，其实只需要三个要点。",
+      "seconds": 7.0
+    },
+    {
+      "scene": "Medium shot, 50 mm lens at seat height, same late-morning sun from the left. The cognac leather lounge armchair is the only clear subject, its soft creases, seams and walnut frame catching a warm side light. The potted plant and walnut sideboard fall gently out of focus behind. The cream rug and a patch of sunlight anchor the foreground. Camera makes a slow 15-degree arc from the front toward the window side, revealing the sheen of the leather and the curve of the armrest.",
+      "narration": "第一，先选一件主角。一把皮质休闲椅，线条简洁，就能定下整个空间的气质。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Close-up, 85 mm lens with very shallow depth of field, early afternoon light raking from the left. The top of the walnut sideboard: wood grain in crisp focus, a matte ceramic vase, the aged brass table lamp, a small stack of books and the vintage radio. Leaves of the potted plant soften the right edge, their shadows resting on the plaster wall. Camera slides slowly from left to right along the sideboard, focus moving from the grain to the brass and finally the green leaves.",
+      "narration": "第二，让材质呼应。胡桃木边柜搭配黄铜与陶瓷，色调统一，层次自然丰富。再添一株绿植，木色就有了生气。",
+      "seconds": 8.0
+    },
+    {
+      "scene": "Medium-wide shot, 35 mm lens at 1.1 m height, golden hour. The finished corner: leather armchair, walnut sideboard and potted plant in their same positions, with the brass table lamp now glowing softly. Low amber sun from the left window stretches long shadows of the window frame and leaves across the oak floor, rug and plaster wall. Camera pulls back slowly about 0.4 m and comes to rest on a calm, balanced composition with open floor in the foreground, held still for the ending.",
+      "narration": "第三，把光影留出来。家具别摆太满，让阳光落在地板上，傍晚再点一盏暖灯。主角、材质、光影，家的味道，就这样慢慢来。",
+      "seconds": 8.0
+    }
+  ],
+  "storyline": "开场：阳光洒进客厅，以“一走进来就想坐下”的感受引出中古风搭配的三个要点。发展：先以皮质休闲椅确立空间主角，再走近胡桃木边柜，看木材、黄铜、陶瓷与绿植如何彼此呼应。结尾：黄昏时分，留白的地面承接光影，暖灯亮起，完整的一角呈现，并回顾主角、材质、光影三个要点。",
+  "style_id": "realistic"
+}

@@ -2,12 +2,14 @@ import * as path from 'path';
 import * as cdk from 'aws-cdk-lib';
 import { Construct } from 'constructs';
 import * as appscaling from 'aws-cdk-lib/aws-applicationautoscaling';
+import * as agentcore from 'aws-cdk-lib/aws-bedrockagentcore';
 import * as cloudfront from 'aws-cdk-lib/aws-cloudfront';
 import * as cloudwatch from 'aws-cdk-lib/aws-cloudwatch';
 import * as cwActions from 'aws-cdk-lib/aws-cloudwatch-actions';
 import * as codebuild from 'aws-cdk-lib/aws-codebuild';
 import * as cognito from 'aws-cdk-lib/aws-cognito';
 import * as origins from 'aws-cdk-lib/aws-cloudfront-origins';
+import * as ecrAssets from 'aws-cdk-lib/aws-ecr-assets';
 import * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
 import * as ec2 from 'aws-cdk-lib/aws-ec2';
 import * as ecs from 'aws-cdk-lib/aws-ecs';
@@ -26,6 +28,7 @@ import * as sqs from 'aws-cdk-lib/aws-sqs';
  *   /api/*    -> VPC origin -> internal ALB -> ECS Fargate API service
  * SQS -> ECS Fargate worker service (scales on queue depth, 0..N): the selected model writes each shot as an
  *        HTML animation, headless Chromium renders it, ffmpeg adds voice-over and subtitles
+ * Photorealistic shots are path-traced by Blender on GPU instances that AgentCore Runtime starts per video.
  * DynamoDB job table shared by API and worker. Cognito user pool for sign-in (managed login, PKCE).
  */
 export class StudioMakerStack extends cdk.Stack {
@@ -120,6 +123,84 @@ export class StudioMakerStack extends cdk.Stack {
       cpuArchitecture: ecs.CpuArchitecture.ARM64,
       operatingSystemFamily: ecs.OperatingSystemFamily.LINUX,
     };
+
+    // ---------- GPU renderer (AgentCore Runtime on EC2 instances) ----------
+    // The worker opens one session per photorealistic video and deletes it when done, which terminates the
+    // instance. The idle timeouts only matter if a worker dies halfway.
+    const renderImage = new ecrAssets.DockerImageAsset(this, 'RenderImage', {
+      directory: path.join(__dirname, '../../backend'),
+      file: 'Dockerfile.render',
+      platform: ecrAssets.Platform.LINUX_AMD64,
+    });
+    const agentCore = new iam.ServicePrincipal('bedrock-agentcore.amazonaws.com', {
+      conditions: { StringEquals: { 'aws:SourceAccount': this.account } },
+    });
+    const operatorRole = new iam.Role(this, 'RenderOperatorRole', {
+      assumedBy: agentCore,
+      managedPolicies: [iam.ManagedPolicy.fromAwsManagedPolicyName('BedrockAgentCoreRuntimeInstancesOperatorRolePolicy')],
+    });
+    const renderRole = new iam.Role(this, 'RenderRole', { assumedBy: agentCore });
+    renderImage.repository.grantPull(renderRole);
+    mediaBucket.grantPut(renderRole, 'work/*');
+    renderRole.addToPolicy(new iam.PolicyStatement({
+      actions: ['logs:CreateLogGroup', 'logs:CreateLogStream', 'logs:DescribeLogStreams', 'logs:PutLogEvents'],
+      resources: [`arn:aws:logs:${this.region}:${this.account}:log-group:/aws/bedrock-agentcore/runtimes/*`],
+    }));
+    renderRole.addToPolicy(new iam.PolicyStatement({ actions: ['logs:DescribeLogGroups'], resources: ['*'] }));
+    const renderSecurityGroup = new ec2.SecurityGroup(this, 'RenderSecurityGroup', {
+      vpc, description: 'StudioMaker GPU renderer: outbound only',
+    });
+    // GPU types regularly run out per Availability Zone, so use more zones than the services do...
+    const renderSubnets = vpc.selectSubnets({ subnetType: ec2.SubnetType.PRIVATE_WITH_EGRESS }).subnets;
+    const nat = vpc.publicSubnets[0].node.findChild('NATGateway') as ec2.CfnNatGateway;
+    const extraSubnets = ['c', 'd', 'f'].map((zone, index) => {
+      const subnet = new ec2.PrivateSubnet(this, `RenderSubnet${zone.toUpperCase()}`, {
+        vpcId: vpc.vpcId, availabilityZone: `${this.region}${zone}`, cidrBlock: `10.0.${64 + index * 4}.0/22`,
+      });
+      subnet.addDefaultNatRoute(nat.ref);
+      return subnet;
+    });
+    vpc.addGatewayEndpoint('RenderS3Endpoint', {   // container layers come from S3; keep them off the NAT gateway
+      service: ec2.GatewayVpcEndpointAwsService.S3, subnets: [{ subnets: extraSubnets }],
+    });
+    // ...and several pools, which the worker tries in this order.
+    const renderPools = Object.entries({
+      g6e: ['g6e.2xlarge', 'g6e.4xlarge'],
+      g7: ['g7.2xlarge', 'g7e.2xlarge'],
+      g5: ['g5.2xlarge', 'g5.4xlarge'],
+      g6: ['g6.2xlarge', 'g6.4xlarge'],
+    }).map(([pool, allowedInstanceTypes]) => {
+      const capacity = new agentcore.CfnCapacityProvider(this, `RenderCapacity-${pool}`, {
+        name: `studiomaker_render_${pool}`,
+        permissionsConfiguration: { capacityProviderOperatorRoleArn: operatorRole.roleArn },
+        computeConfiguration: {
+          ec2Configuration: {
+            launchTemplateSource: {
+              launchParameters: { operatingSystem: 'LINUX_X86_64', instanceRequirements: { allowedInstanceTypes } },
+            },
+            vpcConfiguration: {
+              subnets: [...renderSubnets, ...extraSubnets].map((subnet) => subnet.subnetId),
+              securityGroups: [renderSecurityGroup.securityGroupId],
+            },
+            rootVolume: { volumeType: 'gp3', freeSpaceGiB: 60, throughput: 500, iops: 6000, encrypted: true },
+            lifecycleConfiguration: { idleInstanceTimeout: 900, maxLifetime: 28800 },
+          },
+        },
+      });
+      capacity.node.addDependency(operatorRole);
+      const capacityArn = agentcore.CfnCapacityProvider.arnForCapacityProvider(capacity);
+      const runtime = new agentcore.CfnRuntime(this, `RenderRuntime-${pool}`, {
+        agentRuntimeName: `studiomaker_render_${pool}`,
+        roleArn: renderRole.roleArn,
+        agentRuntimeArtifact: { containerConfiguration: { containerUri: renderImage.imageUri } },
+        protocolConfiguration: 'HTTP',
+        capacityProviderConfiguration: { capacityProviderArn: capacityArn },
+        lifecycleConfiguration: { idleRuntimeSessionTimeout: 900, maxLifetime: 28800 },
+      });
+      runtime.node.addDependency(renderRole);
+      return { runtimeArn: runtime.attrAgentRuntimeArn, capacityArn, capacityId: capacity.attrCapacityProviderId };
+    });
+
     const environment = {
       CLAUDE_REGION: 'us-east-1',
       CLAUDE_MODEL: 'us.anthropic.claude-opus-5-6',
@@ -128,6 +209,7 @@ export class StudioMakerStack extends cdk.Stack {
       MEDIA_BUCKET: mediaBucket.bucketName,
       JOBS_TABLE: jobsTable.tableName,
       JOBS_QUEUE_URL: jobsQueue.queueUrl,
+      RENDER_POOLS: renderPools.map((pool) => `${pool.runtimeArn}=${pool.capacityId}`).join(','),
     };
 
     // ---------- API service (internal ALB) ----------
@@ -234,6 +316,14 @@ export class StudioMakerStack extends cdk.Stack {
       }));
     }
     mediaBucket.grantReadWrite(worker.taskDefinition.taskRole);
+    worker.taskDefinition.taskRole.addToPrincipalPolicy(new iam.PolicyStatement({
+      actions: ['bedrock-agentcore:InvokeAgentRuntime'],
+      resources: renderPools.flatMap((pool) => [pool.runtimeArn, `${pool.runtimeArn}/*`]),
+    }));
+    worker.taskDefinition.taskRole.addToPrincipalPolicy(new iam.PolicyStatement({
+      actions: ['bedrock-agentcore:DeleteCapacityProviderSession'],
+      resources: renderPools.flatMap((pool) => [pool.capacityArn, `${pool.capacityArn}/*`]),
+    }));
     // API deletes a user's finished videos
     mediaBucket.grantRead(api.taskDefinition.taskRole);
     mediaBucket.grantDelete(api.taskDefinition.taskRole);
