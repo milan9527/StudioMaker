@@ -480,7 +480,11 @@ private fun VoicePicker(vm: StudioViewModel, language: String?) {
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             RadioButton(selected = vm.settings.voice == id, onClick = { vm.settings = vm.settings.copy(voice = id) })
-                            Text(voice?.name ?: "自动（根据内容挑选）", fontSize = 14.sp, modifier = Modifier.weight(1f))
+                            Column(Modifier.weight(1f)) {
+                                Text(voice?.name ?: "自动", fontSize = 14.sp)
+                                val note = if (voice == null) "根据内容挑选合适的声音" else voice.description
+                                if (note.isNotEmpty()) Text(note, color = Studio.Muted, fontSize = 12.sp)
+                            }
                             if (voice != null && voice.sample.isNotEmpty()) TextButton(onClick = { play(voice) }) {
                                 Text(if (playing == voice.id) "停止" else "试听")
                             }

@@ -5,12 +5,12 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-REPO = "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice"
-REVISION = "0c0e3051f131929182e2c023b9537f8b1c68adfe"
+REPO = "Qwen/Qwen3-TTS-12Hz-1.7B-Base"
+REVISION = "fd4b254389122332181a7c3db7f27e918eec64e3"
 FILES = {
     "config.json": None, "generation_config.json": None, "merges.txt": None, "preprocessor_config.json": None,
     "tokenizer_config.json": None, "vocab.json": None,
-    "model.safetensors": "38b1d5971bdbd982b561cccec982669a53b0537c3cf5e9bd4778ed07bb2f5137",
+    "model.safetensors": "38fc7fc51c5e776e840414b6fd443962e9411b9654888fd7913e4da643cb857c",
     "speech_tokenizer/config.json": None, "speech_tokenizer/configuration.json": None,
     "speech_tokenizer/preprocessor_config.json": None,
     "speech_tokenizer/model.safetensors": "836b7b357f5ea43e889936a3709af68dfe3751881acefe4ecf0dbd30ba571258",

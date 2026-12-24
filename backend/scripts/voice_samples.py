@@ -31,8 +31,7 @@ with tempfile.TemporaryDirectory() as folder:
         session = gpu.Session(config.TTS_POOLS, "voice-previews", "work/voice-previews")
         try:
             files = session.run(lines=[{
-                "text": text[v["id"]], "speaker": v["speaker"], "language": narration.LANGUAGES[v["language"][:2]],
-                "style": narration.DEFAULT_STYLE} for v in generated])["files"]
+                "text": text[v["id"]], "voice": v["id"], "language": narration.LANGUAGES[v["language"][:2]]} for v in generated])["files"]
         finally:
             session.close()
         for voice, file in zip(generated, files, strict=True):

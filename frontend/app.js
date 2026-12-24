@@ -301,8 +301,8 @@ function renderVoiceList() {
   const row = (id, name, note, sample) => `<div class="voice-row"><label><input type="radio" name="voice" value="${esc(id)}" ${S.settings.voice === id ? "checked" : ""}>
       <span><b>${esc(name)}</b>${note ? `<small>${esc(note)}</small>` : ""}</span></label>
     ${sample ? `<button type="button" class="btn secondary small" data-preview="${esc(id)}" aria-pressed="${previewing === id}" aria-label="${previewing === id ? "停止" : "试听"}${esc(name)}">${previewing === id ? "■ 停止" : "▶ 试听"}</button>` : ""}</div>`;
-  $("voiceList").innerHTML = row("auto", "自动", "根据内容和语言挑选合适的声音") + S.voices.filter((v) => v.language === lang).map((v) => row(v.id, v.name,
-    v.engine === "qwen" ? "自然人声，语气随内容变化；生成时间多几分钟" : "", v.sample)).join("");
+  $("voiceList").innerHTML = row("auto", "自动", "根据内容和语言挑选合适的声音") + S.voices.filter((v) => v.language === lang).map((v, i, list) =>
+    (v.group !== list[i - 1]?.group ? `<h4>${esc(v.group || "标准语音（Amazon Polly）")}</h4>` : "") + row(v.id, v.name, v.description || "", v.sample)).join("");
 }
 function openVoicePicker() {
   const fixed = S.creationMode === "automatic" ? "" : S.brief.language;

@@ -248,14 +248,9 @@ TEMPLATES = [
 ]
 
 # Polly neural voices (cmn-CN has a single neural voice)
-# engine "qwen": Qwen3-TTS on a GPU (tts_agent.py), each in the speaker's native language; the rest are Amazon Polly.
+# Amazon Polly voices. Mandarin voices designed for this app (voices/voices.json) are put in front of them below.
 # The first voice of a language and gender is its default.
 VOICES = [
-    {"id": "Serena", "name": "Serena（普通话·女·温柔）", "language": "zh-CN", "gender": "female", "engine": "qwen", "speaker": "Serena"},
-    {"id": "Vivian", "name": "Vivian（普通话·女·明亮）", "language": "zh-CN", "gender": "female", "engine": "qwen", "speaker": "Vivian"},
-    {"id": "UncleFu", "name": "Uncle Fu（普通话·男·沉稳）", "language": "zh-CN", "gender": "male", "engine": "qwen", "speaker": "Uncle_Fu"},
-    {"id": "Dylan", "name": "Dylan（京味·男·清朗）", "language": "zh-CN", "gender": "male", "engine": "qwen", "speaker": "Dylan"},
-    {"id": "Eric", "name": "Eric（川味·男·活泼）", "language": "zh-CN", "gender": "male", "engine": "qwen", "speaker": "Eric"},
     {"id": "Zhiyu", "name": "知语（普通话·女·标准）", "language": "zh-CN", "polly_language": "cmn-CN", "gender": "female"},
     {"id": "Hiujin", "name": "晓晴（粤语·女）", "language": "yue-CN", "polly_language": "yue-CN", "gender": "female"},
     {"id": "Ruth", "name": "Ruth（美式·女）", "language": "en-US", "polly_language": "en-US", "gender": "female"},
@@ -279,6 +274,25 @@ VOICES = [
     {"id": "Thiago", "name": "Thiago（葡语·男）", "language": "pt-BR", "polly_language": "pt-BR", "gender": "male"},
 ]
 
+# Narrators that suit the bundled templates; the rest use the default voice of the storyboard's gender
+TEMPLATE_VOICES = {
+    "real-product": "warm-male", "real-coffee": "gentle-female", "real-interior": "luxury-female", "real-tea": "elegant-female",
+    "real-dessert": "lively-female", "real-nature": "doc-male", "real-moon": "doc-male", "real-voyage": "epic-male",
+    "product-launch": "tech-male", "app-demo": "lively-female", "promo": "promo-male", "brand-story": "warm-male",
+    "science": "young-male", "kids": "kids-female", "history": "doc-male", "tutorial": "teacher-female",
+    "annual-report": "business-male", "data-insight": "news-female", "news-brief": "news-female",
+    "knowledge-card": "young-male", "quote": "elegant-female", "company-intro": "business-male", "recruiting": "girl-female",
+    "event-invite": "business-male", "festival": "gentle-female", "travel-guide": "gentle-female",
+    "restaurant-menu": "lively-female", "real-estate": "luxury-female", "course-promo": "teacher-female",
+    "product-compare": "young-male", "customer-case": "business-male", "onboarding": "teacher-female",
+    "project-pitch": "business-male", "how-it-works": "tech-male", "safety-training": "teacher-female",
+    "public-service": "elegant-female", "recipe": "lively-female", "fitness": "gentle-female", "book-summary": "elegant-female",
+    "bedtime-story": "sleep-female", "wedding-invite": "gentle-female",
+}
+# Voices of an earlier release, still named in saved jobs and drafts
+_VOICE_ALIASES = {"Serena": "gentle-female", "Vivian": "lively-female", "UncleFu": "doc-male", "Dylan": "young-male",
+                  "Eric": "promo-male"}
+
 _CATALOG_DIR = Path(__file__).parent
 TEMPLATES.extend(Template.model_validate(t) for t in json.loads(
     (_CATALOG_DIR / "additional_templates.json").read_text(encoding="utf-8")))
@@ -292,10 +306,11 @@ for _t in TEMPLATES:
     _f = _STORYBOARDS / f"{_t.id}.json"
     if _f.exists():
         _t.storyboard = json.loads(_f.read_text(encoding="utf-8"))
-        _t.storyboard.setdefault("voice_style", f"语气{_t.tone}，自然流畅，像真人讲述，停顿得当")
+        _t.storyboard.setdefault("voice", TEMPLATE_VOICES.get(_t.id, ""))
 
-if not config.TTS_POOLS:
-    VOICES[:] = [v for v in VOICES if v.get("engine") != "qwen"]
+if config.TTS_POOLS:      # spoken by Qwen3-TTS on a GPU (tts_agent.py)
+    VOICES[:0] = [{**{k: v[k] for k in ("id", "name", "group", "description", "gender")}, "language": "zh-CN", "engine": "qwen"}
+                  for v in json.loads((_CATALOG_DIR / "voices" / "voices.json").read_text(encoding="utf-8"))]
 
 for _v in VOICES:
     _v["sample"] = f"/voice-{_v['id']}.mp3"      # recorded by scripts/voice_samples.py
@@ -303,7 +318,18 @@ for _v in VOICES:
 STYLE_BY_ID = {s.id: s for s in STYLES}
 TEMPLATE_BY_ID = {t.id: t for t in TEMPLATES}
 VOICE_BY_ID = {v["id"]: v for v in VOICES}
+# What the model chooses from: "-alt" voices are second takes of a style, offered to users only
+CASTING = [v for v in VOICES if not v["id"].endswith("-alt")]
 
 
 def is_realistic(style_id: str) -> bool:
     return style_id in STYLE_BY_ID and STYLE_BY_ID[style_id].renderer == "blender"
+
+
+def find_voice(voice_id: str) -> dict | None:
+    return VOICE_BY_ID.get(voice_id) or VOICE_BY_ID.get(_VOICE_ALIASES.get(voice_id, ""))
+
+
+def describe_voices(voices: list[dict]) -> list[dict]:
+    """What the model needs to cast a narrator."""
+    return [{key: v[key] for key in ("id", "name", "description", "language", "gender") if key in v} for v in voices]

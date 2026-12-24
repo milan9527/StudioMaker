@@ -41,7 +41,7 @@ class VideoPlan(BaseModel):
         if not voices:
             raise ValueError("视频方案选择了暂不支持的语言")
         # Match the actual available voice, even when the model asks for an unavailable gender.
-        voice = next((v for v in voices if v["id"] == self.voice), None)
+        voice = next((v for v in voices if v["id"] == (catalog.find_voice(self.voice) or {}).get("id")), None)
         voice = voice or next((v for v in voices if v["gender"] == sb.voice_gender), voices[0])
         self.voice, sb.voice_gender = voice["id"], voice["gender"]
         sb.style_id = self.style_id
@@ -69,8 +69,8 @@ allowing about one second of padding per shot. Duration is approximate, not a gu
 Summarize long material into at most 12 shots. Include the story arc in storyboard.storyline.
 
 Choose one style_id from the supplied catalog; incorporate its direction into storyboard.design.
-Choose a supported language and matching voice ID; pick one whose character suits the
-content, and describe the delivery in storyboard.voice_style. Regional accents only when the content calls for them.
+Choose a supported language and matching voice ID; cast the voice whose description
+best suits the content and audience, and put the same ID in storyboard.voice.
 If the user requests an unsupported voice/language, use the closest supported language/voice
 and state the adaptation briefly in storyline. Prefer the input language when unspecified.
 Use the full input as source material, preserving names, numbers and intended meaning.
@@ -112,11 +112,12 @@ def plan_video(idea: str, settings: RenderSettings) -> tuple[Storyboard, RenderS
         "output": {key: getattr(settings, key) for key in ("resolution", "fps", "quality")},
         "styles": [s.model_dump() for s in styles],
     }
-    voices = catalog.VOICES
-    if settings.voice in catalog.VOICE_BY_ID:
-        voices = [catalog.VOICE_BY_ID[settings.voice]]
+    voices = catalog.CASTING
+    chosen = catalog.find_voice(settings.voice)
+    if chosen:
+        voices = [chosen]
         choice += VOICE_REQUIRED.format(**voices[0])
-    context["voices"] = [{key: v[key] for key in ("id", "name", "language", "gender")} for v in voices]
+    context["voices"] = catalog.describe_voices(voices)
     plan = models.provider(settings.model).parse(
         system=SYSTEM_PROMPT + DIRECTOR_PROMPT + choice,
         messages=[{"role": "user", "content": json.dumps(context, ensure_ascii=False)}],
@@ -126,7 +127,7 @@ def plan_video(idea: str, settings: RenderSettings) -> tuple[Storyboard, RenderS
         plan.style_id = plan.storyboard.style_id = styles[0].id
     resolved = settings.model_copy(update={
         "narration": plan.narration,
-        "voice": settings.voice if voices[0]["language"] == plan.storyboard.language and len(voices) == 1 else plan.voice,
+        "voice": chosen["id"] if chosen and chosen["language"] == plan.storyboard.language else plan.voice,
         "speech_rate": plan.speech_rate, "subtitles": plan.subtitles,
     })
     return plan.storyboard, resolved

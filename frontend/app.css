@@ -492,3 +492,4 @@ dialog .row .meta { margin-right: auto; color: var(--ink-2); font-size: 13px; }
 .voice-row .btn { white-space: nowrap; min-width: 76px; justify-content: center; }
 .auto-create .composer .bar .hint { display: none; }
 .auto-create .composer .bar .btn:not(.hidden) { margin-left: auto; }
+.voice-list h4 { margin: 16px 4px 2px; font-size: 12px; font-weight: 550; color: var(--accent); }

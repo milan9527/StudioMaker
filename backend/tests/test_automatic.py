@@ -202,8 +202,7 @@ class NarrationTests(unittest.TestCase):
         voice = narration.Narration("job", self.board, settings, [0, 1, 2], self.work)
         self.assertEqual(voice.line(1).read_text(), self.board.shots[1].narration)
         lines = self.session.return_value.run.call_args.kwargs["lines"]
-        self.assertEqual({(line["speaker"], line["language"], line["style"]) for line in lines},
-                         {("Serena", "Chinese", self.board.voice_style)})
+        self.assertEqual({(line["voice"], line["language"]) for line in lines}, {("sleep-female", "Chinese")})
         self.session.return_value.close.assert_called_once()
         again = narration.Narration("job", self.board, settings, [1], self.work)
         self.assertEqual(again.line(1).read_text(), self.board.shots[1].narration)
@@ -212,7 +211,7 @@ class NarrationTests(unittest.TestCase):
 
     def test_polly_takes_over_when_the_gpu_fails(self):
         self.session.return_value.run.side_effect = RuntimeError("no capacity")
-        voice = narration.Narration("job", self.board, store.RenderSettings(voice="UncleFu"), [0], self.work)
+        voice = narration.Narration("job", self.board, store.RenderSettings(voice="doc-male"), [0], self.work)
         self.assertEqual(voice.line(0), Path("polly.mp3"))
         self.assertEqual(self.polly.call_args.kwargs["voice"], "auto")
         self.session.return_value.close.assert_called_once()
@@ -224,11 +223,25 @@ class NarrationTests(unittest.TestCase):
             self.assertEqual(voice.line(0), Path("polly.mp3"))
         self.session.assert_not_called()
 
-    def test_default_voice_follows_the_storyboard(self):
-        self.assertEqual(narration.choose_voice(self.board, "auto")["id"], "Serena")
-        male = self.board.model_copy(update={"voice_gender": "male"})
-        self.assertEqual(narration.choose_voice(male, "auto")["id"], "UncleFu")
-        self.assertEqual(narration.choose_voice(self.board, "Zhiyu")["id"], "Zhiyu")
+    def test_voice_is_the_users_then_the_storyboards_then_the_default(self):
+        def chosen(setting="auto", **changes):
+            return narration.choose_voice(self.board.model_copy(update=changes), setting)["id"]
+        self.assertEqual(chosen("Zhiyu"), "Zhiyu")
+        self.assertEqual(chosen("UncleFu"), "doc-male")          # id from an earlier release
+        self.assertEqual(chosen(), "sleep-female")               # cast for this template
+        self.assertEqual(chosen(voice=""), "elegant-female")
+        self.assertEqual(chosen(voice="", voice_gender="male"), "doc-male")
+        self.assertEqual(chosen(language="en-US"), "Ruth")       # the cast voice does not speak English
+
+    def test_characters_models_skip_are_spelled_out(self):
+        self.assertEqual(narration.spoken("一八六〇年"), "一八六零年")
+
+    def test_every_designed_voice_is_complete(self):
+        folder = Path(catalog.__file__).parent / "voices"
+        voices = json.loads((folder / "voices.json").read_text(encoding="utf-8"))
+        self.assertEqual({v["id"] for v in voices}, {f.stem for f in folder.glob("*.flac")})
+        self.assertTrue(all(v["says"] and v["description"] for v in voices))
+        self.assertLessEqual({t.storyboard["voice"] for t in catalog.TEMPLATES}, {v["id"] for v in voices})
 
 
 class WorkerTests(unittest.TestCase):
@@ -366,7 +379,7 @@ class DirectorTests(unittest.TestCase):
 
     def test_voice_is_matched_to_language(self):
         plan = sample_plan(voice="Matthew")
-        self.assertEqual(plan.voice, "Serena")
+        self.assertEqual(plan.voice, "elegant-female")
         self.assertEqual(plan.storyboard.voice_gender, "female")
 
     def test_invalid_plans_cannot_start_rendering(self):
@@ -399,16 +412,16 @@ class DirectorTests(unittest.TestCase):
                 self.assertEqual(storyboard.REALISTIC_PROMPT in parse.call_args.kwargs["system"], look != "animation")
 
     def test_chosen_voice_reaches_the_plan(self):
-        with patch.object(claude, "parse", return_value=sample_plan(voice="Serena")) as parse:
-            _, settings = director.plan_video("故事", store.RenderSettings(voice="UncleFu"))
-        self.assertEqual(settings.voice, "UncleFu")
+        with patch.object(claude, "parse", return_value=sample_plan(voice="gentle-female")) as parse:
+            _, settings = director.plan_video("故事", store.RenderSettings(voice="doc-male"))
+        self.assertEqual(settings.voice, "doc-male")
         voices = json.loads(parse.call_args.kwargs["messages"][0]["content"])["voices"]
-        self.assertEqual([v["id"] for v in voices], ["UncleFu"])
-        self.assertIn("UncleFu", parse.call_args.kwargs["system"])
+        self.assertEqual([v["id"] for v in voices], ["doc-male"])
+        self.assertIn("doc-male", parse.call_args.kwargs["system"])
         # The language can still differ when the text demands it; the voice then has to follow
-        with patch.object(claude, "parse", return_value=sample_plan(voice="Serena")):
+        with patch.object(claude, "parse", return_value=sample_plan(voice="gentle-female")):
             _, settings = director.plan_video("故事", store.RenderSettings(voice="Matthew"))
-        self.assertEqual(settings.voice, "Serena")
+        self.assertEqual(settings.voice, "gentle-female")
 
     def test_every_voice_has_a_recorded_preview(self):
         frontend = Path(app.__file__).parents[1] / "frontend"

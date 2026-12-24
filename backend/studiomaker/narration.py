@@ -19,15 +19,15 @@ from .storyboard import Storyboard
 log = logging.getLogger("narration")
 _s3 = boto3.client("s3", region_name=config.AWS_REGION)
 LANGUAGES = {"zh": "Chinese"}
-DEFAULT_STYLE = "语气亲切自然，像真人讲述，语速适中，停顿得当"
 START_TIMEOUT = 600      # an ordinary video should not wait longer for a GPU before Polly takes over
 
 
 def choose_voice(sb: Storyboard, voice: str) -> dict | None:
-    """The catalog entry to use: the user's choice, else the language's first voice of the wanted gender."""
-    if voice in catalog.VOICE_BY_ID:
-        return catalog.VOICE_BY_ID[voice]
+    """The catalog entry to use: the user's choice, else the storyboard's, else the first of its language and gender."""
     language = "zh-CN" if sb.language.lower().startswith("zh") else sb.language
+    chosen, cast = catalog.find_voice(voice), catalog.find_voice(sb.voice)
+    if chosen or (cast and cast["language"] == language):
+        return chosen or cast
     voices = [v for v in catalog.VOICES if v["language"] == language]
     return next((v for v in voices if v["gender"] == sb.voice_gender), voices[0] if voices else None)
 
@@ -80,8 +80,8 @@ class Narration:
         session = gpu.Session(config.TTS_POOLS, f"{self.job_id}-voice", f"work/{self.job_id}/voice", START_TIMEOUT)
         try:
             state = session.run(lines=[{
-                "text": lines[i], "speaker": self.voice["speaker"], "language": LANGUAGES[self.voice["language"][:2]],
-                "style": self.sb.voice_style or DEFAULT_STYLE} for i in indexes])
+                "text": spoken(lines[i]), "voice": self.voice["id"], "language": LANGUAGES[self.voice["language"][:2]]}
+                for i in indexes])
         finally:
             session.close()
         paths = {}
@@ -92,6 +92,11 @@ class Narration:
             _s3.upload_file(str(path), config.MEDIA_BUCKET, self._key(index))
             paths[index] = path
         return paths
+
+
+def spoken(text: str) -> str:
+    """Write characters that speech models tend to skip the way they are said."""
+    return text.replace("〇", "零")
 
 
 def master(source: Path, target: Path, rate: int = 100) -> None:

@@ -22,8 +22,7 @@ class Storyboard(BaseModel):
     title: str
     language: str = Field(description="BCP-47 code of the video language, e.g. zh-CN, en-US")
     voice_gender: Literal["female", "male"]
-    voice_style: str = Field(default="", description="How the narrator speaks throughout the video, in the video's language: "
-                                                     "one short sentence on mood, energy and pace")
+    voice: str = Field(default="", description="ID of the listed narrator voice that suits the content; empty when none is listed")
     aspect_ratio: AspectRatio
     design: str = Field(description="Shared design system for every shot (English)")
     shots: List[Shot]
@@ -154,6 +153,11 @@ def _brief_text(brief: Brief) -> str:
         parts.append("Brand: " + "; ".join(x for x in brand if x))
     if not brief.narration:
         parts.append(NO_NARRATION)
+    else:
+        voices = [v for v in catalog.CASTING if v["language"] == (brief.language or "zh-CN") and "description" in v]
+        if voices:
+            parts.append("Narrator voices for " + voices[0]["language"] + ": " + "; ".join(
+                f"{v['id']} ({v['name']}, {v['gender']}): {v['description']}" for v in voices))
     return "\n".join(parts)
 
 

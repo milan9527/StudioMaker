@@ -1,12 +1,16 @@
 """AgentCore HTTP runtime on a GPU instance: speaks a video's narration with Qwen3-TTS.
 
+Each voice is a short recording in voices/ (see voices.json) that the model imitates, so it stays the same person.
+
 Same protocol as render_agent.py: {"op": "start", "id": ..., "lines": [...]} queues a task, {"op": "status", "id": ...}
 reports it, and the audio goes to S3 under the caller's prefix.
 """
 import io
+import json
 import logging
 import threading
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from typing import Literal
 
 import boto3
@@ -22,6 +26,7 @@ _pool = ThreadPoolExecutor(1)
 _tasks: dict[str, dict] = {}
 _lock = threading.Lock()
 ATTEMPTS = 3
+VOICES = Path(__file__).parent / "voices"
 # Plausible speaking speed, in characters per second for Chinese/Japanese/Korean and for alphabetic languages.
 # Generated speech outside it has usually skipped, repeated or trailed off, so the line is spoken again.
 PACE = {True: (2.2, 7.5), False: (7.0, 24.0)}
@@ -29,9 +34,8 @@ PACE = {True: (2.2, 7.5), False: (7.0, 24.0)}
 
 class Line(BaseModel):
     text: str
-    speaker: str
+    voice: str           # id in voices.json
     language: str        # as the model names it: Chinese, English, ...
-    style: str = ""
 
 
 class Request(BaseModel):
@@ -66,7 +70,14 @@ def _trim(wave: np.ndarray, rate: int) -> np.ndarray:
     return wave[max(0, loud[0] - margin):loud[-1] + margin]
 
 
-def _speak(model, line: Line, seed: int) -> tuple[np.ndarray, int]:
+def _imitate(model, voice: str):
+    """The model's representation of a voice, made from its recording and what is said in it."""
+    entry = next(v for v in json.loads((VOICES / "voices.json").read_text(encoding="utf-8")) if v["id"] == voice)
+    wave, rate = soundfile.read(VOICES / f"{voice}.flac", dtype="float32")
+    return model.create_voice_clone_prompt(ref_audio=(wave, rate), ref_text=entry["says"])
+
+
+def _speak(model, prompt, line: Line, seed: int) -> tuple[np.ndarray, int]:
     import torch
 
     letters = sum(ch.isalnum() for ch in line.text)
@@ -75,8 +86,8 @@ def _speak(model, line: Line, seed: int) -> tuple[np.ndarray, int]:
     best = None
     for attempt in range(ATTEMPTS):
         torch.manual_seed(seed + attempt)
-        waves, rate = model.generate_custom_voice(text=line.text, language=line.language, speaker=line.speaker,
-                                                  instruct=line.style, max_new_tokens=2048)
+        waves, rate = model.generate_voice_clone(text=line.text, language=line.language, voice_clone_prompt=prompt,
+                                                 max_new_tokens=2048)
         wave = _trim(np.asarray(waves[0], np.float32), rate)
         pace = letters / max(len(wave) / rate, 0.01)
         miss = max(low - pace, pace - high, 0) / (high - low)
@@ -95,8 +106,9 @@ def _run(request: Request) -> None:
     task["state"] = "running"
     try:
         model, s3 = _model.result(), boto3.client("s3")
+        prompts = {voice: _imitate(model, voice) for voice in {line.voice for line in request.lines}}
         for index, line in enumerate(request.lines):
-            wave, rate = _speak(model, line, seed=11)      # one seed keeps the voice steady from line to line
+            wave, rate = _speak(model, prompts[line.voice], line, seed=11)      # one seed keeps the voice steady from line to line
             audio, key = io.BytesIO(), f"{request.prefix}/{index}.wav"
             soundfile.write(audio, wave, rate, format="WAV", subtype="PCM_16")
             s3.put_object(Bucket=request.bucket, Key=key, Body=audio.getvalue(), ContentType="audio/wav")

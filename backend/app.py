@@ -61,7 +61,7 @@ def _check_capacity(user: User) -> None:
 
 
 def _check_voice(settings: store.OutputSettings) -> None:
-    if settings.voice != "auto" and settings.voice not in catalog.VOICE_BY_ID:
+    if settings.voice != "auto" and not catalog.find_voice(settings.voice):
         raise HTTPException(status_code=400, detail="Unknown voice")
 
 

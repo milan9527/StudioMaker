@@ -143,7 +143,9 @@ L40S 实测 1080p、64 采样每帧约 0.8–2.4 秒，一条 30 秒的视频连
 
 ## 配音
 
-- **普通话**：Qwen3-TTS（Apache-2.0，`backend/tts_agent.py`、`Dockerfile.tts`），在 AgentCore GPU 实例上一次性生成全片旁白，音色和语气统一。语气由分镜的 `voice_style` 指定，按 g6 → g5 → g7 → g6e 的顺序找空闲机型，10 分钟内没有 GPU 或生成失败时整片改用 Polly。
+- **普通话**：Qwen3-TTS（Apache-2.0，`backend/tts_agent.py`、`Dockerfile.tts`），在 AgentCore GPU 实例上一次性生成全片旁白。有 20 种风格、40 个定制音色：每个音色是一段用 Qwen3-TTS VoiceDesign 按文字描述生成的录音（`backend/studiomaker/voices/<音色>.flac`），模型照着它念，所以声音始终是同一个人。名称、分组、描述和录音文字在 `voices.json`。
+- **自动选音**：没有指定音色时，由模型按内容从音色描述中挑选，模板则使用 `catalog.TEMPLATE_VOICES` 里配好的音色。
+- **备用**：按 g6 → g5 → g7 → g6e 的顺序找空闲机型，10 分钟内没有 GPU 或生成失败时整片改用 Polly。
 - **其他语言**：Amazon Polly，有 generative 音色的用新引擎，否则用 neural。
 - **选择与试听**：网页和 Android 的「选择配音」列出全部音色，可逐个试听；「一句话成片」传 `output.voice`，指定后视频语言随音色而定。
 - 试听文件是 `frontend/voice-<音色>.mp3`。新增或更换音色后，在 `backend/` 下运行 `python -m scripts.voice_samples [音色 ...]` 重新录制（需设置 `TTS_POOLS` 和 `MEDIA_BUCKET`）。
