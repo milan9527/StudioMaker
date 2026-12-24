@@ -24,42 +24,9 @@
 
 ## 架构
 
-```mermaid
-flowchart TB
-  client["浏览器 / Android 客户端"]
-  cognito["Amazon Cognito<br/>登录（OAuth2 + PKCE）"]
-  cf["CloudFront<br/>HTTPS，单一域名"]
-  site[("S3 前端桶")]
-  media[("S3 媒体桶<br/>成片、缩略图、中间文件")]
-  api["API<br/>内部 ALB + ECS Fargate"]
-  db[("DynamoDB<br/>任务状态")]
-  sqs["SQS 任务队列"]
-  worker["Worker：ECS Fargate，0–3 个<br/>编排、HTML 动画渲染、剪辑字幕"]
-  bedrock["Amazon Bedrock<br/>Claude Opus 5.6 / GPT-6.2 Astra<br/>分镜、动画与建模代码、审片"]
-  polly["Amazon Polly<br/>其他语言配音、备用"]
-  subgraph gpu["AgentCore Runtime · EC2 GPU 实例，按任务启停"]
-    render["Blender 渲染服务<br/>共用布景 + 每个镜头各一台"]
-    tts["Qwen3-TTS 配音服务<br/>每条普通话视频一台"]
-  end
+![StudioMaker 架构图](docs/architecture.png)
 
-  client -->|登录| cognito
-  client --> cf
-  cf -->|"/*"| site
-  cf -->|"/media/*"| media
-  cf -->|"/api/*"| api
-  api --> db
-  api -->|提交任务| sqs
-  api -->|手动生成分镜| bedrock
-  sqs --> worker
-  worker --> db
-  worker --> bedrock
-  worker -->|真实 3D| render
-  worker -->|普通话旁白| tts
-  worker --> polly
-  worker -->|上传成片| media
-  render -->|静帧、镜头片段| media
-  tts -->|旁白音频| media
-```
+可编辑的矢量图：[docs/architecture.svg](docs/architecture.svg)。
 
 图中是 `infra/`（CDK）部署的结构。用 `scripts/deploy_aws.py` 部署时没有 GPU 部分，模型调用经过 AgentCore 转发，区别见「部署」。
 
