@@ -110,31 +110,6 @@ flowchart LR
 状态依次为 `queued → planning → rendering → composing → done`；失败进入 `failed`，
 通过 `POST /api/jobs/{id}/retry` 重试。规划前 `storyboard.shots` 为空，规划后保存完整方案。
 
-## 目录
-
-| 路径 | 说明 |
-|---|---|
-| `frontend/index.html` `app.css` `app.js` | 静态前端（无构建步骤）：创作 / 模板 / 作品三个视图 |
-| `backend/studiomaker/catalog.py` | 模板、视觉风格、配音员目录 |
-| `backend/app.py` | API 服务 |
-| `backend/worker.py` | SQS 消费者（渲染任务） |
-| `backend/studiomaker/models.py`、`astra.py` | 模型目录与路由、GPT-6.2 Astra 客户端 |
-| `backend/studiomaker/claude.py` | Bedrock Runtime 客户端（自适应思考、流式） |
-| `backend/studiomaker/storyboard.py` | 分镜 + 设计规范（Pydantic 结构化输出） |
-| `backend/studiomaker/director.py` | 自由输入的自动内容编排、风格与配音方案 |
-| `backend/studiomaker/animator.py` | 镜头动画代码编写 / 报错修复 / 关键帧审片 |
-| `backend/studiomaker/renderer.py` | Playwright 逐帧渲染 HTML → MP4 |
-| `backend/studiomaker/narration.py`、`tts.py` | 全片配音（GPU 与备用切换）、Polly 单句合成 |
-| `backend/studiomaker/gpu.py` | AgentCore GPU 会话：启动、缺货切换、释放 |
-| `backend/studiomaker/realistic.py`、`render3d.py`、`blender/` | 真实 3D：提示词与调用、脚本检查与渲染、场景工具库 |
-| `backend/render_agent.py`、`backend/tts_agent.py` | 运行在 GPU 实例上的渲染服务和配音服务 |
-| `backend/studiomaker/voices/` | 普通话定制音色的录音和说明 |
-| `backend/studiomaker/compose.py` | ffmpeg 剪辑与字幕 |
-| `backend/studiomaker/pipeline.py` / `store.py` | 任务编排 / DynamoDB 状态 |
-| `backend/agent.py`、`backend/studiomaker/remote.py` | AgentCore 模型服务与 ECS 客户端 |
-| `infra/` | CDK 部署（含 GPU 渲染和配音） |
-| `scripts/deploy_aws.py` | 直接调用 AWS API 部署网页与后端（不含 GPU） |
-
 ## 真实 3D
 
 选用「真实 3D」风格时，分镜、配音和剪辑仍由普通 Worker 完成，渲染交给 AgentCore Runtime 的 GPU 实例（Instances 计算类型）。先做一份全片共用的布景（`work/<任务>/set.py`）：模型把反复出现的场景、道具、材质和默认灯光写成函数，渲染预览并自审一次，之后各镜头都调用它，保证前后一致；失败重试时沿用同一份。然后每个镜头：
@@ -207,29 +182,6 @@ HTML 动画仍用 CPU 渲染：画面简单，用 GPU 没有明显好处，也�
 - **选择与试听**：网页和 Android 的「选择配音」列出全部音色，可逐个试听；「一句话成片」传 `output.voice`，指定后视频语言随音色而定。
 - 试听文件是 `frontend/voice-<音色>.mp3`。新增或更换音色后，在 `backend/` 下运行 `python -m scripts.voice_samples [音色 ...]` 重新录制（需设置 `TTS_POOLS` 和 `MEDIA_BUCKET`）。
 - 未设置 `TTS_POOLS` 时不显示 Qwen 音色，全部使用 Polly。
-
-## Android 客户端
-
-以下步骤适用于用 CDK 部署的环境。`scripts/deploy_aws.py` 未配置 Android 应用客户端与 CodeBuild，默认隐藏 APK 下载入口。
-
-`android/` 是原生 Kotlin + Jetpack Compose（Material 3）客户端，与网页端共用同一套 API 和 Cognito 用户池：
-
-- 登录：AppAuth（OAuth2 授权码 + PKCE，Custom Tab 打开 Cognito 托管登录页），令牌用 Android Keystore 加密保存并自动刷新。
-- 创作：一句话自动成片，或使用模板与分镜编辑；可查看故事线、配音方案、时间线与制作进度。
-- 模板：关键词搜索、分类筛选、模板图标，选中即载入完整分镜。
-- 作品：缩略图列表、下拉刷新、Media3 播放、下载到「影片/StudioMaker」、分享、删除。
-- 最低 Android 10（API 29），目标 API 35。
-
-构建：Android 构建工具没有 Linux arm64 版本，因此由 CodeBuild（x86）构建并用发布密钥签名
-（密钥在 SSM Parameter Store `/studiomaker/android/*`，务必保留，否则无法发布升级版本）：
-
-```bash
-android/build.sh     # 打包源码 → CodeBuild → 签名 APK → 发布到 /media/app/StudioMaker.apk
-```
-
-下载地址：`https://<CloudFront 域名>/media/app/StudioMaker.apk`，版本信息在 `/media/app/latest.json`。
-网页登录页有扫码下载卡片，登录后顶栏「Android 客户端」会弹出二维码。二维码是静态文件 `frontend/android-qr.svg`，
-CloudFront 域名变化时运行 `.venv/bin/python scripts/make_android_qr.py https://<新域名>` 重新生成（需 `pip install segno`）。
 
 ## 部署
 
