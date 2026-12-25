@@ -1,6 +1,12 @@
 // Line icons for templates (24px grid, stroked with currentColor).
 const P = (d) => `<path d="${d}"/>`;
 export const TEMPLATE_ICONS = {
+  "drama-reunion": P("M12 20s-7.500-4.500-7.500-10.200A4 4 0 0 1 12 7.500a4 4 0 0 1 7.500 2.300C19.500 15.500 12 20 12 20zM12 7.500l-1.500 3 3 2-1.500 3"),
+  "drama-office": `<rect x="3.5" y="8" width="17" height="11.5" rx="1.5"/>` + P("M9 8V5.500h6V8M3.500 13h17M12 12v2.500"),
+  "drama-suspense": P("M20 14.500A8 8 0 1 1 10.500 4 6.500 6.500 0 0 0 20 14.500zM15 6.500h.01M18.500 9h.01"),
+  "drama-family": P("M4 11h16c0 5-3.500 8-8 8s-8-3-8-8zM9 8c-1-1.500 1-2.500 0-4M13 8c-1-1.500 1-2.500 0-4M8 21h8"),
+  "drama-comedy": `<circle cx="12" cy="12" r="8.500"/>` + P("M7.500 13c1 3 2.500 4.500 4.500 4.500s3.500-1.500 4.500-4.500zM8 9.500c.500-1 1.500-1 2 0M14 9.500c.500-1 1.500-1 2 0"),
+  "drama-costume": P("M4 9c4-1 6-4 8-5 2 1 4 4 8 5M6 9v10M18 9v10M4 19h16M9.500 19v-6h5v6"),
   "product-launch": P("M12 3c3 2 5 5.5 5 9.5L15 15H9l-2-2.5C7 8.5 9 5 12 3z") + `<circle cx="12" cy="9.5" r="1.6"/>` +
     P("M9 15l-2.5 3.5L9 18M15 15l2.5 3.5L15 18M11 18.5c0 1.5.5 2.5 1 2.5s1-1 1-2.5"),
   "app-demo": `<rect x="7" y="2.5" width="10" height="19" rx="2"/>` + P("M11 18.5h2") + `<circle cx="12" cy="10" r="2.2"/>` + P("M9 6h6"),

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.TheaterComedy
 import androidx.compose.material.icons.outlined.AccountBalance
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Business
@@ -112,17 +113,17 @@ val TemplateIcons: Map<String, ImageVector> = mapOf(
     "wedding-invite" to Icons.Outlined.FavoriteBorder,
 )
 
-fun templateIcon(id: String?) = TemplateIcons[id] ?: Icons.Outlined.AutoAwesome
+fun templateIcon(id: String?) = TemplateIcons[id] ?: if (id?.startsWith("drama-") == true) Icons.Outlined.TheaterComedy else Icons.Outlined.AutoAwesome
 
 fun hex(c: String): Color = runCatching { Color(android.graphics.Color.parseColor(c)) }.getOrDefault(Studio.LineStrong)
 
 val STATUS_TEXT = mapOf(
-    "pending" to "等待中", "voice" to "配音", "writing animation" to "编写动画", "modeling" to "3D 建模", "building set" to "搭建布景", "test render" to "试渲染", "rendering" to "渲染",
+    "pending" to "等待中", "voice" to "配音", "writing animation" to "编写动画", "modeling" to "3D 建模", "building set" to "搭建布景", "designing characters" to "设计角色", "test render" to "试渲染", "rendering" to "渲染",
     "reviewing" to "审片", "re-rendering" to "按审片修改", "editing" to "剪辑", "done" to "完成", "failed" to "失败",
     "queued" to "排队中", "planning" to "编排故事线、分镜与声音", "composing" to "合成成片",
 )
 private val STATUS_PROGRESS = mapOf(
-    "pending" to 0f, "voice" to .08f, "writing animation" to .3f, "building set" to .04f, "modeling" to .12f, "test render" to .25f, "rendering" to .55f, "reviewing" to .7f,
+    "pending" to 0f, "voice" to .08f, "writing animation" to .3f, "building set" to .04f, "designing characters" to .1f, "modeling" to .12f, "test render" to .25f, "rendering" to .55f, "reviewing" to .7f,
     "re-rendering" to .82f, "editing" to .92f, "done" to 1f, "failed" to 1f,
 )
 fun statusLabel(s: String) = STATUS_TEXT[s] ?: if (s.startsWith("fixing")) "修复渲染错误" else s.replace("rendering ", "渲染 ")
@@ -134,13 +135,17 @@ fun statusProgress(s: String) = STATUS_PROGRESS[s] ?: when {
 
 private val CJK = Regex("[\\u3040-\\u30ff\\u3400-\\u9fff\\uac00-\\ud7af]")
 
-/** Estimated shot length: narration at ~4 CJK chars or 2.5 words per second, else the shot's own seconds. */
+/** Speaking time at ~4 CJK chars or 2.5 words per second. */
+private fun speechSeconds(text: String, settings: RenderSettings): Double {
+    val cjk = CJK.findAll(text).count()
+    return (if (cjk > 0) cjk / 4.0 else text.trim().split(Regex("\\s+")).size / 2.5) * (100.0 / settings.speechRate)
+}
+
+/** Estimated shot length: what is said in it, else the shot's own seconds. */
 fun shotSeconds(shot: Shot, settings: RenderSettings): Double {
-    if (settings.narration && shot.narration.isNotBlank()) {
-        val cjk = CJK.findAll(shot.narration).count()
-        val speech = if (cjk > 0) cjk / 4.0 else shot.narration.trim().split(Regex("\\s+")).size / 2.5
-        return maxOf(3.0, speech * (100.0 / settings.speechRate) + 1)
-    }
+    val lines = shot.lines.filter { it.text.isNotBlank() }
+    if (lines.isNotEmpty()) return maxOf(2.0, shot.seconds, lines.sumOf { it.pause + speechSeconds(it.text, settings) } + .75)
+    if (settings.narration && shot.narration.isNotBlank()) return maxOf(3.0, speechSeconds(shot.narration, settings) + 1)
     return maxOf(3.0, shot.seconds)
 }
 
@@ -188,7 +193,7 @@ fun TimelineRibbon(shots: List<Shot>, settings: RenderSettings, job: Job?, onSho
                     Column(Modifier.padding(horizontal = 6.dp, vertical = 4.dp)) {
                         Text("${i + 1}", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         Text(
-                            shot.narration.ifBlank { shot.scene }, color = Color(0xFF9AA5B8), fontSize = 10.sp,
+                            shot.narration.ifBlank { shot.lines.joinToString(" ") { it.text } }.ifBlank { shot.scene }, color = Color(0xFF9AA5B8), fontSize = 10.sp,
                             maxLines = 1, overflow = TextOverflow.Ellipsis
                         )
                     }

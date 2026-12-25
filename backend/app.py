@@ -6,16 +6,17 @@ Run locally:  uvicorn app:app --port 8000
 from fastapi import Depends, FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
-from studiomaker import catalog, pipeline, store
+from studiomaker import catalog, drama, drama_api, music, pipeline, store
 from studiomaker.auth import User, current_user
 from studiomaker.models import MODELS, ModelError
 from studiomaker.director import AutomaticRequest
-from studiomaker.storyboard import Brief, Storyboard, generate_storyboard
+from studiomaker.storyboard import EMOTIONS, Brief, Storyboard, generate_storyboard
 
 MAX_ACTIVE_JOBS_PER_USER = 3
 
 
 app = FastAPI(title="StudioMaker API", docs_url="/api/docs", openapi_url="/api/openapi.json")
+app.include_router(drama_api.router)
 
 
 class RenderRequest(BaseModel):
@@ -36,7 +37,8 @@ def me(user: User = Depends(current_user)):
 @app.get("/api/catalog")
 def get_catalog(user: User = Depends(current_user)):
     return {"templates": catalog.TEMPLATES, "styles": [s.model_dump(exclude={"brief"}) for s in catalog.STYLES],
-            "voices": catalog.VOICES, "models": MODELS}
+            "voices": catalog.VOICES, "models": MODELS, "music": catalog.MUSIC,
+            "ambience": catalog.AMBIENCE, "emotions": [{"id": id, "name": name} for id, (name, _) in EMOTIONS.items()]}
 
 
 @app.post("/api/storyboard", response_model=Storyboard)
@@ -63,6 +65,8 @@ def _check_capacity(user: User) -> None:
 def _check_voice(settings: store.OutputSettings) -> None:
     if settings.voice != "auto" and not catalog.find_voice(settings.voice):
         raise HTTPException(status_code=400, detail="Unknown voice")
+    if settings.music not in ("auto", "off") and settings.music not in music.MOODS:
+        raise HTTPException(status_code=400, detail="Unknown music")
 
 
 @app.post("/api/jobs/automatic", response_model=store.Job, status_code=202)
@@ -76,8 +80,16 @@ def create_automatic_job(req: AutomaticRequest, user: User = Depends(current_use
 def create_job(req: RenderRequest, user: User = Depends(current_user)):
     if not req.storyboard.shots or len(req.storyboard.shots) > 12:
         raise HTTPException(status_code=400, detail="Storyboard needs 1-12 shots")
-    _check_capacity(user)
     _check_voice(req.settings)
+    drama.settle_sound(req.storyboard)
+    if req.storyboard.kind == "drama":
+        try:
+            drama.settle(req.storyboard)
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e))
+        if catalog.is_realistic(req.storyboard.style_id):
+            raise HTTPException(status_code=400, detail="短剧使用动画风格，请更换视觉风格")
+    _check_capacity(user)
     return pipeline.start_job(req.storyboard, owner=user.sub, settings=req.settings)
 
 

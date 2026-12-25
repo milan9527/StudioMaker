@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.studiomaker.app.data.Brand
 import com.studiomaker.app.data.Brief
 import com.studiomaker.app.data.Catalog
+import com.studiomaker.app.data.Character
 import com.studiomaker.app.data.Job
 import com.studiomaker.app.data.RenderSettings
 import com.studiomaker.app.data.Shot
@@ -127,7 +128,7 @@ class StudioViewModel(private val app: StudioApp) : ViewModel() {
             templateId = t.id, styleId = t.styleId, aspectRatio = t.aspectRatio, shots = t.shots,
             pacing = t.pacing, tone = t.tone, audience = t.audience, language = options.language, brand = t.brand,
         )
-        settings = settings.copy(narration = true)
+        settings = settings.copy(narration = true, kind = t.kind)
         stopPolling()
         job = null
         storyboard = t.storyboard
@@ -144,7 +145,7 @@ class StudioViewModel(private val app: StudioApp) : ViewModel() {
             idea = idea.trim(), templateId = o.templateId, styleId = o.styleId, aspectRatio = o.aspectRatio,
             shots = o.shots, targetSeconds = o.targetSeconds, language = o.language ?: voice?.language,
             audience = o.audience, tone = o.tone, pacing = o.pacing, narration = settings.narration, brand = o.brand,
-            model = settings.model,
+            model = settings.model, kind = if (settings.kind == "drama") "drama" else "narrated",
         )
         generating = true
         viewModelScope.launch {
@@ -191,14 +192,23 @@ class StudioViewModel(private val app: StudioApp) : ViewModel() {
         if (job?.running == true) return
         val sb = storyboard ?: return
         if (sb.shots.size >= 12) return say("最多 12 个镜头")
-        storyboard = sb.copy(shots = sb.shots + Shot())
+        storyboard = sb.copy(shots = sb.shots + Shot(seconds = if (sb.drama) 3.0 else 5.0))
+    }
+
+    fun updateCharacter(index: Int, character: Character) {
+        if (job?.running == true) return
+        val sb = storyboard ?: return
+        storyboard = sb.copy(characters = sb.characters.toMutableList().also { it[index] = character })
     }
 
     fun startRender() {
         if (generating || submitting || job?.running == true) return
         val sb = storyboard ?: return
         if (sb.shots.isEmpty()) return
-        if (sb.shots.any { it.scene.isBlank() || (settings.narration && it.narration.isBlank()) })
+        if (sb.drama) {
+            if (sb.shots.any { it.scene.isBlank() }) return say("每个镜头都需要画面描述")
+            if (sb.shots.none { shot -> shot.lines.any { it.text.isNotBlank() } }) return say("短剧至少需要一句台词")
+        } else if (sb.shots.any { it.scene.isBlank() || (settings.narration && it.narration.isBlank()) })
             return say(if (settings.narration) "每个镜头都需要画面描述和旁白" else "每个镜头都需要画面描述")
         submitting = true
         viewModelScope.launch {

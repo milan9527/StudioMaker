@@ -76,6 +76,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.studiomaker.app.BuildConfig
 import com.studiomaker.app.StudioViewModel
+import com.studiomaker.app.data.Character
+import com.studiomaker.app.data.Line
 import com.studiomaker.app.data.Shot
 import com.studiomaker.app.data.Voice
 import com.studiomaker.app.ui.theme.Studio
@@ -104,7 +106,8 @@ fun CreateScreen(vm: StudioViewModel, onPlay: (String) -> Unit, onTemplates: () 
                             Text(job.storyboard.title, style = MaterialTheme.typography.titleMedium)
                             Text(statusLabel(job.status), color = if (job.status == "failed") Studio.Err else Studio.Progress)
                             Text(
-                                if (job.settings.narration) "故事线与分镜 → 风格与配音 → 动画制作 → 合成成片"
+                                if (job.storyboard.drama || job.settings.kind == "drama") "故事与剧本 → 角色设计与配音 → 表演动画 → 配乐与合成"
+                                else if (job.settings.narration) "故事线与分镜 → 风格与配音 → 动画制作 → 合成成片"
                                 else "故事线与分镜 → 风格与画面文案 → 动画制作 → 合成成片",
                                 style = MaterialTheme.typography.bodySmall,
                             )
@@ -132,8 +135,8 @@ fun CreateScreen(vm: StudioViewModel, onPlay: (String) -> Unit, onTemplates: () 
                             val voice = vm.catalog?.voices?.firstOrNull { it.id == vm.settings.voice }
                             Text(
                                 listOfNotNull(vm.style(sb.styleId)?.name,
-                                    if (vm.settings.narration) voice?.name ?: "自动配音" else "无旁白",
-                                    if (vm.settings.narration) "语速 ${vm.settings.speechRate}%" else null,
+                                    if (sb.drama) "短剧 · ${sb.characters.size} 个角色" else if (vm.settings.narration) voice?.name ?: "自动配音" else "无旁白",
+                                    if (vm.settings.narration || sb.drama) "语速 ${vm.settings.speechRate}%" else null,
                                 ).joinToString(" · "), color = Studio.Muted, style = MaterialTheme.typography.bodySmall,
                             )
                         }
@@ -169,6 +172,7 @@ fun CreateScreen(vm: StudioViewModel, onPlay: (String) -> Unit, onTemplates: () 
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
+                if (sb.drama) item { CastCard(vm, sb.characters) }
                 itemsIndexed(sb.shots) { i, shot -> ShotCard(vm, i, shot) }
                 item {
                     OutlinedButton(onClick = vm::addShot, enabled = job?.running != true && sb.shots.size < 12, modifier = Modifier.fillMaxWidth()) {
@@ -185,7 +189,7 @@ fun CreateScreen(vm: StudioViewModel, onPlay: (String) -> Unit, onTemplates: () 
 }
 
 /** Index of the first shot card in the lazy list (composer, title, optional notice, ribbon, design). */
-private fun firstShotItem(vm: StudioViewModel) = 4 +
+private fun firstShotItem(vm: StudioViewModel) = 4 + (if (vm.storyboard?.drama == true) 1 else 0) +
     (if (vm.template(vm.fromTemplate) != null) 1 else 0) + (if (vm.job?.mode == "automatic") 1 else 0)
 
 @Composable
@@ -281,7 +285,9 @@ private fun ShotCard(vm: StudioViewModel, index: Int, shot: Shot) {
                 readOnly = vm.job?.running == true,
                 label = { Text("画面与动效") }, minLines = 3, maxLines = 8, modifier = Modifier.fillMaxWidth(),
             )
-            if (vm.settings.narration) {
+            val drama = vm.storyboard?.drama == true
+            if (drama) DialogueEditor(vm, index, shot)
+            if (!drama && vm.settings.narration) {
                 OutlinedTextField(
                     value = shot.narration, onValueChange = { vm.updateShot(index, shot.copy(narration = it)) },
                     readOnly = vm.job?.running == true,
@@ -290,14 +296,68 @@ private fun ShotCard(vm: StudioViewModel, index: Int, shot: Shot) {
             } else {
                 OutlinedTextField(
                     value = shot.seconds.toString(),
-                    onValueChange = { v -> v.toDoubleOrNull()?.let { vm.updateShot(index, shot.copy(seconds = it.coerceIn(3.0, 15.0))) } },
+                    onValueChange = { v -> v.toDoubleOrNull()?.let { vm.updateShot(index, shot.copy(seconds = it.coerceIn(if (drama) 2.0 else 3.0, 15.0))) } },
                     readOnly = vm.job?.running == true,
-                    label = { Text("镜头时长（秒，3–15）") }, singleLine = true,
+                    label = { Text(if (drama) "镜头时长（秒，台词较长时自动延长）" else "镜头时长（秒，3–15）") }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth(),
                 )
             }
+            val places = vm.catalog?.ambience.orEmpty()
+            if (places.isNotEmpty()) Dropdown("环境声", listOf<Pair<String?, String>>("" to "无") + places.map { it.id to it.name }, shot.ambience) {
+                vm.updateShot(index, shot.copy(ambience = it ?: ""))
+            }
         }
     }
+}
+
+/** The people of a short drama: name, looks and voice. */
+@Composable
+private fun CastCard(vm: StudioViewModel, characters: List<Character>) {
+    val locked = vm.job?.running == true
+    Surface(shape = RoundedCornerShape(12.dp), color = Studio.Surface, modifier = Modifier.border(1.dp, Studio.Line, RoundedCornerShape(12.dp))) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("角色", style = MaterialTheme.typography.titleMedium)
+            Text("外形决定所有镜头里的造型；每个角色用自己的声音说话。", color = Studio.Muted, style = MaterialTheme.typography.bodySmall)
+            characters.forEachIndexed { i, c ->
+                OutlinedTextField(c.name, { vm.updateCharacter(i, c.copy(name = it.take(20))) }, readOnly = locked, singleLine = true,
+                    label = { Text("名字") }, modifier = Modifier.fillMaxWidth())
+                if (!locked) VoicePicker(vm, vm.storyboard?.language, "${c.name}的声音", c.voice) { id ->
+                    val gender = vm.catalog?.voices?.firstOrNull { it.id == id }?.gender ?: c.gender
+                    vm.updateCharacter(i, c.copy(voice = id, gender = gender, voiceFixed = true))
+                }
+                OutlinedTextField(c.look, { vm.updateCharacter(i, c.copy(look = it)) }, readOnly = locked,
+                    label = { Text("外形") }, minLines = 2, maxLines = 5, modifier = Modifier.fillMaxWidth())
+            }
+        }
+    }
+}
+
+@Composable
+private fun DialogueEditor(vm: StudioViewModel, index: Int, shot: Shot) {
+    val characters = vm.storyboard?.characters.orEmpty()
+    val locked = vm.job?.running == true
+    fun set(lines: List<Line>) = vm.updateShot(index, shot.copy(lines = lines))
+    shot.lines.forEachIndexed { k, line ->
+        fun change(new: Line) = set(shot.lines.toMutableList().also { it[k] = new })
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) {
+                Dropdown("角色", characters.map { it.id to it.name }, line.speaker) { id -> if (!locked && id != null) change(line.copy(speaker = id)) }
+            }
+            Box(Modifier.weight(1f)) {
+                Dropdown("情绪", vm.catalog?.emotions.orEmpty().map { it.id to it.name }.ifEmpty { listOf(line.emotion to line.emotion) }, line.emotion) { id ->
+                    if (!locked && id != null) change(line.copy(emotion = id))
+                }
+            }
+            IconButton(onClick = { set(shot.lines.filterIndexed { i, _ -> i != k }) }, enabled = !locked, modifier = Modifier.size(28.dp)) {
+                Icon(Icons.Outlined.Close, "删除台词", tint = Studio.Muted, modifier = Modifier.size(18.dp))
+            }
+        }
+        OutlinedTextField(line.text, { change(line.copy(text = it.take(120))) }, readOnly = locked, label = { Text("台词") }, modifier = Modifier.fillMaxWidth())
+    }
+    if (shot.lines.size < 6 && characters.isNotEmpty()) TextButton(enabled = !locked, onClick = {
+        val next = characters.firstOrNull { it.id != shot.lines.lastOrNull()?.speaker } ?: characters.first()
+        set(shot.lines + Line(next.id, ""))
+    }) { Text("添加台词") }
 }
 
 @Composable
@@ -387,11 +447,16 @@ private fun Dropdown(label: String, options: List<Pair<String?, String>>, select
 @Composable
 private fun VisualOptions(vm: StudioViewModel) {
     val o = vm.options
+    val drama = vm.settings.kind == "drama"
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column {
+            SectionLabel("类型")
+            Segmented(listOf("narrated" to "旁白视频", "drama" to "短剧"), if (drama) "drama" else "narrated") { vm.settings = vm.settings.copy(kind = it ?: "narrated") }
+        }
         Column {
             SectionLabel("视觉风格")
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                val styles = listOf(null) + (vm.catalog?.styles ?: emptyList())
+                val styles = listOf(null) + (vm.catalog?.styles ?: emptyList()).filter { !drama || it.renderer != "blender" }
                 styles.forEach { s ->
                     val selected = o.styleId == s?.id
                     Column(
@@ -432,11 +497,15 @@ private val LANGUAGES = listOf<Pair<String?, String>>(
     "ja-JP" to "日语", "ko-KR" to "韩语", "fr-FR" to "法语", "de-DE" to "德语", "es-ES" to "西班牙语", "pt-BR" to "葡萄牙语",
 )
 
-/** Shows the chosen narrator; the dialog lists the voices of one language with a preview of each. */
+/** Shows the chosen voice, of the narrator or of a character; the dialog lists the voices of one language with a preview of each. */
 @Composable
-private fun VoicePicker(vm: StudioViewModel, language: String?) {
-    val voices = vm.catalog?.voices ?: return
-    val current = voices.firstOrNull { it.id == vm.settings.voice }
+private fun VoicePicker(
+    vm: StudioViewModel, language: String?, label: String = "配音员", selected: String = vm.settings.voice,
+    onSelect: (String) -> Unit = { vm.settings = vm.settings.copy(voice = it) },
+) {
+    val forCharacter = label != "配音员"
+    val voices = vm.catalog?.voices?.let { all -> if (forCharacter) all.sortedByDescending { it.role } else all } ?: return
+    val current = voices.firstOrNull { it.id == selected }
     var open by remember { mutableStateOf(false) }
     var playing by remember { mutableStateOf<String?>(null) }
     val player = remember { android.media.MediaPlayer() }
@@ -456,7 +525,7 @@ private fun VoicePicker(vm: StudioViewModel, language: String?) {
         }.onFailure { playing = null }
     }
     Column {
-        SectionLabel("配音员")
+        SectionLabel(label)
         OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
             Text(current?.name ?: "自动", modifier = Modifier.weight(1f))
             Text("试听与更换", color = Studio.Accent, fontSize = 12.sp)
@@ -468,18 +537,18 @@ private fun VoicePicker(vm: StudioViewModel, language: String?) {
     AlertDialog(
         onDismissRequest = { stop(); open = false },
         confirmButton = { TextButton(onClick = { stop(); open = false }) { Text("完成") } },
-        title = { Text("选择配音") },
+        title = { Text(if (forCharacter) label else "选择配音") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (languages.size > 1) Dropdown("语言", LANGUAGES.filter { it.first in languages }, shown) { shown = it }
                 LazyColumn(Modifier.heightIn(max = 380.dp)) {
-                    items(listOf<Voice?>(null) + voices.filter { it.language == shown }) { voice ->
+                    items((if (forCharacter) emptyList<Voice?>() else listOf<Voice?>(null)) + voices.filter { it.language == shown }) { voice ->
                         val id = voice?.id ?: "auto"
                         Row(
-                            Modifier.fillMaxWidth().clickable { vm.settings = vm.settings.copy(voice = id) },
+                            Modifier.fillMaxWidth().clickable { onSelect(id) },
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            RadioButton(selected = vm.settings.voice == id, onClick = { vm.settings = vm.settings.copy(voice = id) })
+                            RadioButton(selected = selected == id, onClick = { onSelect(id) })
                             Column(Modifier.weight(1f)) {
                                 Text(voice?.name ?: "自动", fontSize = 14.sp)
                                 val note = if (voice == null) "根据内容挑选合适的声音" else voice.description
@@ -500,8 +569,10 @@ private fun VoicePicker(vm: StudioViewModel, language: String?) {
 private fun SoundOptions(vm: StudioViewModel) {
     val s = vm.settings
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        SwitchRow("旁白配音", s.narration) { vm.settings = s.copy(narration = it) }
-        if (!s.narration) {
+        MixOptions(vm)
+        val drama = s.kind == "drama"
+        if (!drama) SwitchRow("旁白配音", s.narration) { vm.settings = s.copy(narration = it) }
+        if (!drama && !s.narration) {
             Text("关闭旁白后，画面文字承担叙述，每个镜头由模型决定时长。", color = Studio.Muted, style = MaterialTheme.typography.bodySmall)
             return@Column
         }
@@ -510,7 +581,7 @@ private fun SoundOptions(vm: StudioViewModel) {
             val voice = vm.catalog?.voices?.firstOrNull { it.id == s.voice }
             if (lang != null && voice != null && voice.language != lang) vm.settings = s.copy(voice = "auto")
         }
-        VoicePicker(vm, vm.options.language)
+        if (!drama) VoicePicker(vm, vm.options.language)
         Column {
             SectionLabel("语速 ${s.speechRate}%")
             Slider(value = s.speechRate.toFloat(), onValueChange = { vm.settings = s.copy(speechRate = (it / 5).toInt() * 5) }, valueRange = 70f..140f, steps = 13)
@@ -521,6 +592,16 @@ private fun SoundOptions(vm: StudioViewModel) {
             Segmented(listOf("s" to "小", "m" to "中", "l" to "大"), s.subtitleSize) { vm.settings = s.copy(subtitleSize = it ?: "m") }
         }
     }
+}
+
+/** Music and effects, for every kind of video. */
+@Composable
+private fun MixOptions(vm: StudioViewModel) {
+    val s = vm.settings
+    val moods = vm.catalog?.music.orEmpty()
+    if (moods.isEmpty()) return
+    Dropdown("配乐", listOf<Pair<String?, String>>("auto" to "自动搭配", "off" to "关闭") + moods.map { it.id to it.name }, s.music) { vm.settings = s.copy(music = it ?: "auto") }
+    SwitchRow("音效与环境声", s.sounds) { vm.settings = s.copy(sounds = it) }
 }
 
 @Composable
@@ -550,12 +631,19 @@ private fun OutputOptions(vm: StudioViewModel) {
         vm.catalog?.models?.takeIf { it.isNotEmpty() }?.let { models ->
             Column { SectionLabel("生成模型"); Segmented(models.map { it.id to it.name }, models.firstOrNull { it.id == s.model }?.id ?: models.first().id) { vm.settings = s.copy(model = it ?: "claude") } }
         }
-        if (vm.automatic && vm.catalog?.styles?.any { it.renderer == "blender" } == true) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        val drama = s.kind == "drama"
+        if (vm.automatic) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            SectionLabel("类型")
+            Segmented(listOf("auto" to "自动", "narrated" to "旁白视频", "drama" to "短剧"), s.kind) { vm.settings = s.copy(kind = it ?: "auto") }
+            if (drama) Text("自动写剧本、设计角色，由角色自己开口说话，通常 20–40 分钟完成。", color = Studio.Muted, fontSize = 12.sp)
+        }
+        if (vm.automatic && !drama && vm.catalog?.styles?.any { it.renderer == "blender" } == true) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             SectionLabel("画面")
             Segmented(listOf("auto" to "自动", "animation" to "动画", "realistic" to "真实 3D"), s.look) { vm.settings = s.copy(look = it ?: "auto") }
             if (s.look == "realistic") Text("三维建模和光线追踪，约需 30–60 分钟；不适合人物和动物。", color = Studio.Muted, fontSize = 12.sp)
         }
-        if (vm.automatic) VoicePicker(vm, null)
+        if (vm.automatic && !drama) VoicePicker(vm, null)
+        if (vm.automatic) MixOptions(vm)
         Column { SectionLabel("分辨率"); Segmented(listOf("720p" to "720p", "1080p" to "1080p"), s.resolution) { vm.settings = s.copy(resolution = it ?: "1080p") } }
         Column { SectionLabel("帧率"); Segmented(listOf("24" to "24 fps", "30" to "30 fps"), s.fps.toString()) { vm.settings = s.copy(fps = it?.toInt() ?: 30) } }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

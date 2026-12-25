@@ -1,0 +1,217 @@
+{
+  "title": "雨夜故人",
+  "language": "zh-CN",
+  "voice_gender": "male",
+  "voice": "",
+  "aspect_ratio": "9:16",
+  "design": "Modern webtoon / anime drama: clean dark outlines of varying weight, cel shading with one shadow tone and a thin rim light, expressive large eyes, head-to-body ratio 1:6.5, layered hair with highlights. Palette: night blue #101A2B (shadows), rain teal #2F4A5E (outdoor light), aged wood #5A3A26 (interior), candle amber #F2A64B (key light), blood-red #B3262E (danger accent), paper cream #EAD9B8 (highlights). Recurring set: small old wooden inn at night; double lattice door at back left, rain and blue street beyond; long worn counter on the right with one candle, a row of clay wine jars on shelves behind it, dark ceiling beams, two empty tables. Warm candlelight from the right, cold blue light from the door. The jade token is a pale green half-disc #9CC5A1, jagged on its broken edge, carved with half a crane, about 12% of frame width in medium shots. Faces stay in the upper 65% of the frame, leaving the bottom 20% clear for subtitles. Motion is restrained: slow push-ins, eased gestures, flickering candle, constant slanting rain; hard cuts between shots. No on-screen text except a shop sign.",
+  "shots": [
+    {
+      "scene": "Rainy night, full shot inside the inn. The lattice door at back left stands open, blue rain slanting behind it, a wooden sign reading 客栈 swinging outside. Shen Yan, masked, straw hat dripping, walks in from the left and stops at mid-frame, facing right. Old Qin stands behind the counter at right, lit by one candle, wiping a wine cup without looking up. Lightning briefly outlines the boy. Qin's eyes lift for a moment, then return to the cup. Slow push-in towards the two of them.",
+      "narration": "",
+      "seconds": 6.0,
+      "lines": [
+        {
+          "speaker": "yan",
+          "text": "掌柜的，跟你打听个死人。",
+          "emotion": "calm",
+          "pause": 0.8
+        },
+        {
+          "speaker": "qin",
+          "text": "雨夜不谈死人。客官，喝酒？",
+          "emotion": "calm",
+          "pause": 0.6
+        }
+      ],
+      "ambience": "storm",
+      "music": ""
+    },
+    {
+      "scene": "Night, at the counter, medium over-the-shoulder shot. Old Qin's shoulder and white topknot frame the right foreground; Shen Yan stands at left facing him, straw hat now hanging on his back, eyes burning above the black mask. He leans forward and rests one hand on the counter. Qin keeps wiping the cup in slow circles, then turns his head slightly towards the camera, his smile gone, eyes narrowed in warning. The candle between them flickers and shadows sway over the wine jars.",
+      "narration": "",
+      "seconds": 6.0,
+      "lines": [
+        {
+          "speaker": "yan",
+          "text": "十年前，沈家十三口，一夜灭门。",
+          "emotion": "calm",
+          "pause": 0.4
+        },
+        {
+          "speaker": "yan",
+          "text": "凶手是谁？",
+          "emotion": "angry",
+          "pause": 0.5
+        },
+        {
+          "speaker": "qin",
+          "text": "问这话的人，都没走出过这条街。",
+          "emotion": "calm",
+          "pause": 0.8
+        }
+      ],
+      "ambience": "rain",
+      "music": ""
+    },
+    {
+      "scene": "Close shot of the counter top, candle at right. The half-disc jade token slides in from the left under Shen Yan's fingertips and stops in the candlelight, its half crane glinting, jagged edge visible. The view tilts up to a medium two-shot: Yan at left, watching closely; Old Qin at right, his wiping hand frozen in mid-circle, eyes wide, the cup trembling slightly. Qin looks from the token to the boy's eyes, recognising someone. Yan's brows tighten as he notices the reaction.",
+      "narration": "",
+      "seconds": 6.0,
+      "lines": [
+        {
+          "speaker": "yan",
+          "text": "那这个，你总认得吧？",
+          "emotion": "calm",
+          "pause": 0.6
+        },
+        {
+          "speaker": "qin",
+          "text": "……哪儿来的？",
+          "emotion": "scared",
+          "pause": 1.0
+        },
+        {
+          "speaker": "yan",
+          "text": "我爹的遗物。",
+          "emotion": "sad",
+          "pause": 0.4
+        }
+      ],
+      "ambience": "rain",
+      "music": ""
+    },
+    {
+      "scene": "Tight close-up of Old Qin, face filling the upper half of the frame, candlelight on the right cheek, blue shadow on the left. He lowers his eyes and begins wiping the wine cup again, slowly, as if nothing happened, and speaks almost casually. On the last words he raises his eyes straight at the boy. Cut within the shot to an extreme close-up of Shen Yan above his mask: pupils shrink, brows lift, a raindrop slides from his fringe, the candle flame reflected in his eyes shivers.",
+      "narration": "",
+      "seconds": 7.0,
+      "lines": [
+        {
+          "speaker": "qin",
+          "text": "你爹没死，他只是不想见你。",
+          "emotion": "calm",
+          "pause": 1.2
+        },
+        {
+          "speaker": "yan",
+          "text": "你说什么？",
+          "emotion": "surprised",
+          "pause": 1.0
+        }
+      ],
+      "ambience": "rain",
+      "music": "none"
+    },
+    {
+      "scene": "Medium close two-shot across the counter. Shen Yan at left pulls his black mask down to his neck, revealing a young face with a small scar on the chin, jaw tight, eyes wet and furious; he leans in towards Old Qin. Qin at right does not step back. He sets the wine cup gently upside down on the counter beside the jade token and looks at it, shoulders sinking. Slow push-in on Qin as he answers; behind him the candle dims. Yan's anger drains into shock and he straightens slowly.",
+      "narration": "",
+      "seconds": 8.0,
+      "lines": [
+        {
+          "speaker": "yan",
+          "text": "我在他坟前跪了十年！",
+          "emotion": "angry",
+          "pause": 0.3
+        },
+        {
+          "speaker": "yan",
+          "text": "那坟里埋的，是谁？",
+          "emotion": "angry",
+          "pause": 0.4
+        },
+        {
+          "speaker": "qin",
+          "text": "我儿子。",
+          "emotion": "sad",
+          "pause": 1.5
+        }
+      ],
+      "ambience": "rain",
+      "music": "sad"
+    },
+    {
+      "scene": "Full shot towards the door at back left. The lattice doors swing open, blue light and rain pour in, and the dark silhouette of Shen Che stands on the threshold in a grey cloak, the matching half-disc of jade hanging at his belt. Shen Yan, unmasked, in the right foreground, turns round to face him and goes still. Che steps inside; amber light reveals his grey-streaked hair and the cloth over his left eye. Cut to closer framing of both faces: the father's gaze softens, then drops; the son's lips tremble.",
+      "narration": "",
+      "seconds": 8.0,
+      "lines": [
+        {
+          "speaker": "che",
+          "text": "砚儿，你长高了。",
+          "emotion": "tender",
+          "pause": 1.5
+        },
+        {
+          "speaker": "yan",
+          "text": "为什么不肯见我？",
+          "emotion": "sad",
+          "pause": 0.9
+        },
+        {
+          "speaker": "che",
+          "text": "见你一面，你就多一分死。",
+          "emotion": "sad",
+          "pause": 0.7
+        }
+      ],
+      "ambience": "storm",
+      "music": ""
+    },
+    {
+      "scene": "Medium shot, three figures: Shen Che at left by the closed lattice door, Shen Yan at centre, Old Qin behind the counter at right. Red lantern glows appear one by one outside the paper lattice, staining their faces red. Che looks sideways at the door, tense. Qin lowers his head and the candle goes out, leaving only red and blue light. Yan raises his mask over his face and turns to the door, eyes steady. Slow push-in to his eyes; all lanterns outside stop moving at once. Hold on his stare.",
+      "narration": "",
+      "seconds": 9.0,
+      "lines": [
+        {
+          "speaker": "che",
+          "text": "凶手等了十年，就等你来找我。",
+          "emotion": "scared",
+          "pause": 0.8
+        },
+        {
+          "speaker": "yan",
+          "text": "那正好，不用我去找了。",
+          "emotion": "calm",
+          "pause": 0.9
+        },
+        {
+          "speaker": "yan",
+          "text": "爹，这一次，我不躲。",
+          "emotion": "calm",
+          "pause": 0.8
+        }
+      ],
+      "ambience": "storm",
+      "music": "tense"
+    }
+  ],
+  "storyline": "开端：雨夜，蒙面少年沈砚走进客栈，向老掌柜打听十年前沈家灭门案的凶手，掌柜以酒岔开，暗含警告。发展：沈砚亮出半块玉佩，掌柜擦杯的手停住，随后道出“你爹没死，他只是不想见你”。沈砚扯下面巾质问坟中是谁，掌柜答：是我儿子。转折：门被推开，独眼的父亲沈澈归来，坦言不见是为了护他。结尾：门外红灯逐一亮起，凶手循着少年的踪迹而来，沈砚重新蒙面，立誓不再躲。故事停在开门之前。",
+  "style_id": "comic",
+  "kind": "drama",
+  "characters": [
+    {
+      "id": "yan",
+      "name": "沈砚",
+      "gender": "male",
+      "voice": "role-teen-boy",
+      "look": "Boy of 17, lean and upright, light warm skin, sharp brows, large dark brown eyes, small scar on the chin. Black hair in a high ponytail with wet loose fringe, tied with a red cord #B3262E. Black cloth mask #1B1B22 over nose and mouth, dark indigo robe #26365A with narrow sleeves, black belt and boots. Distinguishing item: round straw hat #B08A4F, worn on arrival, then hanging on his back.",
+      "voice_fixed": false
+    },
+    {
+      "id": "qin",
+      "name": "秦掌柜",
+      "gender": "male",
+      "voice": "role-grandpa",
+      "look": "Man of 72, short, slightly stooped and round-shouldered, tanned wrinkled skin, drooping white eyebrows, narrow calm eyes, short white goatee. White hair in a small topknot with a wooden pin. Brown innkeeper's robe #7A5233 with rolled sleeves, cream apron #EAD9B8 tied at the waist. Distinguishing item: a grey wiping cloth #9A9A92 in one hand and a small white porcelain wine cup in the other.",
+      "voice_fixed": false
+    },
+    {
+      "id": "che",
+      "name": "沈澈",
+      "gender": "male",
+      "voice": "role-villain",
+      "look": "Man of 45, tall and broad-shouldered but gaunt, pale weathered skin, hollow cheeks, short black stubble, right eye dark brown like his son's. Long black hair with grey streaks at the temples, half tied back. Long ash-grey hooded cloak #6E747C, hood down, over a plain black robe #1E2024. Distinguishing items: a dark cloth strip #3A2A2A covering his left eye, and a pale green half-disc jade #9CC5A1 hanging at his belt.",
+      "voice_fixed": false
+    }
+  ],
+  "music": "chinese"
+}

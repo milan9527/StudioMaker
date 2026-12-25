@@ -47,6 +47,7 @@ def check_script(code: str) -> list[str]:
         return [f"SyntaxError: {e.msg} (line {e.lineno})"]
     errors = []
     allowed_ops = {id(n.value) for n in ast.walk(tree) if isinstance(n, ast.Attribute) and n.attr in OPERATORS}
+    allowed_ops |= {id(n) for n in ast.walk(tree) if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name) and n.value.id == "bmesh"}
     for node in ast.walk(tree):
         line = getattr(node, "lineno", 0)
         if isinstance(node, (ast.Import, ast.ImportFrom)):

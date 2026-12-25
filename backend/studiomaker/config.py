@@ -22,6 +22,7 @@ POLLY_REGION = os.getenv("POLLY_REGION", "us-east-1")
 
 # Shared state (DynamoDB, SQS and S3)
 JOBS_TABLE = os.getenv("JOBS_TABLE", "studiomaker-jobs")
+SERIES_TABLE = os.getenv("SERIES_TABLE", "studiomaker-series")
 JOBS_QUEUE_URL = os.getenv("JOBS_QUEUE_URL", "")
 # AgentCore runtimes with GPUs for photorealistic (Blender) shots, in order of preference:
 # "<runtime ARN>=<capacity provider id>,...". Empty hides that style and its templates.

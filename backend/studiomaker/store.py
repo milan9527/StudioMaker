@@ -24,6 +24,9 @@ class OutputSettings(BaseModel):
     fps: Literal[24, 30] = 30
     quality: Literal["standard", "fine", "ultra"] = "fine"
     voice: str = "auto"                                # voice id from the catalog, or "auto"
+    kind: Literal["auto", "narrated", "drama"] = "auto"         # automatic jobs: narrated video or short drama
+    music: str = "auto"                                # mood id, "auto" (the storyboard's choice) or "off"
+    sounds: bool = True                                # effects and ambience
 
 
 class RenderSettings(OutputSettings):

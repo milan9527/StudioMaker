@@ -15,7 +15,7 @@ only = set(sys.argv[1:])
 def gen(t):
     t0 = time.time()
     brief = Brief(idea=t.example, template_id=t.id, style_id=t.style_id, aspect_ratio=t.aspect_ratio,
-                  shots=t.shots, pacing=t.pacing, tone=t.tone, audience=t.audience, language="zh-CN",
+                  shots=t.shots, pacing=t.pacing, tone=t.tone, audience=t.audience, language="zh-CN", kind=t.kind,
                   brand=Brand(**t.brand.model_dump()))
     for attempt in range(3):
         try:

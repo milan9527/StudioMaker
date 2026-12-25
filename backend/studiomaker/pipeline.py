@@ -8,16 +8,19 @@ import shutil
 import time
 import traceback
 import uuid
+import zlib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import boto3
 from botocore.exceptions import ClientError
 
-from . import animator, catalog, compose, config, director, narration, realistic, renderer, store
+from . import (animator, cast, catalog, compose, config, director, drama, lipsync, narration, realistic, renderer,
+               soundtrack, store, studio)
 from .store import QUALITY, Job, RenderSettings, ShotState
 from .storyboard import Storyboard
 
+DRAMA_TAIL = 0.45        # seconds after the last word of a shot before the cut
 _sqs = boto3.client("sqs", region_name=config.AWS_REGION)
 _s3 = boto3.client("s3", region_name=config.AWS_REGION)
 
@@ -108,13 +111,68 @@ def _approve(gpu: realistic.Renderer, first: tuple[list, str], review, rounds: i
         script = revised
 
 
+def _saved(job: Job, name: str) -> str:
+    """A text file kept from an earlier run of this job, or ""."""
+    try:
+        return _s3.get_object(Bucket=config.MEDIA_BUCKET, Key=_work_key(job.id, name))["Body"].read().decode()
+    except ClientError:
+        return ""
+
+
+def _build_cast(job: Job) -> str:
+    """Draw the characters and places of a drama once and return them as a script for every shot."""
+    code = _saved(job, "cast.js")
+    if code:                   # a retry must match the shots that are already finished
+        return code
+    for index, shot in enumerate(job.shots):
+        if shot.status != "done":
+            store.update_shot(job.id, index, "designing characters")
+    sb, settings = job.storyboard, job.settings
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        drawings = [pool.submit(studio.draw, sb, thing, settings.quality, settings.model) for thing in [*sb.characters, *sb.places]]
+        code = cast.library([drawing.result()[0] for drawing in drawings])
+    _s3.put_object(Bucket=config.MEDIA_BUCKET, Key=_work_key(job.id, "cast.js"), Body=code.encode(),
+                   ContentType="text/javascript; charset=utf-8")
+    return code
+
+
+def _extras(job: Job, library: str) -> list[dict]:
+    """Instructions that go with every shot of the video besides the storyboard."""
+    texts = []
+    sb = job.storyboard
+    if job.settings.sounds:
+        comment = "# sound: knock 1.20" if catalog.is_realistic(sb.style_id) else "<!-- sound: knock 1.20 --> or, in a script, // sound: knock 1.20"
+        texts.append(soundtrack.effects_brief(comment))
+    blocks = [{"type": "text", "text": text} for text in texts]
+    if sb.kind == "drama":
+        blocks += studio.briefing(sb, library)
+    if blocks:
+        blocks[-1] = {**blocks[-1], "cache_control": {"type": "ephemeral"}}
+    return blocks
+
+
+def _add_sound(job: Job, segments: list[Path], video: Path, out: Path) -> Path:
+    """Put music, ambience and effects under the finished video."""
+    sb, settings, shots = job.storyboard, job.settings, []
+    for index, (shot, segment) in enumerate(zip(sb.shots, segments)):
+        duration = compose.probe_duration(segment)
+        mood = shot.music or sb.music if settings.music == "auto" else settings.music
+        name = f"shot_{index}.py" if catalog.is_realistic(sb.style_id) else f"shot_{index}.html"
+        shots.append(soundtrack.ShotSound(
+            duration, music=mood, ambience=shot.ambience if settings.sounds else "",
+            cues=soundtrack.cues(_saved(job, name), duration) if settings.sounds else []))
+    try:
+        return soundtrack.add(video, shots, out, seed=zlib.crc32(job.id.encode()) % 10000)
+    except Exception:          # better a video without music than none
+        traceback.print_exc()
+        return video
+
+
 def _build_set(job: Job) -> str:
     """Model the places and props that recur in the video once, so that every shot shows the same ones."""
-    key = _work_key(job.id, "set.py")
-    try:       # a retry must match the shots that are already finished
-        return _s3.get_object(Bucket=config.MEDIA_BUCKET, Key=key)["Body"].read().decode()
-    except ClientError:
-        pass
+    code = _saved(job, "set.py")
+    if code:                   # a retry must match the shots that are already finished
+        return code
     waiting = [i for i, shot in enumerate(job.shots) if shot.status != "done"]
     if len(waiting) < 2 or len(waiting) < len(job.shots):
         return ""
@@ -131,11 +189,11 @@ def _build_set(job: Job) -> str:
         return ""
     finally:
         gpu.close()
-    _s3.put_object(Bucket=config.MEDIA_BUCKET, Key=key, Body=code.encode(), ContentType="text/x-python; charset=utf-8")
+    _s3.put_object(Bucket=config.MEDIA_BUCKET, Key=_work_key(job.id, "set.py"), Body=code.encode(), ContentType="text/x-python; charset=utf-8")
     return code
 
 
-def _animate_realistic(job: Job, index: int, duration: float, clip: Path, library: str = "") -> str:
+def _animate_realistic(job: Job, index: int, duration: float, clip: Path, library: str = "", extra: list[dict] = ()) -> str:
     """The model builds a Blender scene, checks test stills, and only then is the full shot path-traced."""
     sb, settings = job.storyboard, job.settings
     size = (duration, *config.RESOLUTIONS[sb.aspect_ratio])
@@ -148,7 +206,7 @@ def _animate_realistic(job: Job, index: int, duration: float, clip: Path, librar
 
     try:
         status("modeling")
-        first = realistic.write_shot(sb, index, *size, **args, library=library)
+        first = realistic.write_shot(sb, index, *size, **args, library=library, extra=extra)
         # stills are cheap next to the full render: always review at least once
         script = _approve(gpu, first, realistic.review, review_rounds + 1, size, status, args)
         status("rendering 0%")
@@ -168,44 +226,14 @@ def _animate_realistic(job: Job, index: int, duration: float, clip: Path, librar
         gpu.close()
 
 
-def _animate(job: Job, index: int, duration: float, clip: Path) -> str:
-    """Use the same model to write the shot, fix render errors and review keyframes."""
-    sb, settings = job.storyboard, job.settings
-    width, height = config.RESOLUTIONS[sb.aspect_ratio]          # CSS layout size
-    scale = 1.5 if settings.resolution == "1080p" else 1.0       # output pixels = CSS * scale
-    effort, review_rounds = QUALITY[settings.quality]
-
-    def render(doc: str, out: Path) -> renderer.RenderResult:
-        return renderer.render(doc, duration, width, height, out, fps=settings.fps, scale=scale)
-
-    store.update_shot(job.id, index, "writing animation")
-    messages, html = animator.write_shot(sb, index, duration, width, height, effort=effort, model=settings.model)
-    result = None
-    for attempt in range(config.MAX_FIX_ATTEMPTS + 1):
-        store.update_shot(job.id, index, "rendering")
-        result = render(html, clip)
-        if not result.errors:
-            break
-        if attempt == config.MAX_FIX_ATTEMPTS:
-            raise RuntimeError("; ".join(result.errors[:3]))
-        store.update_shot(job.id, index, f"fixing ({attempt + 1})")
-        messages, html = animator.fix_errors(messages, result.errors, effort=effort, model=settings.model)
-
-    for _ in range(review_rounds):
-        store.update_shot(job.id, index, "reviewing")
-        messages, revised = animator.review(messages, result.keyframes, effort=effort, model=settings.model)
-        if revised is None:
-            break
-        store.update_shot(job.id, index, "re-rendering")
-        retry = render(revised, clip.with_suffix(".rev.mp4"))
-        if retry.errors:  # keep the version that rendered cleanly
-            break
-        clip.with_suffix(".rev.mp4").replace(clip)
-        html, result = revised, retry
-    return html
+def _animate(job: Job, index: int, duration: float, clip: Path, library: str = "", extra: list[dict] = (),
+             speech: narration.Speech | None = None) -> str:
+    source, _ = studio.shoot(job.storyboard, index, duration, clip, job.settings, library, extra, speech,
+                             on_status=lambda text: store.update_shot(job.id, index, text))
+    return source
 
 
-def _render_shot(job: Job, index: int, work: Path, voice: narration.Narration, library: str = "") -> Path:
+def _render_shot(job: Job, index: int, work: Path, voice: narration.Narration, library: str = "", extra: list[dict] = ()) -> Path:
     sb, settings = job.storyboard, job.settings
     shot = sb.shots[index]
     segment = work / f"segment_{index}.mp4"
@@ -216,28 +244,33 @@ def _render_shot(job: Job, index: int, work: Path, voice: narration.Narration, l
         except ClientError:
             pass  # segment expired or missing; render again
 
-    voice_over = None
-    if settings.narration and shot.narration.strip():
-        # Narration first: the shot lasts as long as its voice-over
+    is_drama = sb.kind == "drama"
+    tail = DRAMA_TAIL if is_drama else compose.TAIL_PADDING
+    if shot.lines if is_drama else settings.narration and shot.narration.strip():
         store.update_shot(job.id, index, "voice")
-        voice_over = voice.line(index)
-        duration = compose.NARRATION_DELAY + compose.probe_duration(voice_over) + compose.TAIL_PADDING
+    speech = voice.speech(index)         # speech first: a shot lasts at least as long as what is said in it
+    if is_drama:
+        duration = max(2.0, shot.seconds, speech.end + tail if speech else 0)
     else:
-        duration = shot.seconds
-    duration = round(max(config.MIN_SHOT_SECONDS, duration), 2)
+        duration = max(config.MIN_SHOT_SECONDS, speech.end + tail if speech else shot.seconds)
+    duration = round(duration, 2)
 
     clip = work / f"shot_{index}_clip.mp4"
     if catalog.is_realistic(sb.style_id):
-        source, name, kind = _animate_realistic(job, index, duration, clip, library), f"shot_{index}.py", "text/x-python"
+        source, name, kind = _animate_realistic(job, index, duration, clip, library, extra), f"shot_{index}.py", "text/x-python"
     else:
-        source, name, kind = _animate(job, index, duration, clip), f"shot_{index}.html", "text/html"
+        source, name, kind = _animate(job, index, duration, clip, library, extra, speech), f"shot_{index}.html", "text/html"
     _s3.put_object(Bucket=config.MEDIA_BUCKET, Key=_work_key(job.id, name),
                    Body=source.encode(), ContentType=f"{kind}; charset=utf-8")
 
     store.update_shot(job.id, index, "editing")
     width, height = config.output_size(sb.aspect_ratio, settings.resolution)
-    compose.render_segment(clip, voice_over, shot.narration, segment, width=width, height=height,
-                           fps=settings.fps, subtitles=settings.subtitles, subtitle_size=settings.subtitle_size)
+    style = {}
+    if is_drama:        # straight cuts within the story, and a subtitle colour for each character
+        style = dict(colors={c.id: color for c, color in zip(sb.characters, compose.SPEAKER_COLORS)}, tail=tail,
+                     fade_in=compose.FADE if index == 0 else 0, fade_out=0.5 if index == len(sb.shots) - 1 else 0)
+    compose.render_segment(clip, speech, segment, width=width, height=height, fps=settings.fps,
+                           subtitles=settings.subtitles, subtitle_size=settings.subtitle_size, **style)
     _s3.upload_file(str(segment), config.MEDIA_BUCKET, _work_key(job.id, segment.name))
     store.update_shot(job.id, index, "done")
     return segment
@@ -251,11 +284,11 @@ def run_job(job_id: str) -> None:
     work = config.WORK_DIR / job_id
     work.mkdir(parents=True, exist_ok=True)
     errors: list[str] = []
-    library = ""
+    library, extra = "", []
 
     def task(index: int) -> Path | None:
         try:
-            return _render_shot(job, index, work, voice, library)
+            return _render_shot(job, index, work, voice, library, extra)
         except Exception as e:  # keep other shots going; report per shot
             traceback.print_exc()
             store.update_shot(job_id, index, "failed", str(e)[:500])
@@ -275,8 +308,12 @@ def run_job(job_id: str) -> None:
         store.update_job(job_id, status="rendering", error=None)
         voice = narration.Narration(job_id, job.storyboard, job.settings,      # speaks while the set is being built
                                     [i for i, s in enumerate(job.shots) if s.status != "done"], work)
-        if catalog.is_realistic(job.storyboard.style_id):
+        if job.storyboard.kind == "drama":
+            drama.settle(job.storyboard)
+            library = _build_cast(job)
+        elif catalog.is_realistic(job.storyboard.style_id):
             library = _build_set(job)
+        extra = _extras(job, library)
         with ThreadPoolExecutor(max_workers=config.MAX_PARALLEL_SHOTS) as pool:
             segments = list(pool.map(task, range(len(job.storyboard.shots))))
         if errors:
@@ -285,6 +322,7 @@ def run_job(job_id: str) -> None:
 
         store.update_job(job_id, status="composing")
         final = compose.concat_segments(segments, work / "final.mp4")
+        final = _add_sound(job, segments, final, work / "sound.mp4")
         thumb = compose.make_thumbnail(final, work / "thumbnail.jpg")
         _s3.upload_file(str(final), config.MEDIA_BUCKET, _media_key(job_id, "final.mp4"),
                         ExtraArgs={"ContentType": "video/mp4"})

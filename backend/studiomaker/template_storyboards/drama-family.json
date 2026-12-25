@@ -1,0 +1,211 @@
+{
+  "title": "少放盐，切细点",
+  "language": "zh-CN",
+  "voice_gender": "female",
+  "voice": "",
+  "aspect_ratio": "9:16",
+  "design": "Modern webtoon drama: confident dark outlines #2B2233 of varying weight, cel shading with one shadow tone plus rim light, expressive large eyes, head-to-body ratio 1:6.5. Palette: night blue #2F3E5C (city, loneliness), lamp amber #F4B860 (home), cream #FFF3DC (walls, paper), festive red #C8402F, wood brown #7A4E35. Recurring sets: Yuan's cramped city flat with a grey fridge and a window of lit towers; Grandma's old kitchen with a brick wood stove at left, dark wooden cupboard at right, small snowy window at centre and hanging amber bulb; the adjoining main room with a round wooden table and red paper-cuts. Recurring props: squat brown glazed pickle jar with red cloth lid tied by string; worn blue-covered notebook with yellowed pages and shaky pencil handwriting. Heads about 18% of frame height in medium shots, 35% in close-ups. Handwriting: Noto Serif CJK SC, about 4% of frame height. Keep the bottom 18% clear. Motion: slow ease-in-out, gentle push-ins, drifting steam and snow, soft cross-dissolves.",
+  "shots": [
+    {
+      "scene": "Late autumn night. A diagonal comic-panel split fills the frame. Upper panel: medium close-up of Yuan at screen left in his cold blue city flat, phone at his ear, facing right, frowning; behind him the open grey fridge is crammed with brown pickle jars with red cloth lids. Lower panel: Grandma at screen right in her amber kitchen, old phone at her ear, facing left, smiling eagerly. Yuan throws up his free hand in irritation. On his last line her smile stops and her eyes widen. Slow push-in on both.",
+      "narration": "",
+      "seconds": 6.0,
+      "lines": [
+        {
+          "speaker": "yuan",
+          "text": "奶奶，您怎么又寄咸菜？冰箱都塞不下了！",
+          "emotion": "angry",
+          "pause": 0.3
+        },
+        {
+          "speaker": "nainai",
+          "text": "这回的萝卜可脆了，你小时候最爱……",
+          "emotion": "happy",
+          "pause": 0.3
+        },
+        {
+          "speaker": "yuan",
+          "text": "那是小时候！别寄了，我真不吃。",
+          "emotion": "angry",
+          "pause": 0.1
+        }
+      ],
+      "ambience": "city",
+      "music": ""
+    },
+    {
+      "scene": "Same night, Grandma's old kitchen. Medium shot: Grandma sits at screen right beside a small wooden table, phone at her ear, facing left. On the table stands one brown jar with a red cloth lid inside an open cardboard box, ready to be posted. She forces a smile and nods while speaking, then slowly lowers the phone to her lap. The smile fades; she looks at the jar and rests one hand on its lid. The camera eases into a close-up of her lowered, glistening eyes under the amber bulb.",
+      "narration": "",
+      "seconds": 6.0,
+      "lines": [
+        {
+          "speaker": "nainai",
+          "text": "哎，好，不寄了。你忙，你忙。",
+          "emotion": "calm",
+          "pause": 1.0
+        },
+        {
+          "speaker": "nainai",
+          "text": "这罐……还特意少放了盐呢。",
+          "emotion": "sad",
+          "pause": 1.5
+        }
+      ],
+      "ambience": "room",
+      "music": ""
+    },
+    {
+      "scene": "New Year's Eve, late blue afternoon, snow falling. Full shot of Grandma's courtyard doorway with red couplets and two glowing lanterns. Yuan walks in from screen left, pulling a suitcase, breath misting. Grandma stands in the warm doorway at screen right, facing him, raising both arms in delight. Cut in to a medium two-shot: he glances past her at the empty windowsill where jars used to stand, puzzled. She waves it off with a light smile, then looks down for a moment. He notices, and his own smile falters.",
+      "narration": "",
+      "seconds": 6.0,
+      "lines": [
+        {
+          "speaker": "nainai",
+          "text": "小远回来啦！路上冷不冷？",
+          "emotion": "happy",
+          "pause": 0.4
+        },
+        {
+          "speaker": "yuan",
+          "text": "不冷。奶奶，今年没腌咸菜啊？",
+          "emotion": "calm",
+          "pause": 0.4
+        },
+        {
+          "speaker": "nainai",
+          "text": "不腌了。你不爱吃，我也省事。",
+          "emotion": "calm",
+          "pause": 0.9
+        }
+      ],
+      "ambience": "wind",
+      "music": ""
+    },
+    {
+      "scene": "Dusk, Grandma's kitchen, stove glowing at left, snow outside the small window. Medium shot: Yuan stands alone at the open wooden cupboard at screen right, reaching for bowls, and finds the worn blue notebook behind them. He opens it. Cut to a close-up of a yellowed page with shaky pencil lines appearing one by one: “小远七岁 换牙 切细点”, “小远十五岁 住校 多带一罐”, “小远二十四岁 胃不好 少放盐”. Cut back to his face, lit amber from below, eyes slowly widening, lips parting as he reads.",
+      "narration": "",
+      "seconds": 6.0,
+      "lines": [
+        {
+          "speaker": "yuan",
+          "text": "小远七岁，换牙，切细点……",
+          "emotion": "surprised",
+          "pause": 1.2
+        },
+        {
+          "speaker": "yuan",
+          "text": "二十四岁，胃不好……少放盐。",
+          "emotion": "sad",
+          "pause": 1.0
+        }
+      ],
+      "ambience": "fire",
+      "music": ""
+    },
+    {
+      "scene": "Same kitchen, moments later. Over-the-shoulder from behind Yuan at screen right, holding the open notebook; his mother stands in the doorway at screen left, facing him, speaking softly. He turns to the last page. Close-up of the page: “小远说不吃了。坛子先留着，万一他想吃呢。” Cut to an extreme close-up of Yuan's face as he reads aloud, brows trembling, one tear sliding down with a warm rim light. He lifts his gaze to the stove corner, where the single brown jar with the red cloth lid still waits.",
+      "narration": "",
+      "seconds": 6.0,
+      "lines": [
+        {
+          "speaker": "mama",
+          "text": "你奶奶没上过学，这些字，是一个一个问来的。",
+          "emotion": "tender",
+          "pause": 0.6
+        },
+        {
+          "speaker": "yuan",
+          "text": "小远说不吃了。坛子先留着，万一……他想吃呢。",
+          "emotion": "sad",
+          "pause": 1.3
+        }
+      ],
+      "ambience": "fire",
+      "music": ""
+    },
+    {
+      "scene": "New Year's Eve night, main room, round table with steaming dishes, red paper-cuts on the window, amber lamp overhead. Medium two-shot: Grandma sits at screen right, facing left. Yuan walks in from the left, sets the brown jar in the middle of the table and sits facing her, eyes red. Close-up of Grandma, stunned, looking from the jar to him. Close-up of Yuan, head lowered, then meeting her eyes. Back to the two-shot: her face softens and she gently shakes her head, forgiving him at once.",
+      "narration": "",
+      "seconds": 6.0,
+      "lines": [
+        {
+          "speaker": "yuan",
+          "text": "奶奶，我想吃您腌的咸菜。",
+          "emotion": "tender",
+          "pause": 0.8
+        },
+        {
+          "speaker": "nainai",
+          "text": "你不是……不爱吃了吗？",
+          "emotion": "surprised",
+          "pause": 0.8
+        },
+        {
+          "speaker": "yuan",
+          "text": "爱吃。那天是我不好，对不起。",
+          "emotion": "sad",
+          "pause": 1.0
+        }
+      ],
+      "ambience": "room",
+      "music": ""
+    },
+    {
+      "scene": "Same table, moments later. Yuan at screen left slides the blue notebook across to Grandma at screen right. Close-up of a fresh page in neat dark ink: “奶奶 牙不好 切细点”. Close-up of Grandma reading slowly, eyes filling, breaking into a radiant smile. Medium two-shot: Yuan leans in, smiling through tears; she lifts her chopsticks and places a golden slice of pickled radish in his bowl. The camera pulls back slowly through the snowy window, the two small figures glowing amber inside while soft fireworks bloom above the roof.",
+      "narration": "",
+      "seconds": 6.0,
+      "lines": [
+        {
+          "speaker": "yuan",
+          "text": "本子我添了一页，您看看。",
+          "emotion": "tender",
+          "pause": 0.6
+        },
+        {
+          "speaker": "nainai",
+          "text": "奶奶……牙不好，切细点。",
+          "emotion": "tender",
+          "pause": 1.2
+        },
+        {
+          "speaker": "yuan",
+          "text": "明年，咱俩一起腌。",
+          "emotion": "happy",
+          "pause": 0.9
+        }
+      ],
+      "ambience": "room",
+      "music": "warm"
+    }
+  ],
+  "storyline": "开端：在城里打拼的小远嫌奶奶总寄咸菜，电话里一句“别寄了”，让奶奶把委屈和那罐特意少放盐的咸菜一起藏了起来。发展：除夕回家，窗台空了，奶奶笑着说“省事”。小远在厨房翻到一本旧本子，从七岁换牙到二十四岁胃不好，写的全是他的口味；最后一页写着“坛子先留着，万一他想吃呢”。结尾：年夜饭桌上，小远捧出那坛咸菜向奶奶道歉，又在本子上添了一页：“奶奶，牙不好，切细点”。被惦记的人，终于学会了惦记。",
+  "style_id": "comic",
+  "kind": "drama",
+  "characters": [
+    {
+      "id": "yuan",
+      "name": "小远",
+      "gender": "male",
+      "voice": "role-young-man",
+      "look": "Man aged 25, tall and lean, slightly tired posture. Oval face, fair warm skin #F2CDB0, straight thick brows, large dark brown eyes with faint shadows beneath. Short tousled black hair #1F1D2B with a side-swept fringe and blue highlights. Wears an open navy hooded jacket #2E4A73 over a light grey crew-neck sweater #C9CED6, with charcoal trousers #3A3D47. Distinguishing item: round thin black-framed glasses.",
+      "voice_fixed": false
+    },
+    {
+      "id": "nainai",
+      "name": "奶奶",
+      "gender": "female",
+      "voice": "role-grandma",
+      "look": "Woman aged 75, short, small and slightly stooped. Round face, warm tanned skin #E3B28F, soft wrinkles at eyes and mouth, rosy cheeks, gentle dark eyes. Silver-white hair #E6E3E0 combed back into a low bun. Wears a dark red padded cotton jacket #9E3632 with a stand collar and knotted buttons, a faded blue-checked apron #6F8FAF and dark brown trousers #4A3630. Distinguishing item: a plain green jade hairpin #5FA37A through the bun.",
+      "voice_fixed": false
+    },
+    {
+      "id": "mama",
+      "name": "妈妈",
+      "gender": "female",
+      "voice": "role-auntie",
+      "look": "Woman aged 50, medium height, sturdy and upright. Slightly square face, light warm skin #EDC3A2, fine lines around kind brown eyes, softly arched brows. Chin-length wavy dark brown hair #4B3029 tucked behind one ear. Wears a mustard-yellow knitted cardigan #D39A3A over a cream turtleneck #F5EAD6, with dark green trousers #3F5546. Distinguishing item: a long teal knitted scarf #3E8C8C hanging loosely around her neck.",
+      "voice_fixed": false
+    }
+  ],
+  "music": "tender"
+}

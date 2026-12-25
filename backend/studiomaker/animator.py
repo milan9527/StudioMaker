@@ -6,7 +6,7 @@ function of time, so a headless browser can seek to any t and screenshot it.
 import base64
 import re
 
-from . import models
+from . import edits, models
 from .storyboard import Storyboard
 
 SYSTEM_PROMPT = """You are a senior motion designer who builds animations in code. You write one
@@ -55,20 +55,33 @@ Reply with only the complete HTML document in a single ```html code block."""
 
 def context_block(sb: Storyboard) -> dict:
     """Video-wide context shared by every shot request (cached prefix)."""
-    shots = "\n".join(f"{i + 1}. scene: {s.scene}\n   narration: {s.narration}" for i, s in enumerate(sb.shots))
+    def said(shot) -> str:
+        if sb.kind == "drama":
+            return "dialogue: " + (" / ".join(f"{line.speaker} ({line.emotion}): {line.text}" for line in shot.lines) or "none")
+        return f"narration: {shot.narration}"
+
+    shots = "\n".join(f"{i + 1}. scene: {s.scene}\n   {said(s)}" for i, s in enumerate(sb.shots))
     text = (f"Video title: {sb.title}\nLanguage: {sb.language}\nAspect ratio: {sb.aspect_ratio}\n\n"
             f"Design system:\n{sb.design}\n\nAll shots, for continuity:\n{shots}")
     return {"type": "text", "text": text, "cache_control": {"type": "ephemeral"}}
 
 
-def shot_block(sb: Storyboard, index: int, duration: float, width: int, height: int) -> dict:
+def shot_block(sb: Storyboard, index: int, duration: float, width: int, height: int, script: str = "") -> dict:
+    """script: the dialogue of a drama's shot, which replaces the narration."""
     shot = sb.shots[index]
     return {"type": "text", "text": (
         f"Build shot {index + 1} of {len(sb.shots)}.\n"
         f"WIDTH={width} HEIGHT={height} DURATION={duration:.2f}\n"
         f"Scene: {shot.scene}\n"
-        + (f"Narration (read by TTS over this shot): {shot.narration}" if shot.narration
+        + (f"Place: Stage.scene(\"{shot.place}\")\n" if script else "")
+        + (script if script else f"Narration (read by TTS over this shot): {shot.narration}" if shot.narration
            else "No narration: the on-screen text carries the message and the bottom band is free."))}
+
+
+DRAMA_REVIEW = ("This is a drama: also check that the framing is right for the moment (faces large enough, heads not cut off or hidden "
+                "by props, nobody floating or sunk into furniture), that people who talk to each other face each other, that expressions "
+                "and gestures suit the words, that the film strip shows living movement (no pose or gesture frozen for more than 1.5 seconds, nobody sliding without steps, no jumps within a "
+                "picture, a new picture at least every 3 seconds), that people of the same place have consistent sizes, and that the set has depth and light. ")
 
 
 def as_image_blocks(frames: list[tuple[float, bytes]]) -> list:
@@ -89,35 +102,40 @@ def extract_html(text: str) -> str:
 
 
 def write_shot(sb: Storyboard, index: int, duration: float, width: int, height: int,
-               effort: str | None = None, *, model: models.ModelId) -> tuple[list, str]:
-    """Returns (conversation so far, html) so follow-up fixes can continue the same thread."""
-    messages = [{"role": "user", "content": [context_block(sb), shot_block(sb, index, duration, width, height)]}]
+               effort: str | None = None, *, model: models.ModelId, extra: list[dict] = (), script: str = "") -> tuple[list, str]:
+    """Returns (conversation so far, html) so follow-up fixes can continue the same thread.
+
+    extra: further content blocks shared by all shots, such as how to cue sound effects.
+    """
+    messages = [{"role": "user", "content": [context_block(sb), *extra, shot_block(sb, index, duration, width, height, script)]}]
     text, content = models.provider(model).complete(system=SYSTEM_PROMPT, messages=messages, effort=effort)
     return messages + [{"role": "assistant", "content": content}], extract_html(text)
 
 
-def fix_errors(messages: list, errors: list[str], effort: str | None = None, *, model: models.ModelId) -> tuple[list, str]:
+def _ask(messages: list, effort: str | None, model: models.ModelId) -> tuple[list, str]:
+    text, content = models.provider(model).complete(system=SYSTEM_PROMPT, messages=messages, effort=effort)
+    return messages + [{"role": "assistant", "content": content}], text
+
+
+def fix_errors(messages: list, errors: list[str], effort: str | None = None, *, model: models.ModelId, html: str) -> tuple[list, str]:
     """Send render errors back to the model and get a corrected document."""
     report = "\n".join(f"- {e}" for e in errors[:15])
     messages = messages + [{"role": "user", "content":
         f"Rendering this shot failed or looked wrong:\n{report}\n\n"
-        "Fix the problems and reply with the complete corrected HTML document."}]
-    text, content = models.provider(model).complete(system=SYSTEM_PROMPT, messages=messages, effort=effort)
-    return messages + [{"role": "assistant", "content": content}], extract_html(text)
+        "Fix the problems. " + edits.HOW}]
+    return edits.revise(lambda m: _ask(m, effort, model), messages, html, extract_html)
 
 
 def review(messages: list, keyframes: list[tuple[float, bytes]],
-           effort: str | None = None, *, model: models.ModelId) -> tuple[list, str | None]:
+           effort: str | None = None, *, model: models.ModelId, html: str, drama: bool = False, strip: tuple[bytes, float] | None = None) -> tuple[list, str | None]:
     """Show the model rendered keyframes; returns a revised HTML document, or None if it approves."""
     content = as_image_blocks(keyframes)
+    if strip and strip[0]:
+        content += [{"type": "text", "text": f"The whole shot as a film strip, read left to right, one frame every {strip[1]:.2f} s:"}, as_image_blocks([(0.0, strip[0])])[1]]
     content.append({"type": "text", "text": (
         "These are frames rendered from your HTML. Check them critically: text overflowing or "
         "clipped, elements overlapping, content in the bottom subtitle band, empty or unbalanced "
         "frames, illegible text, broken or crude illustrations, and fidelity to the scene and "
-        "design system. If the shot is good, reply with exactly APPROVED. Otherwise reply with "
-        "the complete improved HTML document in a ```html block.")})
-    messages = messages + [{"role": "user", "content": content}]
-    text, content = models.provider(model).complete(system=SYSTEM_PROMPT, messages=messages, effort=effort)
-    if "```" not in text and "APPROVED" in text:
-        return messages, None
-    return messages + [{"role": "assistant", "content": content}], extract_html(text)
+        "design system. " + (DRAMA_REVIEW if drama else "") + "If the shot is good, reply with exactly APPROVED. Otherwise improve it. "
+        + edits.HOW)})
+    return edits.revise(lambda m: _ask(m, effort, model), messages + [{"role": "user", "content": content}], html, extract_html, may_approve=True)

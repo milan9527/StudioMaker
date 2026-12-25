@@ -63,6 +63,11 @@ def parse(*, system, messages, output_format, effort: str | None = None, max_tok
     return response.parsed_output
 
 
+# Errors that Bedrock and the Messages API report inside a stream that began with status 200
+TRANSIENT = {"api_error", "overloaded_error", "internalServerException", "serviceUnavailableException", "throttlingException",
+             "modelStreamErrorException", "modelTimeoutException"}
+
+
 def _retryable(e: anthropic.APIError) -> bool:
     """Transient failures, including errors that arrive mid-stream after a 200 response."""
     if isinstance(e, (anthropic.APIConnectionError, anthropic.RateLimitError, anthropic.InternalServerError)):
@@ -70,7 +75,7 @@ def _retryable(e: anthropic.APIError) -> bool:
     if isinstance(e, anthropic.APIStatusError):
         body = e.body if isinstance(e.body, dict) else {}
         kind = (body.get("error") or {}).get("type") if isinstance(body.get("error"), dict) else body.get("type")
-        return e.status_code >= 500 or kind in ("api_error", "overloaded_error")
+        return e.status_code >= 500 or kind in TRANSIENT
     return False
 
 

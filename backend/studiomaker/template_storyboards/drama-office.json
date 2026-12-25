@@ -1,0 +1,217 @@
+{
+  "title": "她是我老师",
+  "language": "zh-CN",
+  "voice_gender": "female",
+  "voice": "",
+  "aspect_ratio": "9:16",
+  "design": "Modern webtoon drama: clean dark outlines of varying weight, cel shading with one shadow tone plus rim light, expressive large eyes, head-to-body ratio 1:6.5. Palette: night navy #1B2438 (outlines, shadows), cool slate #5B6F8F (walls), warm key light #FFD9A0, pale screen #EAF2FF, alarm red #D9413A (threat accents), gold #E8B04A (victory accents). Recurring set: high-rise meeting room, late afternoon; long dark walnut table in perspective, floor-to-ceiling skyline windows on the left, wall screen on the right about 40% of frame width, frosted-glass double door at back centre, faceless colleague silhouettes far behind. Zhou Nian stays screen left, Manager Zhao screen right. Light begins cold and blue, turning warm gold once the door opens. On-screen text: Noto Sans CJK SC bold, about 3% of frame height, only on the wall screen. Keep faces in the upper 60% and the bottom 18% free for subtitles. Motion: snappy ease-out, quick push-ins, hard cuts, brief holds on reactions.",
+  "shots": [
+    {
+      "scene": "Meeting room, late afternoon, cold blue light. Medium-full establishing shot. Manager Zhao stands screen right before the wall screen, which reads 「年度增长方案」 and 「汇报人：赵德海」. He slaps one palm toward the screen, then points across the table at Zhou Nian, standing screen left, facing him, blue notebook held to her chest. Dim colleague silhouettes behind lower their heads. Zhao sneers and leans forward; Zhou's eyes widen, then she lifts her chin to answer. Fast push-in from the whole room to the two of them.",
+      "narration": "",
+      "seconds": 6.0,
+      "lines": [
+        {
+          "speaker": "zhao",
+          "text": "我熬了三个通宵的方案，你说是你写的？",
+          "emotion": "angry",
+          "pause": 0.1
+        },
+        {
+          "speaker": "zhou",
+          "text": "原稿是我上周发给您的。",
+          "emotion": "calm",
+          "pause": 0.3
+        },
+        {
+          "speaker": "zhao",
+          "text": "一个实习生，谁信啊？",
+          "emotion": "happy",
+          "pause": 0.2
+        }
+      ],
+      "ambience": "office",
+      "music": ""
+    },
+    {
+      "scene": "Same meeting room, colder light. Over-the-shoulder shot from behind Zhou Nian, her ponytail and shoulder dark at screen left. Manager Zhao fills screen right, facing her, brows knotted, a red rim light on his cheek. He leans in closer with each sentence, jabs a finger down at the table, then spreads his arm toward the silent colleague silhouettes behind him. Zhou's shoulder stiffens slightly but she does not step back. The camera pushes in quickly on his face and ends on his smug, waiting smile.",
+      "narration": "",
+      "seconds": 5.0,
+      "lines": [
+        {
+          "speaker": "zhao",
+          "text": "现在，当着所有人的面，给我道歉！",
+          "emotion": "angry",
+          "pause": 0.1
+        },
+        {
+          "speaker": "zhao",
+          "text": "不道歉，实习证明你一个字都别想拿。",
+          "emotion": "angry",
+          "pause": 0.3
+        }
+      ],
+      "ambience": "room",
+      "music": ""
+    },
+    {
+      "scene": "Same meeting room. Close-up on Zhou Nian at screen left, facing right, window light catching her eyes. She lowers her gaze for one beat, slowly lowers the blue notebook from her chest, then looks straight up, calm and steady. On her question the framing widens to a medium two-shot: Manager Zhao at screen right blinks, glances sideways at the wall screen, tugs at his red tie, a sweat drop sliding down his temple. He throws an arm toward the back door to order her out. She stays perfectly still.",
+      "narration": "",
+      "seconds": 6.0,
+      "lines": [
+        {
+          "speaker": "zhou",
+          "text": "我不道歉。",
+          "emotion": "calm",
+          "pause": 0.7
+        },
+        {
+          "speaker": "zhou",
+          "text": "第十七页的模型，您给大家讲一遍？",
+          "emotion": "calm",
+          "pause": 0.3
+        },
+        {
+          "speaker": "zhao",
+          "text": "我……我用得着跟你讲？出去！",
+          "emotion": "angry",
+          "pause": 0.4
+        }
+      ],
+      "ambience": "room",
+      "music": ""
+    },
+    {
+      "scene": "Same meeting room, facing the frosted-glass double door at back centre. The doors swing open and warm gold light floods the floor. President Lu stands in silhouette, then walks forward into the light, tall and composed. Manager Zhao, screen right, spins round, switches to a fawning smile and bows with one hand extended. Lu passes him without a glance and stops at centre, facing Zhou Nian at screen left. He dips his head respectfully to her. Zhao's hand hangs frozen in the air, his smile stiffening; Zhou gives a small, familiar smile.",
+      "narration": "",
+      "seconds": 6.0,
+      "lines": [
+        {
+          "speaker": "zhao",
+          "text": "陆总！这实习生不懂事，我马上让她走！",
+          "emotion": "happy",
+          "pause": 0.8
+        },
+        {
+          "speaker": "lu",
+          "text": "周老师，我来晚了。",
+          "emotion": "tender",
+          "pause": 1.0
+        }
+      ],
+      "ambience": "room",
+      "music": "none"
+    },
+    {
+      "scene": "Same meeting room, now in warm gold light. Starts on a sharp close-up of Manager Zhao at screen right, pupils shrunk, mouth open, white manga shock lines flashing behind him. Quick cut to a medium two-shot: President Lu at centre turns his head toward Zhao with a cold stare, standing beside Zhou Nian at screen left as if on her side. He raises an open palm to present her. Zhou stands relaxed, notebook at her side, gold rim light on her hair. Colleague silhouettes behind jerk their heads up.",
+      "narration": "",
+      "seconds": 7.0,
+      "lines": [
+        {
+          "speaker": "zhao",
+          "text": "老……老师？她就是个实习生啊！",
+          "emotion": "surprised",
+          "pause": 0.2
+        },
+        {
+          "speaker": "lu",
+          "text": "三年前，这套模型就是她教我的。",
+          "emotion": "calm",
+          "pause": 0.4
+        },
+        {
+          "speaker": "lu",
+          "text": "我请她当顾问，她非要先从实习生做起。",
+          "emotion": "calm",
+          "pause": 0.2
+        }
+      ],
+      "ambience": "room",
+      "music": "epic"
+    },
+    {
+      "scene": "Same meeting room, slight low angle. President Lu stands at screen left, large and steady, one hand gesturing to the wall screen, which now shows a complex curve chart labelled 「第17页」. Manager Zhao at screen right shrinks before it: he looks at the chart, then at Lu, shoulders collapsing, glasses slipping down his nose, face pale with sweat drops. He raises both palms, pleading. Lu's expression does not change; he lowers his hand and delivers the verdict. A cold shadow slides over Zhao while Lu stays in gold light.",
+      "narration": "",
+      "seconds": 6.0,
+      "lines": [
+        {
+          "speaker": "lu",
+          "text": "赵经理，第十七页，你来讲。",
+          "emotion": "calm",
+          "pause": 0.3
+        },
+        {
+          "speaker": "zhao",
+          "text": "我讲不了……方案是她写的，我糊涂啊！",
+          "emotion": "scared",
+          "pause": 0.6
+        },
+        {
+          "speaker": "lu",
+          "text": "从现在起，你停职。",
+          "emotion": "calm",
+          "pause": 0.3
+        }
+      ],
+      "ambience": "room",
+      "music": "epic"
+    },
+    {
+      "scene": "Same meeting room, full golden sunset light. Medium shot: Manager Zhao, small at screen right, bows low, tie dangling. Zhou Nian at screen left looks at him calmly, then turns to the wall screen between them and raises one hand with a small remote. The line 「汇报人：赵德海」 is wiped away and 「汇报人：周念」 snaps in with a gold glint. Push in to a close-up of her face as she glances back over her shoulder with a cool half-smile, ponytail swinging, gold rim light flaring. Hold on her look.",
+      "narration": "",
+      "seconds": 6.0,
+      "lines": [
+        {
+          "speaker": "zhao",
+          "text": "周老师，我道歉，我给您道歉！",
+          "emotion": "scared",
+          "pause": 0.1
+        },
+        {
+          "speaker": "zhou",
+          "text": "道歉就不用了。",
+          "emotion": "calm",
+          "pause": 0.6
+        },
+        {
+          "speaker": "zhou",
+          "text": "我的名字，我自己写回来。",
+          "emotion": "calm",
+          "pause": 0.8
+        }
+      ],
+      "ambience": "room",
+      "music": "epic"
+    }
+  ],
+  "storyline": "开场：会议上，赵经理把实习生周念的方案据为己有，还当众嘲讽她。发展：他拿实习证明逼她道歉，周念平静拒绝，反问第十七页的模型，经理当场语塞。反转：新总裁陆沉推门而入，越过献媚的经理，先叫了周念一声“周老师”；原来这套模型是她三年前教他的，她本是受邀顾问，却坚持从实习生做起。结局：经理讲不出方案，被当场停职，慌忙道歉；周念把屏幕上的汇报人改回自己的名字，冷静收尾。",
+  "style_id": "comic",
+  "kind": "drama",
+  "characters": [
+    {
+      "id": "zhou",
+      "name": "周念",
+      "gender": "female",
+      "voice": "role-young-woman",
+      "look": "Woman of 26, slim, average height, upright posture. Oval face, fair warm skin #F6D7C3, large dark brown eyes, straight soft brows. Black-brown hair #2B2226 in a high ponytail with light side-swept bangs. White shirt #F7F7F2 under a sky-blue knit vest #6FA8DC, dark navy trousers #26324A, white flat shoes. Distinguishing item: a white intern badge on a bright blue lanyard #2F6FD0; often carries a blue notebook.",
+      "voice_fixed": false
+    },
+    {
+      "id": "zhao",
+      "name": "赵德海",
+      "gender": "male",
+      "voice": "role-villain",
+      "look": "Man of 45, stocky with a round belly, shorter than Lu, thick neck. Square fleshy face, tanned skin #E0B08C, narrow eyes, heavy slanted brows, deep smile lines. Thinning black hair #1F1C1C slicked back with a high forehead. Tight brown suit #7A5638, cream shirt #F3E6CF, black shoes. Distinguishing items: a loud red tie #D9413A and thin gold-rimmed rectangular glasses #D4A94E.",
+      "voice_fixed": false
+    },
+    {
+      "id": "lu",
+      "name": "陆沉",
+      "gender": "male",
+      "voice": "role-ceo",
+      "look": "Man of 31, tall and lean with broad shoulders, the tallest of the cast. Sharp jaw, long face, light skin #F2D3BC, narrow deep grey eyes, straight dark brows, restrained expression. Short jet-black hair #15171C with a side part and cool blue highlights. Slim charcoal-black three-piece suit #23262E, black shirt #14161B, no tie, black leather shoes. Distinguishing item: a silver feather-shaped lapel pin #C9D3DE on his left chest.",
+      "voice_fixed": false
+    }
+  ],
+  "music": "tense"
+}

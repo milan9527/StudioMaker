@@ -8,7 +8,7 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
-from . import config
+from . import config, music
 
 
 class Style(BaseModel):
@@ -17,7 +17,7 @@ class Style(BaseModel):
     description: str
     swatch: list[str]          # preview colors (background first)
     brief: str                 # design direction given to the model
-    renderer: str = "html"     # html | blender
+    renderer: str = "html"     # html | blender (photorealistic) | puppet (animated 3D characters, dramas only)
 
 
 class SampleBrand(BaseModel):
@@ -41,6 +41,7 @@ class Template(BaseModel):
     structure: str             # narrative structure given to Claude
     audience: str = ""
     cover: str = ""            # preview image served by the frontend
+    kind: str = "narrated"     # narrated | drama
     brand: SampleBrand = SampleBrand()
     storyboard: dict | None = None   # complete, ready-to-edit storyboard (loaded from template_storyboards/)
 
@@ -50,6 +51,17 @@ STYLES = [
           swatch=["#2B2622", "#C79A5B", "#7C8B6F", "#E8DCC8", "#8A4B2D"], renderer="blender",
           brief="Photorealistic 3D: real-scale sets with scanned props and materials, natural or studio light, "
                 "shallow depth of field, slow cinematic camera moves. It must read as live-action footage."),
+    Style(id="comic", name="漫画剧场", description="线条利落的漫画人物与光影场景，适合短剧和故事",
+          swatch=["#F4E9DC", "#D94F4F", "#2F4B7C", "#F2B84B", "#2A2433"],
+          brief="Modern webtoon / anime drama: clean confident dark outlines of varying weight, cel shading with one shadow "
+                "tone and a rim light, expressive large eyes, natural head-to-body ratio of about 1:6.5, detailed hair shapes "
+                "with highlights; painted-looking interiors and streets with perspective, layered depth, warm key light against "
+                "cool shadows, mood set by light and colour."),
+    Style(id="anime", name="二次元动漫", description="日系动画质感，明亮大眼睛与通透光影",
+          swatch=["#EAF3FB", "#4C7BD9", "#FF8FA3", "#FFD166", "#2B2D42"],
+          brief="Japanese TV-anime look: thin precise dark-brown outlines, clean flat colours with one crisp cel shadow and soft gradient light, large luminous "
+                "eyes with layered highlights, small nose and mouth, glossy hair with angular strands and a light band; airy painted backgrounds "
+                "with big skies, sun flares and coloured shadows (blue-violet instead of grey)."),
     Style(id="flat", name="扁平插画", description="干净的几何形状与柔和配色，通用耐看",
           swatch=["#F3F6FB", "#3D5AFE", "#FFB74D", "#26A69A", "#263238"],
           brief="Flat vector illustration from simple geometric shapes, no outlines, soft shadows "
@@ -289,6 +301,20 @@ TEMPLATE_VOICES = {
     "public-service": "elegant-female", "recipe": "lively-female", "fitness": "gentle-female", "book-summary": "elegant-female",
     "bedtime-story": "sleep-female", "wedding-invite": "gentle-female",
 }
+# Music and, where the whole template plays in one kind of place, ambience
+TEMPLATE_SOUND = {
+    "real-product": ("tech", ""), "real-coffee": ("warm", "room"), "real-interior": ("calm", "room"), "real-tea": ("chinese", "birds"),
+    "real-dessert": ("romantic", "room"), "real-nature": ("calm", "birds"), "real-moon": ("mysterious", "space"),
+    "real-voyage": ("epic", "ocean"), "product-launch": ("tech", ""), "app-demo": ("upbeat", ""), "promo": ("upbeat", ""),
+    "brand-story": ("warm", ""), "science": ("mysterious", ""), "kids": ("playful", ""), "history": ("chinese", ""),
+    "tutorial": ("warm", ""), "annual-report": ("tech", ""), "data-insight": ("tech", ""), "news-brief": ("tech", ""),
+    "knowledge-card": ("playful", ""), "quote": ("tender", ""), "company-intro": ("upbeat", ""), "recruiting": ("upbeat", ""),
+    "event-invite": ("tech", ""), "festival": ("chinese", ""), "travel-guide": ("upbeat", ""), "restaurant-menu": ("playful", ""),
+    "real-estate": ("warm", ""), "course-promo": ("upbeat", ""), "product-compare": ("tech", ""), "customer-case": ("warm", ""),
+    "onboarding": ("upbeat", ""), "project-pitch": ("tech", ""), "how-it-works": ("tech", ""), "safety-training": ("tech", ""),
+    "public-service": ("tender", ""), "recipe": ("playful", ""), "fitness": ("upbeat", ""), "book-summary": ("tender", ""),
+    "bedtime-story": ("calm", "night"), "wedding-invite": ("romantic", ""),
+}
 # Voices of an earlier release, still named in saved jobs and drafts
 _VOICE_ALIASES = {"Serena": "gentle-female", "Vivian": "lively-female", "UncleFu": "doc-male", "Dylan": "young-male",
                   "Eric": "promo-male"}
@@ -296,30 +322,53 @@ _VOICE_ALIASES = {"Serena": "gentle-female", "Vivian": "lively-female", "UncleFu
 _CATALOG_DIR = Path(__file__).parent
 TEMPLATES.extend(Template.model_validate(t) for t in json.loads(
     (_CATALOG_DIR / "additional_templates.json").read_text(encoding="utf-8")))
-TEMPLATES[:0] = [Template.model_validate(t) for t in json.loads(
-    (_CATALOG_DIR / "realistic_templates.json").read_text(encoding="utf-8"))]
+for _name in ("drama_templates.json", "realistic_templates.json"):       # shown first
+    TEMPLATES[:0] = [Template.model_validate(t) for t in json.loads((_CATALOG_DIR / _name).read_text(encoding="utf-8"))]
 if not config.RENDER_POOLS:
     STYLES[:] = [s for s in STYLES if s.renderer != "blender"]
     TEMPLATES[:] = [t for t in TEMPLATES if t.style_id in {s.id for s in STYLES}]
+if not config.TTS_POOLS:      # Polly has one Mandarin voice, too few for a conversation
+    TEMPLATES[:] = [t for t in TEMPLATES if t.kind != "drama"]
 _STORYBOARDS = _CATALOG_DIR / "template_storyboards"
 for _t in TEMPLATES:
     _f = _STORYBOARDS / f"{_t.id}.json"
     if _f.exists():
         _t.storyboard = json.loads(_f.read_text(encoding="utf-8"))
         _t.storyboard.setdefault("voice", TEMPLATE_VOICES.get(_t.id, ""))
+        if not _t.storyboard.get("music"):
+            _t.storyboard["music"], _place = TEMPLATE_SOUND.get(_t.id, ("warm", ""))
+            for _s in _t.storyboard["shots"]:
+                _s.setdefault("ambience", _place)
 
 if config.TTS_POOLS:      # spoken by Qwen3-TTS on a GPU (tts_agent.py)
-    VOICES[:0] = [{**{k: v[k] for k in ("id", "name", "group", "description", "gender")}, "language": "zh-CN", "engine": "qwen"}
+    VOICES[:0] = [{**{k: v[k] for k in ("id", "name", "group", "description", "gender", "role") if k in v},
+                   "language": "zh-CN", "engine": "qwen"}
                   for v in json.loads((_CATALOG_DIR / "voices" / "voices.json").read_text(encoding="utf-8"))]
 
 for _v in VOICES:
     _v["sample"] = f"/voice-{_v['id']}.mp3"      # recorded by scripts/voice_samples.py
 
-STYLE_BY_ID = {s.id: s for s in STYLES}
+# Offered in the short-drama studio only: they need characters
+DRAMA_STYLES = [
+    Style(id="toy3d", name="3D 潮玩", description="Q 版潮玩人物，圆润可爱，光线追踪质感", renderer="puppet",
+          swatch=["#8FB3BD", "#E2492F", "#2B2B33", "#E8B04A", "#F4DCC8"],
+          brief="Animated collectible-figure look (designer blind-box toys, but alive): 1:2.8 head-to-body (make_doll head 0.50), big smooth heads with large printed eyes, small bodies 1.3-1.5 m tall, "
+                "satin vinyl skin, soft fabrics, chunky rounded sets with rich materials, warm studio-quality light, shallow depth of field."),
+    Style(id="film3d", name="3D 动画电影", description="家庭动画电影质感，修长人物与细腻布料", renderer="puppet",
+          swatch=["#9DB5B2", "#D8BC94", "#7A3E2B", "#36445E", "#F6D9C6"],
+          brief="Contemporary 3D animated feature film: about 1:3.8 head-to-body (make_doll height 1.60, head 0.42), slender stylised people with expressive large eyes, soft skin, detailed cloth and hair; "
+                "believable but simplified sets, cinematic light with a clear key and coloured rim, gentle depth of field."),
+] if config.RENDER_POOLS else []
+STYLE_BY_ID = {s.id: s for s in [*STYLES, *DRAMA_STYLES]}
 TEMPLATE_BY_ID = {t.id: t for t in TEMPLATES}
 VOICE_BY_ID = {v["id"]: v for v in VOICES}
 # What the model chooses from: "-alt" voices are second takes of a style, offered to users only
-CASTING = [v for v in VOICES if not v["id"].endswith("-alt")]
+# and "role" voices play characters in short dramas
+CASTING = [v for v in VOICES if not v["id"].endswith("-alt") and not v.get("role")]
+AMBIENCE = [{"id": id, "name": name} for id, name in {
+    "rain": "下雨", "storm": "暴风雨", "wind": "风声", "ocean": "海浪", "stream": "溪流", "night": "夜晚虫鸣", "birds": "鸟鸣",
+    "city": "街道", "room": "安静室内", "office": "办公室", "fire": "炉火", "space": "深空低鸣", "underwater": "水下", "train": "列车"}.items()]
+MUSIC = [{"id": id, "name": mood.name, "sample": f"/music-{id}.mp3"} for id, mood in music.MOODS.items()]
 
 
 def is_realistic(style_id: str) -> bool:

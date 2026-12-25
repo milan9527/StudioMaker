@@ -6,10 +6,22 @@ import kotlinx.serialization.Serializable
 // Mirrors the StudioMaker API (backend/studiomaker/*.py)
 
 @Serializable
+data class Character(
+    val id: String, val name: String, val gender: String, val voice: String = "", val look: String = "",
+    @SerialName("voice_fixed") val voiceFixed: Boolean = false,
+)
+
+@Serializable
+data class Line(val speaker: String, val text: String, val emotion: String = "calm", val pause: Double = 0.3)
+
+@Serializable
 data class Shot(
     val scene: String = "",
     val narration: String = "",
     val seconds: Double = 5.0,
+    val lines: List<Line> = emptyList(),
+    val ambience: String = "",
+    val music: String = "",
 )
 
 @Serializable
@@ -23,7 +35,12 @@ data class Storyboard(
     val storyline: String = "",
     @SerialName("style_id") val styleId: String = "",
     val voice: String = "",
-)
+    val kind: String = "narrated",
+    val characters: List<Character> = emptyList(),
+    val music: String = "",
+) {
+    val drama get() = kind == "drama"
+}
 
 @Serializable
 data class Brand(
@@ -48,6 +65,7 @@ data class Brief(
     val narration: Boolean = true,
     val brand: Brand? = null,
     val model: String = "claude",
+    val kind: String = "narrated",
 )
 
 @Serializable
@@ -62,6 +80,9 @@ data class RenderSettings(
     @SerialName("speech_rate") val speechRate: Int = 100,
     val subtitles: Boolean = true,
     @SerialName("subtitle_size") val subtitleSize: String = "m",
+    val kind: String = "auto",
+    val music: String = "auto",
+    val sounds: Boolean = true,
 )
 
 @Serializable
@@ -103,19 +124,26 @@ data class TemplateDef(
     val audience: String = "",
     val brand: Brand = Brand(),
     val storyboard: Storyboard? = null,
+    val kind: String = "narrated",
 )
 
 @Serializable
 data class Voice(
     val id: String, val name: String, val language: String, val gender: String,
     val sample: String = "", val engine: String = "", val description: String = "",
+    val role: Boolean = false,
 )
+
+/** A named choice such as a music mood, an ambience or an emotion. */
+@Serializable
+data class Option(val id: String, val name: String)
 
 @Serializable
 data class ModelDef(val id: String, val name: String)
 
 @Serializable
-data class Catalog(val templates: List<TemplateDef>, val styles: List<StyleDef>, val voices: List<Voice>, val models: List<ModelDef> = emptyList())
+data class Catalog(val templates: List<TemplateDef>, val styles: List<StyleDef>, val voices: List<Voice>, val models: List<ModelDef> = emptyList(),
+    val music: List<Option> = emptyList(), val ambience: List<Option> = emptyList(), val emotions: List<Option> = emptyList())
 
 @Serializable
 data class WebConfig(val authDomain: String, val clientId: String)
@@ -131,6 +159,9 @@ data class OutputSettings(
     val model: String = "claude",
     val look: String = "auto",
     val voice: String = "auto",
+    val kind: String = "auto",
+    val music: String = "auto",
+    val sounds: Boolean = true,
 )
 
 @Serializable

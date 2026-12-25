@@ -1,0 +1,193 @@
+{
+  "title": "旁边的座位",
+  "language": "zh-CN",
+  "voice_gender": "female",
+  "voice": "",
+  "aspect_ratio": "9:16",
+  "design": "Modern webtoon drama: confident dark outlines of varying weight, cel shading with one shadow tone plus rim light, expressive large eyes, 1:6.5 proportions. Palette: tunnel navy #0B1424 (background), carriage teal-grey #2F4A55, cold lamp #CFE6E4 (key light), seat blue #3B6C8C, warning red #B3263A (only for the mother), warm amber #E0A458 (only for the old man). Recurring set: empty metro carriage at night, one long blue bench under a wide black window, steel poles, swaying hand straps, ceiling tube lights, sliding doors at screen right. Fixed seating: Wan screen left, old man directly beside her at screen right. Reflections are pale, desaturated, about 60% opacity. Faces fill 35-45% of frame height in close-ups. Phone text in Noto Sans CJK SC bold, about 5% of frame height. Motion is slow: gentle ease-in-out, slight carriage sway, creeping push-ins, long holds, hard cuts. Keep the bottom 18% free of key details.",
+  "shots": [
+    {
+      "scene": "Late night, inside the last metro train. Full shot down the empty carriage: long blue bench, swaying hand straps, tunnel lights sliding past the black window. Wan sits at screen left hugging her schoolbag; the old man sits right beside her at screen right, both hands on his cane, though every other seat is empty. Slow push-in to a medium two-shot. Wan glances sideways, uneasy, and leans slightly away. He keeps looking straight ahead, smiling faintly. One ceiling light flickers once.",
+      "narration": "",
+      "seconds": 6.0,
+      "lines": [
+        {
+          "speaker": "wan",
+          "text": "爷爷，那么多空座，您怎么偏坐这儿？",
+          "emotion": "calm",
+          "pause": 1.0
+        },
+        {
+          "speaker": "grandpa",
+          "text": "这个位子，不能空着。",
+          "emotion": "calm",
+          "pause": 0.9
+        }
+      ],
+      "ambience": "train",
+      "music": ""
+    },
+    {
+      "scene": "Same carriage, close-up on Wan at screen left, the old man's amber scarf and shoulder soft at the right edge. Her phone glows in her raised hand, showing the caller name “妈妈” and a battery icon at “1%”. She lifts it to her ear, relaxed, and speaks with a small smile. Then the mother's voice comes from the phone, unseen; Wan's mouth stays closed. Her smile fades, her eyes widen, her pupils shrink. Cold phone light rims her cheek as the camera creeps closer.",
+      "narration": "",
+      "seconds": 6.0,
+      "lines": [
+        {
+          "speaker": "wan",
+          "text": "妈，快到了。没事，旁边有位爷爷陪着呢。",
+          "emotion": "happy",
+          "pause": 0.8
+        },
+        {
+          "speaker": "mom",
+          "text": "别说话。你旁边座位上，没有人。",
+          "emotion": "scared",
+          "pause": 1.2
+        }
+      ],
+      "ambience": "train",
+      "music": ""
+    },
+    {
+      "scene": "Wan's viewpoint: the black window opposite fills the frame like a mirror. In the pale reflection Wan sits at screen left, phone at her ear, and the blue seat beside her at screen right is completely empty. In the near foreground at the right edge, the old man's real shoulder, cap and amber scarf are clearly visible, out of focus. Tunnel lights sweep across the glass; after each sweep the reflected seat is still empty. Reflected Wan's lips tremble but stay closed. The mother's voice comes from the phone. Very slow push toward the empty seat.",
+      "narration": "",
+      "seconds": 6.0,
+      "lines": [
+        {
+          "speaker": "mom",
+          "text": "别看他。下一站，马上下车。",
+          "emotion": "scared",
+          "pause": 1.5
+        }
+      ],
+      "ambience": "train",
+      "music": ""
+    },
+    {
+      "scene": "Same bench, over-the-shoulder shot from behind Wan at screen left toward the old man at screen right. He slowly turns his head to face her for the first time; half his face is in cool shadow, the other half warm amber. His expression is gentle and sad, not threatening. Wan's shoulder stiffens and she lowers the phone from her ear to her chest. On his last line he tilts his head and raises one hand slightly, pointing at her phone. Hand straps sway in silence behind him.",
+      "narration": "",
+      "seconds": 6.0,
+      "lines": [
+        {
+          "speaker": "grandpa",
+          "text": "你妈说，我不在这儿，对吧？",
+          "emotion": "calm",
+          "pause": 1.2
+        },
+        {
+          "speaker": "wan",
+          "text": "您……怎么听见的？",
+          "emotion": "scared",
+          "pause": 0.7
+        },
+        {
+          "speaker": "grandpa",
+          "text": "孩子，看看你的手机。",
+          "emotion": "tender",
+          "pause": 0.8
+        }
+      ],
+      "ambience": "train",
+      "music": ""
+    },
+    {
+      "scene": "Close-up inside the carriage: Wan's hand holds the phone in the lower middle of the frame, her frightened face above it. The screen is completely black except for a thin red empty-battery icon, which blinks twice and goes out. The dead glass mirrors her eyes. Yet the mother's voice still comes from it, calm and sweet. Wan holds the phone away at arm's length, her breath quick, brows raised in disbelief. With the last line, white station light begins to slide across her face from screen right.",
+      "narration": "",
+      "seconds": 6.0,
+      "lines": [
+        {
+          "speaker": "wan",
+          "text": "早就没电了……那你是谁？",
+          "emotion": "scared",
+          "pause": 1.2
+        },
+        {
+          "speaker": "mom",
+          "text": "我是妈妈呀。我就在站台上，等你。",
+          "emotion": "tender",
+          "pause": 1.3
+        }
+      ],
+      "ambience": "train",
+      "music": "tense"
+    },
+    {
+      "scene": "The train has stopped at a dim, deserted platform. Medium-wide shot from inside: open doors at screen right frame the mother, standing motionless in her red coat under one cold lamp, smiling too evenly, casting no shadow. Wan sits frozen at screen left. The old man rises between them, speaks to Wan over his shoulder, then walks slowly out through the doors with his cane and stops facing the mother. The doors slide shut behind him. Through the glass, he stands on the platform alone: the mother has vanished.",
+      "narration": "",
+      "seconds": 6.0,
+      "lines": [
+        {
+          "speaker": "mom",
+          "text": "小晚，到家了，下车吧。",
+          "emotion": "tender",
+          "pause": 1.0
+        },
+        {
+          "speaker": "grandpa",
+          "text": "我不是人。可她，也不是你妈。",
+          "emotion": "calm",
+          "pause": 1.0
+        },
+        {
+          "speaker": "grandpa",
+          "text": "坐好，我去拦住她。",
+          "emotion": "tender",
+          "pause": 0.6
+        }
+      ],
+      "ambience": "room",
+      "music": "tense"
+    },
+    {
+      "scene": "The train is moving again. Medium shot of Wan at screen left on the bench, the real seat beside her at screen right now empty. She exhales, then looks at the bare seat. Cut to the opposite black window as a mirror: reflected Wan sits at left, and in the reflected seat at right sits the mother in her red coat, facing forward. The mother slowly turns her head toward Wan and smiles. Wan stares, unmoving. The lights dim until only the red coat and two pale faces remain in the glass. Long hold.",
+      "narration": "",
+      "seconds": 6.0,
+      "lines": [
+        {
+          "speaker": "wan",
+          "text": "爷爷？您还在吗……",
+          "emotion": "scared",
+          "pause": 1.2
+        },
+        {
+          "speaker": "mom",
+          "text": "小晚，现在你旁边，有人了。",
+          "emotion": "tender",
+          "pause": 1.5
+        }
+      ],
+      "ambience": "train",
+      "music": "none"
+    }
+  ],
+  "storyline": "开端：末班地铁上只剩小晚和一位老爷爷，满车空座，他却偏坐在她身边，说“这个位子，不能空着”。发展：妈妈来电警告她旁边没有人，车窗倒影里那个座位果然是空的；老人却让她看手机，手机早已没电，电话里的声音仍在说话。反转：老人承认自己不是人，但站台上等她的“妈妈”也不是真的，他下车去拦，座位因此空了出来。结尾：列车重新开动，倒影里“妈妈”已经坐在那个空位上，轻声说：现在你旁边，有人了。",
+  "style_id": "comic",
+  "kind": "drama",
+  "characters": [
+    {
+      "id": "wan",
+      "name": "小晚",
+      "gender": "female",
+      "voice": "role-teen-girl",
+      "look": "17-year-old Chinese schoolgirl, slim, small oval face, fair skin, large dark brown eyes, faint tired shadows under them. Straight black hair #1B1D2A in a chin-length bob with blunt bangs. Wears an oversized white and sky-blue school track jacket (#F2F5F7, #5BA3D0) zipped halfway, navy track trousers #24344F, white sneakers. Distinguishing item: a pale yellow star-shaped hair clip #F4D35E on the left side of her hair. Carries a grey schoolbag.",
+      "voice_fixed": false
+    },
+    {
+      "id": "grandpa",
+      "name": "老爷爷",
+      "gender": "male",
+      "voice": "role-grandpa",
+      "look": "Man in his mid-seventies, thin and slightly stooped, long kind face with deep wrinkles, warm tan skin, narrow gentle eyes, bushy white eyebrows, short white beard. White hair #E8E6E0 under a flat charcoal cap #3A3D42. Wears an old-fashioned dark olive padded jacket #4B5140, brown trousers #5A4636 and black cloth shoes. Distinguishing item: a hand-knitted amber scarf #E0A458 around his neck; he always holds a plain wooden cane.",
+      "voice_fixed": false
+    },
+    {
+      "id": "mom",
+      "name": "妈妈",
+      "gender": "female",
+      "voice": "role-auntie",
+      "look": "Woman of about 45, tall and very upright, narrow face with high cheekbones, unnaturally pale skin #E9E4E6, dark still eyes that rarely blink, thin lips in an even, fixed smile. Black hair #14141C pulled into a smooth low bun with a centre parting. Wears a long, buttoned deep red wool coat #B3263A reaching below the knees, black stockings and black shoes. Distinguishing item: a single round pearl earring on her right ear.",
+      "voice_fixed": false
+    }
+  ],
+  "music": "mysterious"
+}

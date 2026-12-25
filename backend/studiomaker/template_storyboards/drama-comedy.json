@@ -1,0 +1,211 @@
+{
+  "title": "蛋糕失窃案",
+  "language": "zh-CN",
+  "voice_gender": "male",
+  "voice": "",
+  "aspect_ratio": "9:16",
+  "design": "Modern webtoon drama: confident dark outlines (#2B2233) of varying weight, cel shading with one shadow tone and a rim light, large expressive eyes, heads about 1:6.5 of body height. Palette: warm cream walls #FFE9C7, teal cabinets #3E7C86, cool shadow #4A4E7A, cake pink #FF8FA3, accent yellow #FFC93C. Recurring set: a small shared flat at 6:30 am, with a mint fridge on the left, a round wooden table with a yellow pendant lamp in the centre, a shelf with a tiny white security camera on the right, and a corridor with doors behind. Recurring prop: a round strawberry cream cake cut into eight, one slice missing. Warm window light against cool shadows. Motion is snappy: fast push-ins, 0.2 s pose changes, small overshoot, speed lines on accusations, hard cuts. Text in Noto Sans CJK SC Black, about 6% of frame height. Faces stay in the upper two thirds; the bottom 18% stays clear for subtitles.",
+  "shots": [
+    {
+      "scene": "Shared kitchen, early morning. View from inside the open mint fridge: the strawberry cake sits large in the lower-middle foreground, one of eight slices clearly missing. Ajie, medium close-up behind it, faces us in cold fridge light. His sleepy eyes snap wide, he leans in, then raises one arm and points at the gap. A small white cream smear sits at the corner of his mouth; he never notices it. Fast push-in to his narrowed detective eyes. Short title 「蛋糕失窃案」 pops in at the top, then vanishes.",
+      "narration": "",
+      "seconds": 5.0,
+      "lines": [
+        {
+          "speaker": "ajie",
+          "text": "我的蛋糕呢？！",
+          "emotion": "surprised",
+          "pause": 0.4
+        },
+        {
+          "speaker": "ajie",
+          "text": "昨晚八块，今早七块。",
+          "emotion": "angry",
+          "pause": 0.3
+        },
+        {
+          "speaker": "ajie",
+          "text": "这个家里，有贼。",
+          "emotion": "calm",
+          "pause": 0.5
+        }
+      ],
+      "ambience": "room",
+      "music": ""
+    },
+    {
+      "scene": "Same kitchen turned interrogation room: curtains drawn, deep blue shadows, the yellow pendant lamp swinging over the round table. Medium two-shot. The landlord sits screen right facing left, squinting in the light, baffled, one hand on his round orange belly. Ajie stands screen left facing him, leaning over the table, cream smear still at his mouth. The landlord throws both arms up proudly on his alibi; Ajie slowly tilts his head, unconvinced, and narrows his eyes. The tiny white security camera is visible on the shelf behind.",
+      "narration": "",
+      "seconds": 5.0,
+      "lines": [
+        {
+          "speaker": "ajie",
+          "text": "昨天半夜，你在哪儿？",
+          "emotion": "calm",
+          "pause": 0.3
+        },
+        {
+          "speaker": "fangdong",
+          "text": "睡觉啊！我那呼噜，整栋楼都能作证！",
+          "emotion": "surprised",
+          "pause": 0.2
+        },
+        {
+          "speaker": "ajie",
+          "text": "呼噜，也可以提前录好。",
+          "emotion": "calm",
+          "pause": 0.6
+        }
+      ],
+      "ambience": "room",
+      "music": ""
+    },
+    {
+      "scene": "Flat entrance beside the kitchen, bright morning light bursting through the open front door. Xiaolu walks in from screen right, rosy and sweating, and stops as Ajie slides in from screen left to block her, one arm raised like a traffic policeman. Medium two-shot, facing each other. She blinks in confusion, then leans forward, indignant, on her last line. Quick close-up on her deadly serious face with yellow speed lines behind; Ajie leans back half a step, eyes wide.",
+      "narration": "",
+      "seconds": 5.0,
+      "lines": [
+        {
+          "speaker": "xiaolu",
+          "text": "我五点就出门了，跑了十公里。",
+          "emotion": "happy",
+          "pause": 0.2
+        },
+        {
+          "speaker": "ajie",
+          "text": "跑这么远，销赃去了？",
+          "emotion": "angry",
+          "pause": 0.3
+        },
+        {
+          "speaker": "xiaolu",
+          "text": "我乳糖不耐受！吃一口，跑的就不是步了！",
+          "emotion": "angry",
+          "pause": 0.3
+        }
+      ],
+      "ambience": "room",
+      "music": ""
+    },
+    {
+      "scene": "Kitchen, curtains now open, warm light. Medium three-shot: the landlord on screen left and Xiaolu on screen right face each other across the round table, pointing accusingly; Ajie stands between them, head whipping left and right. The landlord puffs up his belly and an orange button strains; Xiaolu raises an eyebrow at it. Ajie suddenly throws both arms out for silence and looks down. Fast tilt down to the wooden floor: a line of white cream slipper prints leads away towards the corridor.",
+      "narration": "",
+      "seconds": 5.0,
+      "lines": [
+        {
+          "speaker": "fangdong",
+          "text": "她腿快，作案跑得掉！",
+          "emotion": "angry",
+          "pause": 0.1
+        },
+        {
+          "speaker": "xiaolu",
+          "text": "叔，您睡衣扣子都快崩了！",
+          "emotion": "angry",
+          "pause": 0.1
+        },
+        {
+          "speaker": "ajie",
+          "text": "都别吵！地上有奶油脚印！",
+          "emotion": "surprised",
+          "pause": 0.2
+        }
+      ],
+      "ambience": "room",
+      "music": ""
+    },
+    {
+      "scene": "Narrow corridor, cool shadows, one strip of warm light. Full shot: the cream slipper prints run along the floor and stop at a blue door with a small sign reading 「阿杰的房间」. Ajie stands screen left beside the door, frozen, sweat drop on his temple. The landlord and Xiaolu stand screen right, slowly turning their heads from the door to him. Cut to a close-up of Ajie waving both arms in panic, cream smear shining at his mouth. Xiaolu calmly raises her phone, eyes half closed.",
+      "narration": "",
+      "seconds": 5.0,
+      "lines": [
+        {
+          "speaker": "fangdong",
+          "text": "这脚印，怎么进你屋了？",
+          "emotion": "calm",
+          "pause": 0.6
+        },
+        {
+          "speaker": "ajie",
+          "text": "栽赃！这是有人栽赃我！",
+          "emotion": "scared",
+          "pause": 0.4
+        },
+        {
+          "speaker": "xiaolu",
+          "text": "客厅有监控，看看？",
+          "emotion": "calm",
+          "pause": 0.5
+        }
+      ],
+      "ambience": "room",
+      "music": ""
+    },
+    {
+      "scene": "Full-frame security camera footage of the dark kitchen at night, blue-green monochrome tint, light scan lines, timestamp 「03:07」 at top left with a blinking red dot. Ajie, sleep mask pulled down over his eyes, glides in stiffly from screen left with both arms stretched forward. He stops centre frame, holding a slice of strawberry cake, and chews blissfully, cream at his mouth. Then he slowly turns to face the camera, leans in until his masked face fills the frame, and raises one finger to his lips.",
+      "narration": "",
+      "seconds": 6.0,
+      "lines": [
+        {
+          "speaker": "ajie",
+          "text": "嘘……别告诉阿杰。",
+          "emotion": "tender",
+          "pause": 2.5
+        }
+      ],
+      "ambience": "night",
+      "music": "mysterious"
+    },
+    {
+      "scene": "Kitchen, bright morning. Medium three-shot around the table, the seven-slice cake in front. Ajie sits in the suspect's chair at centre under the yellow lamp, staring blankly ahead; the landlord stands screen left and Xiaolu screen right, arms bent, both leaning in and looking down at him. Long frozen silence, only the lamp sways and Ajie blinks once. Slow push-in to his perfectly deadpan face, cream smear still there, as he answers. The others' jaws drop. A red stamp 「结案」 slams on at the top.",
+      "narration": "",
+      "seconds": 6.0,
+      "lines": [
+        {
+          "speaker": "fangdong",
+          "text": "大侦探，贼抓着了，怎么判？",
+          "emotion": "happy",
+          "pause": 0.8
+        },
+        {
+          "speaker": "ajie",
+          "text": "他都说了，别告诉我。",
+          "emotion": "calm",
+          "pause": 1.4
+        }
+      ],
+      "ambience": "room",
+      "music": ""
+    }
+  ],
+  "storyline": "开场:清晨,阿杰打开冰箱,发现八块蛋糕只剩七块,当场宣布家里有贼。发展:他一本正经地审问房东大叔和晨跑回来的小鹿,两人的不在场证明一个比一个离谱,还互相指认;这时地上的奶油脚印,竟一路通向阿杰自己的房间。结尾:监控显示凌晨三点零七分,梦游的阿杰偷吃蛋糕,还对着镜头叮嘱“别告诉阿杰”。面对铁证,阿杰面无表情地回答:“他都说了,别告诉我。”",
+  "style_id": "comic",
+  "kind": "drama",
+  "characters": [
+    {
+      "id": "ajie",
+      "name": "阿杰",
+      "gender": "male",
+      "voice": "role-young-man",
+      "look": "Man aged 25, tall and skinny, narrow face with pointed chin, light skin, thick straight eyebrows, large dark brown eyes with faint eye bags. Messy black hair (#1F1B2E) sticking up on the left. Wears a loose sky-blue T-shirt (#6FB7E9), grey checked pyjama trousers (#8A8FA3) and navy slippers (#2C3E6B). Distinguishing item: a purple sleep mask (#7A5CC2) pushed up on his forehead.",
+      "voice_fixed": false
+    },
+    {
+      "id": "fangdong",
+      "name": "房东大叔",
+      "gender": "male",
+      "voice": "role-uncle",
+      "look": "Man aged 48, short and very round with a big belly, wide face, double chin, ruddy tan skin, small lively eyes, bushy brows and a short black moustache. Thinning black hair (#2A2526) combed over a shiny crown. Wears bright orange button-up pyjamas (#FF8A2B) with cream piping (#FFF1D6), and brown slippers (#7B4B2A). Distinguishing item: a big ring of brass keys hanging at his waist.",
+      "voice_fixed": false
+    },
+    {
+      "id": "xiaolu",
+      "name": "小鹿",
+      "gender": "female",
+      "voice": "role-young-woman",
+      "look": "Woman aged 24, medium height, slim and athletic, oval face, warm light skin with rosy cheeks, big amber eyes. Chestnut hair (#8B4A2F) in a high swinging ponytail with a short fringe. Wears a mint-green zipped running jacket (#4FD1A5), black leggings (#24242E) and white trainers with coral soles (#FF6B5E). Distinguishing item: a white sports headband with a small yellow deer-antler logo (#FFC93C).",
+      "voice_fixed": false
+    }
+  ],
+  "music": "playful"
+}

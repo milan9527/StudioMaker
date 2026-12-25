@@ -12,7 +12,7 @@ import urllib.request
 
 import boto3
 
-from studiomaker import config, pipeline
+from studiomaker import config, pipeline, production
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("worker")
@@ -80,14 +80,18 @@ def main() -> None:
                 sqs.change_message_visibility(QueueUrl=config.JOBS_QUEUE_URL, ReceiptHandle=msg["ReceiptHandle"],
                                               VisibilityTimeout=0)
                 break
-            job_id = json.loads(msg["Body"])["job_id"]
+            task = json.loads(msg["Body"])
+            job_id = task.get("job_id") or f"{task['series']} {task['step']}"
             log.info("job %s started", job_id)
             set_scale_in_protection(True)
             protected = True
             done = threading.Event()
             threading.Thread(target=heartbeat, args=(msg["ReceiptHandle"], done), daemon=True).start()
             try:
-                pipeline.run_job(job_id)
+                if "series" in task:       # a step of the short-drama studio
+                    production.run(task)
+                else:
+                    pipeline.run_job(job_id)
             finally:
                 done.set()
                 # run_job records failures on the job itself, so the message is always consumed

@@ -22,6 +22,7 @@ os.environ["RENDER_POOLS"] = "arn:runtime/first=pool-1,arn:runtime/second=pool-2
 os.environ["TTS_POOLS"] = "arn:runtime/tts=pool-1"
 
 import httpx
+import numpy as np
 import openai
 from botocore.exceptions import ClientError
 from fastapi.testclient import TestClient
@@ -31,7 +32,8 @@ import agent
 import app
 import render_agent
 import worker
-from studiomaker import astra, catalog, claude, config, director, gpu, models, narration, pipeline, realistic, remote, render3d, store, storyboard
+from studiomaker import (astra, cast, catalog, claude, compose, config, director, drama, gpu, lipsync, models, music, narration, pipeline,
+                         realistic, remote, render3d, renderer, soundtrack, store, storyboard, synth)
 from studiomaker.auth import User, current_user
 from studiomaker.storyboard import Storyboard
 
@@ -53,6 +55,13 @@ class ModelTests(unittest.TestCase):
                 self.assertEqual(store.RenderSettings.model_validate({"model": old}).model, new)
         with self.assertRaises(ValidationError):
             store.RenderSettings(model="other")
+
+    def test_errors_inside_a_stream_are_retried(self):
+        def error(kind):
+            response = httpx.Response(200, request=httpx.Request("POST", "https://example.com"))
+            return claude.anthropic.APIStatusError(kind, response=response, body={"type": "error", "error": {"type": kind}})
+        self.assertTrue(claude._retryable(error("internalServerException")))
+        self.assertFalse(claude._retryable(error("invalid_request_error")))
 
     def test_claude_refusal_uses_fallback_model(self):
         replies = [SimpleNamespace(stop_reason=r, content=[]) for r in ("refusal", "end_turn")]
@@ -188,7 +197,8 @@ class NarrationTests(unittest.TestCase):
         self.addCleanup(patch.stopall)
         self.polly = patch.object(narration.tts, "synthesize", return_value=Path("polly.mp3")).start()
         patch.object(narration, "_s3", s3).start()
-        patch.object(narration, "master", lambda source, target, rate: target.write_bytes(source.read_bytes())).start()
+        patch.object(narration.compose, "probe_duration", return_value=2.0).start()
+        patch.object(narration, "master", lambda source, target, rate, loudness: target.write_bytes(source.read_bytes())).start()
         self.session = patch.object(narration.gpu, "Session").start()
 
     def speak(self, lines):
@@ -200,19 +210,19 @@ class NarrationTests(unittest.TestCase):
         self.session.return_value.run.side_effect = self.speak
         settings = store.RenderSettings()
         voice = narration.Narration("job", self.board, settings, [0, 1, 2], self.work)
-        self.assertEqual(voice.line(1).read_text(), self.board.shots[1].narration)
+        self.assertEqual(voice.speech(1).path.read_text(), self.board.shots[1].narration)
         lines = self.session.return_value.run.call_args.kwargs["lines"]
         self.assertEqual({(line["voice"], line["language"]) for line in lines}, {("sleep-female", "Chinese")})
         self.session.return_value.close.assert_called_once()
         again = narration.Narration("job", self.board, settings, [1], self.work)
-        self.assertEqual(again.line(1).read_text(), self.board.shots[1].narration)
+        self.assertEqual(again.speech(1).path.read_text(), self.board.shots[1].narration)
         self.session.return_value.run.assert_called_once()
         self.polly.assert_not_called()
 
     def test_polly_takes_over_when_the_gpu_fails(self):
         self.session.return_value.run.side_effect = RuntimeError("no capacity")
         voice = narration.Narration("job", self.board, store.RenderSettings(voice="doc-male"), [0], self.work)
-        self.assertEqual(voice.line(0), Path("polly.mp3"))
+        self.assertEqual(voice.speech(0).path, Path("polly.mp3"))
         self.assertEqual(self.polly.call_args.kwargs["voice"], "auto")
         self.session.return_value.close.assert_called_once()
 
@@ -220,7 +230,7 @@ class NarrationTests(unittest.TestCase):
         english = self.board.model_copy(update={"language": "en-US"})
         for board, name in [(english, "auto"), (self.board, "Zhiyu")]:
             voice = narration.Narration("job", board, store.RenderSettings(voice=name), [0], self.work)
-            self.assertEqual(voice.line(0), Path("polly.mp3"))
+            self.assertEqual(voice.speech(0).path, Path("polly.mp3"))
         self.session.assert_not_called()
 
     def test_voice_is_the_users_then_the_storyboards_then_the_default(self):
@@ -239,9 +249,14 @@ class NarrationTests(unittest.TestCase):
     def test_every_designed_voice_is_complete(self):
         folder = Path(catalog.__file__).parent / "voices"
         voices = json.loads((folder / "voices.json").read_text(encoding="utf-8"))
-        self.assertEqual({v["id"] for v in voices}, {f.stem for f in folder.glob("*.flac")})
+        self.assertEqual({v["id"] for v in voices} | {f"{v['id']}.{e}" for v in voices for e in v.get("takes", {})},
+                         {f.stem for f in folder.glob("*.flac")})
+        for v in voices:
+            if v.get("role"):
+                self.assertEqual({"calm", *v["takes"]}, set(storyboard.EMOTIONS))
         self.assertTrue(all(v["says"] and v["description"] for v in voices))
-        self.assertLessEqual({t.storyboard["voice"] for t in catalog.TEMPLATES}, {v["id"] for v in voices})
+        self.assertLessEqual({t.storyboard["voice"] for t in catalog.TEMPLATES if t.kind != "drama"}, {v["id"] for v in voices})
+        self.assertLessEqual({c["voice"] for t in catalog.TEMPLATES for c in t.storyboard.get("characters", [])}, {v["id"] for v in voices if v.get("role")})
 
 
 class WorkerTests(unittest.TestCase):
@@ -363,7 +378,7 @@ class AgentCoreTests(unittest.TestCase):
 
 class DirectorTests(unittest.TestCase):
     def test_catalog_has_unique_complete_templates(self):
-        self.assertEqual(len(catalog.TEMPLATES), 41)
+        self.assertEqual(len(catalog.TEMPLATES), 47)
         self.assertEqual(len(catalog.TEMPLATE_BY_ID), len(catalog.TEMPLATES))
         for template in catalog.TEMPLATES:
             with self.subTest(template=template.id):
@@ -371,7 +386,7 @@ class DirectorTests(unittest.TestCase):
                 self.assertEqual(len(board.shots), template.shots)
                 self.assertEqual(board.aspect_ratio, template.aspect_ratio)
                 self.assertIn(template.style_id, catalog.STYLE_BY_ID)
-                self.assertTrue(all(s.scene.strip() and s.narration.strip() for s in board.shots))
+                self.assertTrue(all(s.scene.strip() and (template.kind == "drama" or s.narration.strip()) for s in board.shots))
 
     def test_no_narration_clears_all_voice_lines(self):
         plan = sample_plan(narration=False)
@@ -437,6 +452,178 @@ class DirectorTests(unittest.TestCase):
         self.assertIn("无旁白睡前故事", parse.call_args.kwargs["messages"][0]["content"])
 
 
+def drama_board(**changes):
+    people = [dict(id="lin", name="林夏", gender="female", voice="role-young-woman", look="woman"),
+              dict(id="chen", name="陈屿", gender="male", voice="role-ceo", look="man")]
+    values = dict(title="便利店", language="zh-CN", voice_gender="female", aspect_ratio="9:16", design="comic", storyline="重逢",
+                  style_id="comic", kind="drama", music="sad", characters=people, shots=[
+                      dict(scene="They meet", narration="", seconds=3, ambience="room", lines=[
+                          dict(speaker="lin", text="怎么是你？", emotion="surprised", pause=0.5),
+                          dict(speaker="chen", text="好久不见。", emotion="tender", pause=0.4)]),
+                      dict(scene="A phone lights up", narration="", seconds=2, music="tense")])
+    return Storyboard.model_validate({**values, **changes})
+
+
+STICK_FIGURE = """CAST.lin = (s) => {
+  const limb = (name, side, x, y, length, inner = "") => `<g transform="${s.joint(name + side, x, y)}"><rect x="${x - 18}" y="${y - 18}" width="36" height="${length + 36}" rx="18"/>${inner}</g>`;
+  const leg = (side, x) => limb("leg", side, x, 560, 200, limb("shin", side, x, 760, 175, limb("foot", side, x, 935, 40)));
+  const arm = (side, x) => limb("arm", side, x, 335, 140, limb("fore", side, x, 475, 125, limb("hand", side, x, 600, 30)));
+  return `<g>${leg("L", 172)}${leg("R", 226)}<g transform="${s.joint("chest", 200, 545)}">${arm("L", 138)}${arm("R", 262)}<g transform="${s.joint("head", 203, 280)}">
+    <circle cx="205" cy="160" r="86" fill="#fcb"/><circle cx="220" cy="150" r="${9 * (1 - s.blink)}" data-e="${s.emotion}"/>${s.mouth(225, 205, 50, "#a44")}</g></g></g>`;
+};
+CAST.lin.head = { x: 205, y: 160, r: 86 };"""
+
+
+class SoundTests(unittest.TestCase):
+    def test_every_sound_can_be_made(self):
+        for name in synth.EFFECTS:
+            sound = synth.effect(name)
+            self.assertTrue(np.isfinite(sound).all() and 0.02 < abs(sound).max() <= 1, name)
+        for name in synth.AMBIENCE:
+            self.assertEqual(synth.ambience(name, 1.5).shape, (72000, 2), name)
+        for name in music.MOODS:
+            self.assertEqual(music.compose(name, 3.5, 1).shape, (168000, 2), name)
+        self.assertTrue(np.array_equal(music.compose("warm", 12.0, 3), music.compose.__wrapped__("warm", 12.0, 3)))     # repeatable
+
+    def test_catalog_names_match_the_synthesizer(self):
+        self.assertEqual({a["id"] for a in catalog.AMBIENCE}, set(synth.AMBIENCE))
+        self.assertTrue(all((Path(catalog.__file__).parents[2] / "frontend" / m["sample"][1:]).stat().st_size > 1000 for m in catalog.MUSIC))
+        self.assertLessEqual({t.storyboard["music"] for t in catalog.TEMPLATES}, set(music.MOODS))
+
+    def test_cues_are_read_from_any_source_and_checked(self):
+        source = "<!-- sound: knock 1.20 -->\n// sound: pop 0.5\n# sound: nonsense 1\n/* sound: door-slam 9.0 */ sound: click"
+        self.assertEqual(soundtrack.cues(source, 5.0), [("pop", 0.5), ("knock", 1.2)])
+
+    def test_music_makes_room_for_speech_and_stops_when_told(self):
+        rate = 48000
+        speech = np.zeros((10 * rate, 2), np.float32)
+        speech[4 * rate:7 * rate] = 0.2 * np.sin(np.arange(3 * rate) * 0.05)[:, None]
+        shots = [soundtrack.ShotSound(4, music="warm"), soundtrack.ShotSound(3, music="warm"), soundtrack.ShotSound(3)]
+        bed = soundtrack.build(speech, shots)
+        level = lambda a, b: float(np.sqrt((bed[int(a * rate):int(b * rate)] ** 2).mean()))
+        self.assertGreater(level(2, 3.4), 1.7 * level(4.5, 6.5))
+        self.assertLess(level(8.5, 10), 0.001)
+        with_effect = soundtrack.build(speech, [soundtrack.ShotSound(10, cues=[("impact", 1.0)])])
+        self.assertLess(abs(with_effect[:rate]).max(), 1e-6)
+        self.assertGreater(abs(with_effect[rate:rate + 9600]).max(), 0.1)
+
+    def test_a_video_without_sound_plan_is_left_alone(self):
+        self.assertEqual(soundtrack.add(Path("a.mp4"), [soundtrack.ShotSound(5)], Path("b.mp4")), Path("a.mp4"))
+
+
+class DramaTests(unittest.TestCase):
+    def test_script_is_repaired_or_rejected(self):
+        board = drama_board()
+        board.characters[1].voice = "role-young-woman"           # taken, and the wrong gender
+        board.shots[0].ambience, board.music = "disco", "polka"
+        drama.settle(drama.settle_sound(board))
+        voices = [catalog.find_voice(c.voice) for c in board.characters]
+        self.assertEqual([v["gender"] for v in voices], ["female", "male"])
+        self.assertTrue(all(v["role"] for v in voices))
+        self.assertEqual((board.shots[0].ambience, board.music), ("", ""))
+        self.assertEqual(drama._punctuate("昨晚八块,今早七块! 用了3,000元?!"), "昨晚八块，今早七块！ 用了3,000元？！")
+        for broken in (dict(characters=[]), dict(shots=[dict(scene="x", narration="")]),
+                       dict(shots=[dict(scene="x", narration="", lines=[dict(speaker="nobody", text="喂")])])):
+            with self.subTest(broken=broken), self.assertRaises(ValueError):
+                drama.settle(drama_board(**broken))
+
+    def test_drama_in_another_language_uses_its_voices(self):
+        board = drama.settle(drama_board(language="en-US"))
+        self.assertEqual(len({c.voice for c in board.characters}), 2)
+        self.assertTrue(all(catalog.find_voice(c.voice)["language"] == "en-US" for c in board.characters))
+
+    def test_plan_keeps_the_drama_and_never_path_traces_it(self):
+        plan = director.VideoPlan(storyboard=drama_board(), style_id="realistic", narration=False, voice="", speech_rate=100, subtitles=True)
+        with patch.object(models, "provider") as provider:
+            provider.return_value.parse.return_value = plan
+            board, settings = director.plan_video("两个人的短剧", store.RenderSettings(kind="drama", voice="doc-male"))
+            request = provider.return_value.parse.call_args.kwargs
+        self.assertFalse(catalog.is_realistic(board.style_id))
+        self.assertEqual((settings.kind, settings.narration, board.shots[0].lines[0].speaker), ("drama", True, "lin"))
+        self.assertIn("SHORT DRAMA", request["system"])
+        self.assertIn("role-ceo", request["messages"][0]["content"])
+        with patch.object(models, "provider") as provider:
+            provider.return_value.parse.return_value = sample_plan()
+            with self.assertRaises(models.ModelError):
+                director.plan_video("两个人的短剧", store.RenderSettings(kind="drama"))
+            director.plan_video("讲解光合作用", store.RenderSettings(kind="narrated"))
+            self.assertNotIn("SHORT DRAMA", provider.return_value.parse.call_args.kwargs["system"])
+
+    def test_dialogue_is_joined_with_its_pauses(self):
+        with tempfile.TemporaryDirectory() as folder:
+            work = Path(folder)
+
+            def download(bucket, key, path):
+                if "dialogue" in key:
+                    raise ClientError({"Error": {"Code": "404"}}, "HeadObject")
+                with narration.wave.open(path, "wb") as f:
+                    f.setnchannels(1), f.setsampwidth(2), f.setframerate(24000)
+                    f.writeframes((8000 * np.sin(np.arange(24000) * 0.06)).astype("<i2").tobytes())
+
+            with patch.object(narration, "_s3", SimpleNamespace(download_file=download, upload_file=lambda *a: None)), \
+                    patch.object(narration.gpu, "Session") as session:
+                session.return_value.run.side_effect = lambda lines: {"files": [{"key": f"out/{i}"} for i in range(len(lines))]}
+                voices = narration.Narration("job", drama_board(), store.RenderSettings(), [0, 1], work)
+                speech, silent = voices.speech(0), voices.speech(1)
+                sent = session.return_value.run.call_args.kwargs["lines"]
+            self.assertIsNone(silent)
+            self.assertEqual([(line["voice"], line["emotion"]) for line in sent], [("role-young-woman", "surprised"), ("role-ceo", "tender")])
+            first, second = speech.lines
+            self.assertAlmostEqual(first.start, compose.NARRATION_DELAY + 0.5, 2)
+            self.assertAlmostEqual(second.start - first.end, 0.4, 2)
+            self.assertAlmostEqual(compose.probe_duration(speech.path), second.end - compose.NARRATION_DELAY, 1)
+            stage = lipsync.lines_for_stage(speech, ["lin", "chen"])
+            self.assertEqual([line["speaker"] for line in stage["lines"]], ["lin", "chen"])
+            self.assertGreater(max(opening for opening, _ in stage["lines"][0]["mouth"]), 0.3)
+
+    def test_mandarin_dialogue_fails_rather_than_sharing_one_voice(self):
+        s3 = SimpleNamespace(download_file=lambda *a: (_ for _ in ()).throw(ClientError({"Error": {"Code": "404"}}, "HeadObject")))
+        with patch.object(narration, "_s3", s3), patch.object(narration.gpu, "Session") as session:
+            session.return_value.run.side_effect = RuntimeError("no capacity")
+            with self.assertRaisesRegex(RuntimeError, "角色配音失败"):
+                narration.Narration("job", drama_board(), store.RenderSettings(), [0], Path("/tmp")).speech(0)
+
+    def test_mouth_is_closed_in_silence(self):
+        voice = np.concatenate([np.zeros(8000), 0.3 * np.sign(np.sin(np.arange(16000) * 2 * np.pi * 180 / 16000)), np.zeros(8000)])
+        shapes = lipsync.shapes(voice)
+        self.assertEqual(len(shapes), 60)
+        self.assertEqual(max(o for o, _ in shapes[:12] + shapes[-8:]), 0)
+        self.assertGreater(min(o for o, _ in shapes[20:40]), 0.2)
+
+    def test_actors_move_like_people(self):
+        """Feet stay where they stand, knees bend, hands accompany speech and nobody is ever quite still."""
+        speech = {"fps": 30, "lines": [{"speaker": "lin", "start": 4.0, "end": 7.0, "emotion": "angry", "mouth": [[0.5, 0.5]] * 90}]}
+        script = """(() => { const g = document.createElementNS("http://www.w3.org/2000/svg", "svg"), a = Stage.actor("lin", g), rows = [];
+            for (let i = 0; i < 168; i++) { const t = i / 24; a.at(t, { x: 100 + 220 * Math.min(t, 2.5), y: 560, height: 900 });
+              const angle = (name) => { const s = Stage.state("lin", t, {}, undefined, { amount: t < 2.5 ? 1 : 0, phase: t * 0.9, swing: 0, tail: 0 }); return s.world[name].angle; };
+              rows.push([a.feet[0].x, a.feet[0].up, a.feet[1].x, a.feet[1].up, angle("shinL") - angle("legL"), angle("foreR")]); } return rows; })()"""
+        errors, rows = renderer.evaluate(script, cast.setup(STICK_FIGURE, speech, {"lin": "woman"}))
+        self.assertEqual(errors, [])
+        rows = np.array(rows)
+        walk = rows[12:56]
+        for foot in (0, 2):
+            standing = np.flatnonzero((walk[:-1, foot + 1] < 8) & (walk[1:, foot + 1] < 8))
+            self.assertLess(np.median(np.abs(np.diff(walk[:, foot])[standing])) * 24, 0.3 * 220)
+        self.assertGreater(np.ptp(walk[:, 4]), 35)                         # degrees of the knee
+        self.assertGreater(np.ptp(rows[100:165, 5]), 40)                   # degrees of a forearm while quarrelling
+        self.assertGreater(np.ptp(rows[70:90, 5]), 0.1)
+
+    def test_characters_are_checked_in_the_engine(self):
+        good = STICK_FIGURE
+        errors, sheets = cast.sheets(["lin", "chen"], cast.library([good, good.replace("CAST.lin", "CAST.chen")]))
+        self.assertEqual((errors, len(sheets)), ([], 2))
+        errors, _ = cast.sheets(["lin"], cast.library([good.replace("s.mouth(225, 205, 50, \"#a44\")", "''").replace("s.blink", "0").replace('limb("fore"', 'limb("arm"')]))
+        self.assertIn("CAST.lin does not use s.mouth", errors)
+        self.assertIn("CAST.lin ignores s.blink", errors)
+        self.assertIn("CAST.lin has no s.joint(...) for foreL, foreR", errors)
+        page = """<html><body style="margin:0"><svg width="90" height="160"><rect width="90" height="160" fill="#abc"/><g id="p"></g></svg><script>
+            const a = Stage.actor("lin", document.getElementById("p")); window.renderFrame = (t) => a.at(t, { x: 45 + 20 * t, framing: "medium",
+            gesture: [[0, "rest"], [0.2, "point"]] });</script></body></html>"""
+        with tempfile.TemporaryDirectory() as folder:
+            result = renderer.render(page, 0.5, 90, 160, Path(folder) / "a.mp4", fps=8, setup=cast.setup(cast.library([good])))
+        self.assertEqual(result.errors, [])
+
+
 class ProductionTests(unittest.TestCase):
     def setUp(self):
         self.stack = ExitStack()
@@ -445,6 +632,8 @@ class ProductionTests(unittest.TestCase):
         self.updates = []
         self.sqs = self.stack.enter_context(patch.object(pipeline, "_sqs"))
         self.s3 = self.stack.enter_context(patch.object(pipeline, "_s3"))
+        self.s3.get_object.side_effect = ClientError({"Error": {"Code": "NoSuchKey"}}, "GetObject")
+        self.stack.enter_context(patch.object(pipeline.soundtrack, "add", side_effect=lambda video, shots, out, seed: video))
         self.stack.enter_context(patch.object(pipeline.narration, "Narration"))
         self.stack.enter_context(patch.object(store, "put_job", side_effect=self.put))
         self.stack.enter_context(patch.object(store, "get_job", side_effect=lambda jid: self.jobs[jid].model_copy(deep=True)))
@@ -477,7 +666,7 @@ class ProductionTests(unittest.TestCase):
         plan = sample_plan()
         return plan.storyboard, store.RenderSettings(voice=plan.voice)
 
-    def rendered(self, job, index, work, voice, library=""):
+    def rendered(self, job, index, work, voice, library="", extra=()):
         self.update_shot(job.id, index, "done")
         return work / f"segment_{index}.mp4"
 
@@ -502,6 +691,37 @@ class ProductionTests(unittest.TestCase):
         self.assertEqual(steps, [("stills", "v1"), ("stills", "v2"), ("stills", "v3"), ("render", "v3"), "closed"])
         self.assertEqual(source, "v3")
 
+    def test_drama_draws_its_cast_once_and_gives_it_to_every_shot(self):
+        files, seen = {}, []
+        self.s3.get_object.side_effect = lambda Bucket, Key: {"Body": io.BytesIO(files[Key])} if Key in files else (_ for _ in ()).throw(
+            ClientError({"Error": {"Code": "NoSuchKey"}}, "GetObject"))
+        self.s3.put_object.side_effect = lambda Bucket, Key, Body, **k: files.update({Key: Body})
+
+        def shot(job, index, work, voice, library="", extra=()):
+            seen.append((library, [b["type"] for b in extra]))
+            if len(seen) == 1:
+                raise RuntimeError("lost")
+            return self.rendered(job, index, work, voice)
+
+        with patch.multiple(cast, write=lambda sb, c, *a, **k: ([], f"draw {c.id}"), sheets=lambda ids, code: ([], [b"jpeg"] * len(ids)),
+                            review=lambda messages, sheet, *a, **k: ([], None)), \
+                patch.multiple(pipeline.studio.sets, write=lambda sb, p, *a, **k: ([], f"draft {p.id}"), layout=lambda code, i: "marks",
+                               views=lambda i, code, ratio: ([], [b"jpeg"] * 3),
+                               review=lambda messages, views, *a, **k: ([], "better set")), \
+                patch.object(pipeline.config, "MAX_PARALLEL_SHOTS", 1), patch.object(pipeline, "_render_shot", side_effect=shot):
+            job = pipeline.start_job(drama_board(), "alice", store.RenderSettings())
+            pipeline.run_job(job.id)
+            self.assertEqual(self.jobs[job.id].status, "failed")
+            pipeline.retry_job(self.jobs[job.id])
+            pipeline.run_job(job.id)
+        self.assertEqual(self.jobs[job.id].status, "done")
+        self.assertEqual(len({library for library, _ in seen}), 1)
+        for part in ("draw lin", "draw chen", "better set"):
+            self.assertIn(part, seen[0][0])
+        self.assertEqual(seen[0][1].count("image"), 4)      # two characters, two views of the place
+        planned = pipeline.soundtrack.add.call_args.args[1]
+        self.assertEqual([(s.music, s.ambience) for s in planned], [("sad", "room"), ("tense", "")])
+
     def test_shared_set_is_built_once_and_reused_on_retry(self):
         files = {}
 
@@ -514,7 +734,7 @@ class ProductionTests(unittest.TestCase):
         self.s3.put_object.side_effect = lambda Bucket, Key, Body, **k: files.update({Key: Body})
         libraries = []
 
-        def shot(job, index, work, voice, library=""):
+        def shot(job, index, work, voice, library="", extra=()):
             libraries.append(library)
             if len(libraries) == 1:
                 raise RuntimeError("gpu lost")
@@ -554,7 +774,7 @@ class ProductionTests(unittest.TestCase):
 
     def test_worker_plans_saves_then_renders(self):
         job = self.create()
-        def render(saved_job, index, work, voice, library=""):
+        def render(saved_job, index, work, voice, library="", extra=()):
             self.assertTrue(self.jobs[job.id].storyboard.shots)
             self.assertEqual(saved_job.settings.voice, "Zhiyu")
             return self.rendered(saved_job, index, work, voice)
@@ -583,7 +803,7 @@ class ProductionTests(unittest.TestCase):
 
     def test_render_retry_preserves_plan_and_completed_shots(self):
         job = self.create()
-        def fail_one(saved_job, index, work, voice, library=""):
+        def fail_one(saved_job, index, work, voice, library="", extra=()):
             if index == 1:
                 raise RuntimeError("renderer failed")
             return self.rendered(saved_job, index, work, voice)
@@ -665,7 +885,7 @@ class ProductionTests(unittest.TestCase):
         with patch.object(pipeline.renderer, "render") as render, \
                 patch.object(astra.client.responses, "stream") as stream:
             render.side_effect = [SimpleNamespace(errors=["bad frame"]),
-                                  SimpleNamespace(errors=[], keyframes=[(0.0, b"jpeg")])]
+                                  SimpleNamespace(errors=[], keyframes=[(0.0, b"jpeg")], strip=b"", strip_step=0)]
             stream.return_value.__enter__.return_value.get_final_response.side_effect = [
                 SimpleNamespace(status="completed", output_text=t)
                 for t in ("<html>first</html>", "<html>fixed</html>", "APPROVED")]

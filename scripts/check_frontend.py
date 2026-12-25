@@ -21,7 +21,7 @@ from playwright.sync_api import expect, sync_playwright
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "backend"))
 os.environ["RENDER_POOLS"] = os.environ["TTS_POOLS"] = "arn=id"   # show the photorealistic templates
-from studiomaker import catalog, models
+from studiomaker import catalog, models, storyboard
 
 
 class QuietHandler(SimpleHTTPRequestHandler):
@@ -54,7 +54,9 @@ def main():
             data = {"version": "test"}
         elif path == "/api/catalog":
             data = dict(models=models.MODELS, templates=[t.model_dump() for t in catalog.TEMPLATES],
-                        styles=[s.model_dump(exclude={"brief"}) for s in catalog.STYLES], voices=catalog.VOICES)
+                        styles=[s.model_dump(exclude={"brief"}) for s in catalog.STYLES], voices=catalog.VOICES,
+                        music=catalog.MUSIC, ambience=catalog.AMBIENCE,
+                        emotions=[{"id": id, "name": name} for id, (name, _) in storyboard.EMOTIONS.items()])
         elif path == "/api/jobs/automatic":
             if reject[0]:
                 reject[0] = False
@@ -129,7 +131,7 @@ def main():
             expect(page.locator("#videoSettings")).to_be_hidden()
             page.locator("#idea").fill("我自己的一句话创意")
             page.locator("#btnChooseTemplate").click()
-            expect(page.locator("#gallery .tpl")).to_have_count(41)
+            expect(page.locator("#gallery .tpl")).to_have_count(len(catalog.TEMPLATES))
             page.screenshot(path=str(output / "templates-redesign.png"), full_page=True)
             page.locator("#templateSearch").fill("睡前")
             expect(page.locator("#gallery .tpl")).to_have_count(1)
@@ -188,7 +190,7 @@ def main():
             expect(page.locator("#btnAutomatic")).to_be_disabled()
             assert len(submissions) == 1
             assert set(submissions[0]) == {"idea", "output"}  # previously selected template must not leak
-            assert set(submissions[0]["output"]) == {"model", "look", "voice", "resolution", "fps", "quality"}
+            assert set(submissions[0]["output"]) == {"model", "kind", "look", "voice", "music", "sounds", "resolution", "fps", "quality"}
             assert submissions[0]["output"]["voice"] == "doc-male"
             assert submissions[0]["output"]["look"] == "realistic"
             assert submissions[0]["output"]["model"] == models.ModelId.ASTRA
@@ -270,7 +272,7 @@ def main():
             assert briefs[-1]["model"] == models.ModelId.ASTRA
             assert not errors, errors
             browser.close()
-        print("PASS: empty startup with legacy automatic draft, empty refresh and Create navigation, explicit template/library opening, output panel, legacy migration, 41 templates, automatic lifecycle, 320/390/768px layouts")
+        print("PASS: empty startup with legacy automatic draft, empty refresh and Create navigation, explicit template/library opening, output panel, legacy migration, templates, automatic lifecycle, 320/390/768px layouts")
     finally:
         server.shutdown()
 

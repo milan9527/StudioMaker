@@ -114,11 +114,11 @@ def _ask(messages: list, effort: str | None, model: models.ModelId) -> tuple[lis
 
 
 def write_shot(sb: Storyboard, index: int, duration: float, width: int, height: int,
-               effort: str | None = None, *, model: models.ModelId, library: str = "") -> tuple[list, str]:
+               effort: str | None = None, *, model: models.ModelId, library: str = "", extra: list[dict] = ()) -> tuple[list, str]:
     """Returns (conversation so far, script)."""
     shared = [{"type": "text", "text": SHARED_SET.format(code=library), "cache_control": {"type": "ephemeral"}}] if library else []
     messages, text = _ask([{"role": "user", "content": [
-        context_block(sb), *shared, shot_block(sb, index, duration, width, height)]}], effort, model)
+        context_block(sb), *extra, *shared, shot_block(sb, index, duration, width, height)]}], effort, model)
     return messages, _extract(text)
 
 

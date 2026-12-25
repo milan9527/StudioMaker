@@ -1,5 +1,6 @@
 // StudioMaker frontend: Cognito sign-in, brief composer, storyboard editor, render tracking, library.
 import { templateIcon } from "/icons.js";
+import { createDramaStudio } from "/drama.js";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -84,11 +85,11 @@ async function api(path, { method, body } = {}) {
 const DRAFT_KEY = "studiomaker_draft";
 const TEMPLATE_DRAFT_KEY = "studiomaker_template_draft";
 const S = {
-  templates: [], styles: [], voices: [], models: [],
+  templates: [], styles: [], voices: [], models: [], music: [], ambience: [], emotions: [],
   brief: { template_id: null, style_id: null, aspect_ratio: "", shots: "", target_seconds: "", pacing: "",
            audience: "", tone: "", language: "", narration: true,
            brand: { name: "", slogan: "", call_to_action: "", colors: [] } },
-  settings: { resolution: "1080p", fps: 30, quality: "fine", look: "auto", narration: true, voice: "auto",
+  settings: { resolution: "1080p", fps: 30, quality: "fine", look: "auto", narration: true, voice: "auto", kind: "auto", music: "auto", sounds: true,
               speech_rate: 100, subtitles: true, subtitle_size: "m" },
   idea: "", storyboard: null, job: null, filter: "全部", templateSearch: "",
   fromTemplate: null,   // id of the template the current storyboard was loaded from
@@ -121,12 +122,13 @@ function archiveLegacyTemplate() {
 }
 
 const isRealistic = (sb) => styleById(sb?.style_id)?.renderer === "blender";   // path-traced, takes far longer
+const isDrama = (sb) => sb?.kind === "drama";
 const styleById = (id) => S.styles.find((s) => s.id === id);
 const templateById = (id) => S.templates.find((t) => t.id === id);
-const STATUS_TEXT = { pending: "等待中", voice: "配音", "writing animation": "编写动画", modeling: "3D 建模", "building set": "搭建布景", "test render": "试渲染", rendering: "渲染",
+const STATUS_TEXT = { pending: "等待中", voice: "配音", "writing animation": "编写动画", modeling: "3D 建模", "building set": "搭建布景", "designing characters": "设计角色", "test render": "试渲染", rendering: "渲染",
   reviewing: "审片", "re-rendering": "按审片修改", editing: "剪辑", done: "完成", failed: "失败",
   queued: "排队中，正在准备制作", planning: "编排故事线、分镜与声音", composing: "合成成片" };
-const STATUS_PROGRESS = { pending: 0, voice: .08, "writing animation": .3, "building set": .04, modeling: .12, "test render": .25, rendering: .55, reviewing: .7,
+const STATUS_PROGRESS = { pending: 0, voice: .08, "writing animation": .3, "building set": .04, "designing characters": .1, modeling: .12, "test render": .25, rendering: .55, reviewing: .7,
   "re-rendering": .82, editing: .92, done: 1, failed: 1 };
 const renderPercent = (s) => Number(s.match(/^rendering (\d+)%$/)?.[1] ?? NaN);   // long 3D renders report progress
 const stateLabel = (s) => STATUS_TEXT[s] || (s.startsWith("fixing") ? "修复渲染错误" : s.replace(/^rendering /, "渲染 "));
@@ -141,11 +143,16 @@ function toast(message, kind = "") {
 
 // ---------------------------------------------------------------- Durations & timecode
 const CJK = /[぀-ヿ㐀-鿿가-힯]/g;
-function shotSeconds(shot) {
+function speechSeconds(text) {
+  const cjk = (text.match(CJK) || []).length;
+  return cjk ? cjk / 4 : text.trim().split(/\s+/).length / 2.5;
+}
+const dialogueSeconds = (shot) => (shot.lines || []).filter((l) => l.text.trim())
+  .reduce((sum, l) => sum + l.pause + speechSeconds(l.text) * (100 / S.settings.speech_rate), 0);
+function shotSeconds(shot, drama = isDrama(S.storyboard)) {
+  if (drama) { const talk = dialogueSeconds(shot); return Math.max(2, Number(shot.seconds) || 3, talk ? talk + .75 : 0); }
   if (S.settings.narration && shot.narration?.trim()) {
-    const n = shot.narration, cjk = (n.match(CJK) || []).length;
-    const speech = cjk ? cjk / 4 : n.trim().split(/\s+/).length / 2.5;
-    return Math.max(3, speech * (100 / S.settings.speech_rate) + 1);
+    return Math.max(3, speechSeconds(shot.narration) * (100 / S.settings.speech_rate) + 1);
   }
   return Math.max(3, Number(shot.seconds) || 5);
 }
@@ -187,13 +194,17 @@ function modelName(id) {
 
 const LOOK_HINTS = { auto: "写下你想讲的故事，其余交给 StudioMaker。", animation: "制作成图形动画，通常 10–20 分钟完成。",
   realistic: "用三维建模和光线追踪做出接近实拍的画面，约需 30–60 分钟；不适合人物和动物。" };
-function renderAutomaticHint() { $("automaticHint").textContent = LOOK_HINTS[S.settings.look] || LOOK_HINTS.auto; }
+const DRAMA_HINT = "写下人物和冲突，自动写剧本、设计角色，由角色自己开口说话，通常 20–40 分钟完成。";
+function renderAutomaticHint() { $("automaticHint").textContent = S.settings.kind === "drama" ? DRAMA_HINT : LOOK_HINTS[S.settings.look] || LOOK_HINTS.auto; }
 
 function syncControls() {
   if (!S.models.some((m) => m.id === S.settings.model)) S.settings.model = S.models[0]?.id;
   $("optModel").value = S.settings.model;
-  // One-sentence videos only: templates carry their own style, chosen under 视觉风格
-  $("lookField").classList.toggle("hidden", S.creationMode !== "automatic" || !S.styles.some((s) => s.renderer === "blender"));
+  const automatic = S.creationMode === "automatic", drama = S.settings.kind === "drama";
+  if (!automatic && S.settings.kind === "auto") S.settings.kind = "narrated";
+  $("kindField").classList.toggle("hidden", !automatic || !S.voices.some((v) => v.role)); $("optKind").value = S.settings.kind;
+  // One-sentence videos only: templates carry their own style, chosen under 视觉风格. Dramas are always drawn.
+  $("lookField").classList.toggle("hidden", !automatic || drama || !S.styles.some((s) => s.renderer === "blender"));
   $("optLook").value = S.settings.look; renderAutomaticHint();
   renderCreationMode();
   $("ideaCount").textContent = `${$("idea").value.length} / 4000`;
@@ -205,9 +216,14 @@ function syncControls() {
   $("optShots").value = S.brief.shots; $("optSeconds").value = S.brief.target_seconds;
   $("optAudience").value = S.brief.audience; $("optTone").value = S.brief.tone;
   $("optLanguage").value = S.brief.language;
+  document.querySelector(".voice-trigger").classList.toggle("hidden", drama);      // characters have their own voices
+  $("narrationSwitch").classList.toggle("hidden", drama); $("narratorField").classList.toggle("hidden", drama);
   $("optNarration").checked = S.settings.narration;
-  $("narrationOpts").classList.toggle("hidden", !S.settings.narration);
-  $("noNarrationHint").classList.toggle("hidden", S.settings.narration);
+  $("narrationOpts").classList.toggle("hidden", !drama && !S.settings.narration);
+  $("noNarrationHint").classList.toggle("hidden", drama || S.settings.narration);
+  $("optSounds").checked = S.settings.sounds;
+  $("optMusic").value = S.settings.music; $("btnMusic").classList.toggle("hidden", !S.music.some((m) => m.id === S.settings.music));
+  document.querySelector(`.panel[data-panel="${automatic ? "output" : "sound"}"]`).append($("mixGroup"));
   renderVoices();
   $("optRate").value = S.settings.speech_rate; $("optRateOut").textContent = `${S.settings.speech_rate}%`;
   $("optSubtitles").checked = S.settings.subtitles;
@@ -285,31 +301,43 @@ function renderVoices() {
 
 // ---------------------------------------------------------------- Voice picker
 const preview = new Audio();
-let previewing = null;     // id of the voice being played
+let previewing = null;     // id of the voice or music being played
+let casting = null;        // the character whose voice is being chosen; null for the narrator
+const chosenVoice = () => casting ? casting.voice : S.settings.voice;
+const sampleOf = (id) => (voiceById(id) || S.music.find((m) => m.id === id)).sample;
 function playPreview(id) {
   previewing = id && id !== previewing ? id : null;
   preview.pause();
   if (previewing) {
-    preview.src = voiceById(id).sample;
-    preview.play().catch(() => { previewing = null; renderVoiceList(); toast("试听加载失败，请稍后再试", "err"); });
+    preview.src = sampleOf(id);
+    preview.play().catch(() => { previewing = null; renderPreview(); toast("试听加载失败，请稍后再试", "err"); });
   }
-  renderVoiceList();
+  renderPreview();
 }
-preview.onended = () => { previewing = null; renderVoiceList(); };
+function renderPreview() {
+  if ($("voiceDialog").open) renderVoiceList();
+  const playing = !!previewing && previewing === S.settings.music;
+  $("btnMusic").setAttribute("aria-pressed", String(playing)); $("btnMusic").textContent = playing ? "■ 停止" : "▶ 试听";
+}
+preview.onended = () => { previewing = null; renderPreview(); };
 function renderVoiceList() {
   const lang = $("voiceLanguage").value;
-  const row = (id, name, note, sample) => `<div class="voice-row"><label><input type="radio" name="voice" value="${esc(id)}" ${S.settings.voice === id ? "checked" : ""}>
+  const row = (id, name, note, sample) => `<div class="voice-row"><label><input type="radio" name="voice" value="${esc(id)}" ${chosenVoice() === id ? "checked" : ""}>
       <span><b>${esc(name)}</b>${note ? `<small>${esc(note)}</small>` : ""}</span></label>
     ${sample ? `<button type="button" class="btn secondary small" data-preview="${esc(id)}" aria-pressed="${previewing === id}" aria-label="${previewing === id ? "停止" : "试听"}${esc(name)}">${previewing === id ? "■ 停止" : "▶ 试听"}</button>` : ""}</div>`;
-  $("voiceList").innerHTML = row("auto", "自动", "根据内容和语言挑选合适的声音") + S.voices.filter((v) => v.language === lang).map((v, i, list) =>
+  const voices = S.voices.filter((v) => v.language === lang);
+  if (casting) voices.sort((a, b) => !!b.role - !!a.role);      // voices made for characters first
+  $("voiceList").innerHTML = (casting ? "" : row("auto", "自动", "根据内容和语言挑选合适的声音")) + voices.map((v, i, list) =>
     (v.group !== list[i - 1]?.group ? `<h4>${esc(v.group || "标准语音（Amazon Polly）")}</h4>` : "") + row(v.id, v.name, v.description || "", v.sample)).join("");
 }
-function openVoicePicker() {
-  const fixed = S.creationMode === "automatic" ? "" : S.brief.language;
+function openVoicePicker(character = null) {
+  casting = character;
+  $("voiceDialogTitle").textContent = character ? `${character.name || "角色"}的声音` : "选择配音";
+  const fixed = character ? S.storyboard.language : S.creationMode === "automatic" ? "" : S.brief.language;
   const languages = [...new Set(S.voices.map((v) => v.language))].filter((l) => !fixed || l === fixed);
   $("voiceLanguage").innerHTML = languages.map((l) => `<option value="${l}">${LANGUAGE_NAMES[l] || l}</option>`).join("");
-  $("voiceLanguage").value = voiceById(S.settings.voice)?.language || languages[0];
-  renderVoiceList(); $("voiceDialog").showModal();
+  $("voiceLanguage").value = voiceById(chosenVoice())?.language || languages[0];
+  $("voiceDialog").showModal(); renderVoiceList();
 }
 
 function renderBrandColors() {
@@ -330,7 +358,7 @@ function renderStyles() {
   const tile = (s) => `<button type="button" class="style-tile" data-style="${s ? s.id : ""}" aria-pressed="${String((S.brief.style_id || "") === (s ? s.id : ""))}">
       <div class="sw">${(s ? s.swatch.slice(0, 4) : ["#F6F7F9", "#DCE0E6", "#C5CBD4", "#9AA3B2"]).map((c) => `<i style="background:${c}"></i>`).join("")}</div>
       <span>${s ? esc(s.name) : "自动"}</span></button>`;
-  $("styles").innerHTML = tile(null) + S.styles.map(tile).join("");
+  $("styles").innerHTML = tile(null) + S.styles.filter((s) => S.settings.kind !== "drama" || s.renderer !== "blender").map(tile).join("");
 }
 
 function renderChips() {
@@ -350,7 +378,7 @@ function applyTemplate(t) {
   Object.assign(S.brief, { template_id: t.id, style_id: t.style_id, aspect_ratio: t.aspect_ratio, shots: String(t.shots),
                            pacing: t.pacing, tone: t.tone, audience: t.audience || "", target_seconds: "",
                            brand: { ...t.brand, colors: [...(t.brand.colors || [])] } });
-  S.settings.narration = true; S.brief.narration = true;
+  S.settings.narration = true; S.brief.narration = true; S.settings.kind = t.kind || "narrated";
   $("idea").value = t.example;
   stopPolling(); S.job = null;
   S.storyboard = t.storyboard ? structuredClone(t.storyboard) : null;
@@ -369,7 +397,7 @@ function briefPayload() {
     idea: $("idea").value.trim(), template_id: b.template_id, style_id: b.style_id,
     aspect_ratio: b.aspect_ratio || null, shots: Number(b.shots) || null, target_seconds: Number(b.target_seconds) || null,
     language: b.language || voice?.language || null, audience: b.audience, tone: b.tone, pacing: b.pacing || null,
-    model: S.settings.model, narration: S.settings.narration, brand: b.brand,
+    model: S.settings.model, narration: S.settings.narration, brand: b.brand, kind: S.settings.kind === "drama" ? "drama" : "narrated",
   };
 }
 
@@ -391,6 +419,11 @@ async function generateStoryboard() {
   S.submitting = false; renderJobState();
 }
 
+function musicName(sb) {
+  const id = S.settings.music === "auto" ? sb.music : S.settings.music;
+  return S.music.some((m) => m.id === id) ? `配乐：${S.music.find((m) => m.id === id).name}` : "";
+}
+
 function renderBoard() {
   const sb = S.storyboard;
   const hasShots = !!sb?.shots.length;
@@ -405,16 +438,18 @@ function renderBoard() {
   const voice = S.voices.find((v) => v.id === S.settings.voice);
   $("creativeChoices").textContent = [
     styleById(sb.style_id)?.name, sb.aspect_ratio,
-    S.settings.narration ? `${voice?.name || "自动配音"} · 语速 ${S.settings.speech_rate}%` : "无旁白，画面文字叙述",
-    S.settings.subtitles && S.settings.narration ? "配有字幕" : "",
+    isDrama(sb) ? `短剧 · ${sb.characters.length} 个角色` : S.settings.narration ? `${voice?.name || "自动配音"} · 语速 ${S.settings.speech_rate}%` : "无旁白，画面文字叙述",
+    S.settings.subtitles && (S.settings.narration || isDrama(sb)) ? "配有字幕" : "",
+    musicName(sb),
   ].filter(Boolean).join(" · ");
   const t = templateById(S.fromTemplate);
   $("templateNotice").classList.toggle("hidden", !t);
   if (t) $("templateNoticeText").innerHTML = `${templateIcon(t.id, 18)}<span>这是「${esc(t.name)}」模板的完整示例。示例品牌、业务数据和活动信息仅作演示，请替换成你的实际信息；也可以只改上方创意，让模型按模板结构重写全部镜头。</span>`;
   $("design").value = sb.design;
-  renderShots(); renderRibbon(); renderJobState();
+  renderCast(); renderShots(); renderRibbon(); renderJobState();
 }
 
+const shotText = (s) => s.narration || (s.lines || []).map((l) => l.text).join(" ") || s.scene;
 function renderRibbon() {
   const sb = S.storyboard; if (!sb?.shots.length) return;
   const durs = sb.shots.map(shotSeconds), total = durs.reduce((a, b) => a + b, 0);
@@ -425,12 +460,12 @@ function renderRibbon() {
   $("track").innerHTML = sb.shots.map((s, i) => {
     const st = shotStates[i]?.status;
     return `<button type="button" class="clip" style="flex:${durs[i]}" data-i="${i}" ${st ? `data-state="${esc(st)}"` : ""}
-      title="${esc(s.narration || s.scene)}"><span class="fill" style="${st && st !== "done" && st !== "failed" ? `transform:scaleX(${stateProgress(st)})` : ""}"></span>
-      <b>${i + 1}</b><span class="t">${esc(s.narration || s.scene)}</span>${st ? `<span class="state">${esc(stateLabel(st))}</span>` : ""}</button>`;
+      title="${esc(shotText(s))}"><span class="fill" style="${st && st !== "done" && st !== "failed" ? `transform:scaleX(${stateProgress(st)})` : ""}"></span>
+      <b>${i + 1}</b><span class="t">${esc(shotText(s))}</span>${st ? `<span class="state">${esc(stateLabel(st))}</span>` : ""}</button>`;
   }).join("");
   $("boardMeta").textContent = `${sb.shots.length} 个镜头，约 ${Math.round(total)} 秒，${sb.aspect_ratio}`;
   const q = { standard: "标准", fine: "精细", ultra: "极致" }[S.settings.quality];
-  $("summary").textContent = `${S.settings.resolution}，${S.settings.fps} fps，${q}精度${S.settings.narration ? "" : "，无旁白"}${isRealistic(S.storyboard) ? "，真实 3D 渲染约需 30–60 分钟" : ""}`;
+  $("summary").textContent = `${S.settings.resolution}，${S.settings.fps} fps，${q}精度${S.settings.narration || isDrama(sb) ? "" : "，无旁白"}${isRealistic(S.storyboard) ? "，真实 3D 渲染约需 30–60 分钟" : ""}`;
   let start = 0;
   document.querySelectorAll(".shot").forEach((el, i) => {
     el.querySelector(".tc").textContent = `${tc(start)} 起，${durs[i].toFixed(1)} 秒`;
@@ -438,17 +473,50 @@ function renderRibbon() {
   });
 }
 
+const options = (list, value) => list.map(([id, name]) => `<option value="${esc(id)}" ${id === value ? "selected" : ""}>${esc(name)}</option>`).join("");
+
+// The people of a short drama: name, looks and voice
+function renderCast() {
+  const sb = S.storyboard, drama = isDrama(sb);
+  $("castBox").classList.toggle("hidden", !drama);
+  if (!drama) return;
+  $("castList").innerHTML = sb.characters.map((c, i) => `
+    <article class="character" data-c="${i}">
+      <div class="character-head">
+        <input class="input" data-ck="name" value="${esc(c.name)}" maxlength="20" aria-label="角色 ${i + 1} 的名字">
+        <button class="input voice-choice" type="button" data-cast-voice="${i}" aria-haspopup="dialog"><span>${esc(voiceById(c.voice)?.name || "自动选择")}</span><span>试听与更换</span></button>
+        <button class="del" type="button" data-cast-del="${i}" title="删除角色" aria-label="删除角色 ${esc(c.name)}">✕</button>
+      </div>
+      <textarea class="input" data-ck="look" rows="3" placeholder="年龄、体型、脸型、发型、服装和颜色" aria-label="${esc(c.name)}的外形">${esc(c.look)}</textarea>
+    </article>`).join("");
+  $("btnAddCharacter").classList.toggle("hidden", sb.characters.length >= 5);
+}
+
+function lineRow(line, k, characters) {
+  return `<div class="line" data-l="${k}">
+    <select class="input" data-lk="speaker" aria-label="说话的角色">${options(characters.map((c) => [c.id, c.name]), line.speaker)}</select>
+    <select class="input" data-lk="emotion" aria-label="情绪">${options(S.emotions.map((e) => [e.id, e.name]), line.emotion)}</select>
+    <input class="input" data-lk="text" value="${esc(line.text)}" maxlength="120" aria-label="台词" placeholder="台词">
+    <button class="del" type="button" data-line-del="${k}" title="删除台词" aria-label="删除台词">✕</button></div>`;
+}
+
 function renderShots() {
-  const sb = S.storyboard;
+  const sb = S.storyboard, drama = isDrama(sb);
+  const seconds = (s, i, min) => `<div class="field"><label for="sec${i}">镜头时长（秒）</label><input class="input num" type="number" min="${min}" max="15" step="0.5" id="sec${i}" data-k="seconds" value="${s.seconds ?? 5}"></div>`;
+  const ambience = (s, i) => `<div class="field"><label for="amb${i}">环境声</label><select class="input" id="amb${i}" data-k="ambience">${options([["", "无"], ...S.ambience.map((a) => [a.id, a.name])], s.ambience || "")}</select></div>`;
   $("shots").innerHTML = sb.shots.map((s, i) => `
     <article class="shot" data-i="${i}">
       <div class="slate"><span class="no">${String(i + 1).padStart(2, "0")}</span><span class="tc num"></span></div>
       <div class="field"><label for="scene${i}">画面与动效</label>
         <textarea class="input" id="scene${i}" data-k="scene">${esc(s.scene)}</textarea></div>
-      ${S.settings.narration
+      ${drama
+        ? `<div class="field"><span class="label">台词</span><div class="lines">${(s.lines || []).map((l, k) => lineRow(l, k, sb.characters)).join("")}</div>
+            <button class="btn secondary small" type="button" data-line-add="${i}">添加台词</button></div>`
+        : S.settings.narration
         ? `<div class="field"><label for="narr${i}">旁白与字幕</label><textarea class="input" id="narr${i}" data-k="narration">${esc(s.narration)}</textarea></div>`
-        : `<div class="field"><label for="sec${i}">镜头时长（秒）</label><input class="input num" type="number" min="3" max="15" step="0.5" id="sec${i}" data-k="seconds" value="${s.seconds ?? 5}"></div>`}
+        : seconds(s, i, 3)}
       <button class="del" type="button" data-del="${i}" title="删除镜头" aria-label="删除镜头 ${i + 1}">✕</button>
+      <div class="shot-foot">${drama ? seconds(s, i, 2) : ""}${ambience(s, i)}</div>
     </article>`).join("");
   renderJobState();
 }
@@ -467,8 +535,8 @@ async function startAutomatic() {
   if (idea.length < 2) { $("idea").focus(); return toast("先写下你的视频要求", "err"); }
   S.submitting = true; renderJobState();
   try {
-    const { model, look, voice, resolution, fps, quality } = S.settings;
-    const job = await api("/api/jobs/automatic", { body: { idea, output: { model, look, voice, resolution, fps, quality } } });
+    const { model, kind, look, voice, music, sounds, resolution, fps, quality } = S.settings;
+    const job = await api("/api/jobs/automatic", { body: { idea, output: { model, kind, look, voice, music, sounds, resolution, fps, quality } } });
     stopPolling(); S.job = job; S.storyboard = null; S.fromTemplate = null;
     saveDraft(); renderBoard(); startPolling(job.id);
     toast("已提交自动制作，完成后可在「作品」中播放");
@@ -480,7 +548,11 @@ async function startRender() {
   if (S.submitting || running() || !S.storyboard?.shots.length) return;
   const sb = S.storyboard;
   sb.design = $("design").value;
-  if (sb.shots.some((s) => !s.scene.trim() || (S.settings.narration && !s.narration.trim())))
+  if (isDrama(sb)) {
+    if (sb.shots.some((s) => !s.scene.trim())) return toast("每个镜头都需要画面描述", "err");
+    if (!sb.shots.some((s) => s.lines.some((l) => l.text.trim()))) return toast("短剧至少需要一句台词", "err");
+    if (sb.characters.some((c) => !c.name.trim() || !c.look.trim())) return toast("每个角色都需要名字和外形", "err");
+  } else if (sb.shots.some((s) => !s.scene.trim() || (S.settings.narration && !s.narration.trim())))
     return toast(S.settings.narration ? "每个镜头都需要画面描述和旁白" : "每个镜头都需要画面描述", "err");
   S.submitting = true; renderJobState();
   try {
@@ -536,18 +608,20 @@ function jobFailure(job) {
 function renderJobState() {
   const job = S.job, line = $("statusLine");
   $("btnRender").disabled = S.submitting;
-  for (const id of ["btnAutomatic", "btnStoryboard", "btnRewrite", "optModel", "optLook"]) $(id).disabled = S.submitting || !!running();
+  for (const id of ["btnAutomatic", "btnStoryboard", "btnRewrite", "optModel", "optLook", "optKind"]) $(id).disabled = S.submitting || !!running();
   document.querySelector(".voice-trigger").disabled = S.submitting || !!running();
   $("btnAddShot").disabled = !!running() || (S.storyboard?.shots.length || 0) >= 12;
-  document.querySelectorAll("#shots input, #shots textarea, #shots button, #design").forEach((el) => el.disabled = !!running());
+  document.querySelectorAll("#shots input, #shots select, #shots textarea, #shots button, #castBox input, #castBox textarea, #castBox button, #design").forEach((el) => el.disabled = !!running());
   $("automaticProgress").classList.toggle("hidden", job?.mode !== "automatic");
   if (job?.mode === "automatic") {
     const planned = !!job.storyboard.shots.length;
     const stage = job.status === "done" ? 4 : job.status === "composing" ? 3
-      : !planned ? 0 : job.shots.some((s) => !["pending", "voice"].includes(s.status)) ? 2 : 1;
+      : !planned ? 0 : job.shots.some((s) => !["pending", "voice", "designing characters"].includes(s.status)) ? 2 : 1;
     $("automaticTitle").textContent = job.storyboard.title;
     $("automaticStatus").textContent = stateLabel(job.status);
-    $("productionSteps").innerHTML = ["故事线 · 分镜 · 风格", job.settings.narration ? "旁白配音" : "画面文案", "动画制作 · 审片", "合成成片"].map((text, i) =>
+    $("productionSteps").innerHTML = (isDrama(job.storyboard) || job.settings.kind === "drama"
+      ? ["故事 · 剧本 · 风格", "角色设计 · 配音", "表演动画 · 审片", "配乐 · 音效 · 合成"]
+      : ["故事线 · 分镜 · 风格", job.settings.narration ? "旁白配音" : "画面文案", "动画制作 · 审片", "配乐 · 合成成片"]).map((text, i) =>
       `<li class="${i < stage ? "complete" : i === stage ? "current" : ""}">${i + 1}. ${text}</li>`).join("");
     $("automaticDetail").textContent = job.status === "failed" ? `制作失败：${jobFailure(job)}`
       : job.status === "done" ? "视频已完成，可播放或下载，也可以在作品库中找到。"
@@ -593,10 +667,7 @@ function renderGallery() {
 }
 function templateSeconds(t) {
   const shots = t.storyboard?.shots || [];
-  return Math.round(shots.reduce((sum, sh) => {
-    const cjk = (sh.narration.match(CJK) || []).length;
-    return sum + Math.max(3, (cjk ? cjk / 4 : sh.narration.split(/\s+/).length / 2.5) + 1);
-  }, 0));
+  return Math.round(shots.reduce((sum, sh) => sum + (isDrama(t.storyboard) ? shotSeconds(sh, true) : Math.max(3, speechSeconds(sh.narration) + 1)), 0));
 }
 function templateCard(t, posterHeight = 112) {
   const s = styleById(t.style_id), secs = templateSeconds(t);
@@ -676,7 +747,8 @@ function openWork(job) {
 }
 
 // ---------------------------------------------------------------- Routing
-const VIEWS = { create: ["创作", "工作空间 / 新建视频"], templates: ["模板", "探索灵感"], library: ["作品", "你的创作收藏"] };
+const drama = createDramaStudio({ api, esc, toast, voices: () => S.voices });
+const VIEWS = { create: ["创作", "工作空间 / 新建视频"], templates: ["模板", "探索灵感"], library: ["作品", "你的创作收藏"], drama: ["短剧", "短剧工作台"] };
 let currentView = null;
 function route({ keepEditor = false } = {}) {
   const view = (location.hash.match(/^#\/(\w+)/) || [])[1] || "create";
@@ -688,12 +760,14 @@ function route({ keepEditor = false } = {}) {
     if (a.dataset.view === name) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });
   $("viewTitle").textContent = VIEWS[name][0]; $("viewSub").textContent = VIEWS[name][1];
+  if (name === "drama") drama.open((location.hash.match(/^#\/drama\/([\w-]+)/) || [])[1]); else drama.close();
   if (name === "library") renderLibrary();
   if (name === "templates") renderGallery();
 }
 
 // ---------------------------------------------------------------- Events
 function bindEvents() {
+  drama.bind();
   $("btnLogin").onclick = login;
   $("btnLogout").onclick = logout;
   $("avatar").onclick = () => { if (confirm("退出登录？")) logout(); };
@@ -742,12 +816,19 @@ function bindEvents() {
   bindValue("brandSlogan", (v) => S.brief.brand.slogan = v);
   bindValue("brandCta", (v) => S.brief.brand.call_to_action = v);
   $("optLanguage").onchange = (e) => { S.brief.language = e.target.value; renderVoices(); saveDraft(); };
+  $("optKind").onchange = (e) => { S.settings.kind = e.target.value; syncControls(); saveDraft(); };
+  $("optMusic").onchange = (e) => { S.settings.music = e.target.value; playPreview(null); syncControls(); saveDraft(); };
+  $("btnMusic").onclick = () => playPreview(S.settings.music);
+  $("optSounds").onchange = (e) => { S.settings.sounds = e.target.checked; saveDraft(); };
   $("optLook").onchange = (e) => { S.settings.look = e.target.value; renderAutomaticHint(); saveDraft(); };
   $("optModel").onchange = (e) => { S.settings.model = e.target.value; saveDraft(); };
-  document.querySelectorAll("[data-voice-open]").forEach((b) => b.onclick = openVoicePicker);
+  document.querySelectorAll("[data-voice-open]").forEach((b) => b.onclick = () => openVoicePicker());
   $("voiceLanguage").onchange = renderVoiceList;
   $("voiceList").onclick = (e) => { const b = e.target.closest("[data-preview]"); if (b) playPreview(b.dataset.preview); };
-  $("voiceList").onchange = (e) => { S.settings.voice = e.target.value; renderVoices(); saveDraft(); };
+  $("voiceList").onchange = (e) => {
+    if (casting) { casting.voice = e.target.value; casting.voice_fixed = true; casting.gender = voiceById(casting.voice).gender; renderCast(); return saveDraft(); }
+    S.settings.voice = e.target.value; renderVoices(); saveDraft();
+  };
   $("voiceClose").onclick = () => $("voiceDialog").close();
   $("voiceDialog").onclose = () => playPreview(null);
   $("optRate").oninput = (e) => { S.settings.speech_rate = Number(e.target.value); $("optRateOut").textContent = `${e.target.value}%`; renderRibbon(); saveDraft(); };
@@ -779,14 +860,23 @@ function bindEvents() {
 
   // Storyboard edits
   $("shots").addEventListener("input", (e) => {
-    const k = e.target.dataset.k; if (!k) return;
-    const i = Number(e.target.closest(".shot").dataset.i);
+    const i = Number(e.target.closest(".shot").dataset.i), { k, lk } = e.target.dataset;
+    if (lk) { S.storyboard.shots[i].lines[Number(e.target.closest(".line").dataset.l)][lk] = e.target.value; renderRibbon(); return saveDraft(); }
+    if (!k) return;
     S.storyboard.shots[i][k] = k === "seconds" ? Number(e.target.value) : e.target.value;
     renderRibbon(); saveDraft();
   });
   $("shots").addEventListener("focusin", (e) => { const s = e.target.closest(".shot"); if (s) document.querySelectorAll(".clip").forEach((c) => c.classList.toggle("active", c.dataset.i === s.dataset.i)); });
   $("shots").addEventListener("click", (e) => {
-    const i = e.target.dataset.del; if (i === undefined) return;
+    const { del: i, lineAdd, lineDel } = e.target.dataset;
+    if (lineAdd !== undefined || lineDel !== undefined) {
+      const shot = S.storyboard.shots[Number(e.target.closest(".shot").dataset.i)], last = shot.lines[shot.lines.length - 1];
+      if (lineDel !== undefined) shot.lines.splice(Number(lineDel), 1);
+      else if (shot.lines.length >= 6) return toast("每个镜头最多 6 句台词", "err");
+      else shot.lines.push({ speaker: S.storyboard.characters.find((c) => c.id !== last?.speaker)?.id || S.storyboard.characters[0].id, text: "", emotion: "calm", pause: .3 });
+      renderShots(); renderRibbon(); return saveDraft();
+    }
+    if (i === undefined) return;
     if (S.storyboard.shots.length === 1) return toast("至少保留一个镜头", "err");
     S.storyboard.shots.splice(Number(i), 1); renderShots(); renderRibbon(); saveDraft();
   });
@@ -794,8 +884,30 @@ function bindEvents() {
   $("btnRewrite").onclick = generateStoryboard;
   $("btnAddShot").onclick = () => {
     if (running() || S.storyboard.shots.length >= 12) return;
-    S.storyboard.shots.push({ scene: "", narration: "", seconds: 5 });
+    S.storyboard.shots.push({ scene: "", narration: "", seconds: isDrama(S.storyboard) ? 3 : 5, lines: [], ambience: "", music: "" });
     renderShots(); renderRibbon(); focusShot(S.storyboard.shots.length - 1); saveDraft();
+  };
+  $("castList").addEventListener("input", (e) => {
+    const key = e.target.dataset.ck; if (!key) return;
+    S.storyboard.characters[Number(e.target.closest(".character").dataset.c)][key] = e.target.value; saveDraft();
+  });
+  $("castList").addEventListener("change", (e) => { if (e.target.dataset.ck === "name") renderShots(), renderRibbon(); });
+  $("castList").addEventListener("click", (e) => {
+    const voice = e.target.closest("[data-cast-voice]"), del = e.target.dataset.castDel, people = S.storyboard.characters;
+    if (voice) return openVoicePicker(people[Number(voice.dataset.castVoice)]);
+    if (del === undefined) return;
+    if (people.length === 1) return toast("至少保留一个角色", "err");
+    const lines = S.storyboard.shots.flatMap((s) => s.lines).filter((l) => l.speaker === people[del].id).length;
+    if (lines && !confirm(`删除「${people[del].name}」以及这个角色的 ${lines} 句台词？`)) return;
+    const [gone] = people.splice(Number(del), 1);
+    S.storyboard.shots.forEach((s) => { s.lines = s.lines.filter((l) => l.speaker !== gone.id); });
+    renderCast(); renderShots(); renderRibbon(); saveDraft();
+  });
+  $("btnAddCharacter").onclick = () => {
+    const people = S.storyboard.characters; let n = people.length + 1;
+    while (people.some((c) => c.id === `role${n}`)) n++;
+    people.push({ id: `role${n}`, name: `角色${n}`, gender: "female", voice: "", look: "" });
+    renderCast(); renderShots(); renderRibbon(); saveDraft();
   };
   $("design").addEventListener("input", (e) => { S.storyboard.design = e.target.value; saveDraft(); });
   window.addEventListener("hashchange", route);
@@ -835,10 +947,12 @@ async function boot() {
 
   try {
     const cat = await api("/api/catalog");
-    Object.assign(S, { templates: cat.templates, styles: cat.styles, voices: cat.voices, models: cat.models || [] });
+    Object.assign(S, { templates: cat.templates, styles: cat.styles, voices: cat.voices, models: cat.models || [], music: cat.music || [], ambience: cat.ambience || [], emotions: cat.emotions || [] });
+    $("optMusic").innerHTML = options([["auto", "自动搭配"], ["off", "关闭"], ...S.music.map((m) => [m.id, m.name])], "auto");
     for (const model of S.models) $("optModel").add(new Option(model.name, model.id));
   } catch (e) { toast(e.message, "err"); }
   for (let n = 1; n <= 12; n++) $("optShots").insertAdjacentHTML("beforeend", `<option>${n}</option>`);
+  $("navDrama").classList.toggle("hidden", !S.voices.some((v) => v.role));      // needs voices for characters
   initSegmented();
   archiveLegacyTemplate();
   syncControls(); setCreationMode("automatic", false); renderBoard(); route();

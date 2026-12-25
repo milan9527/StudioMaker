@@ -493,3 +493,80 @@ dialog .row .meta { margin-right: auto; color: var(--ink-2); font-size: 13px; }
 .auto-create .composer .bar .hint { display: none; }
 .auto-create .composer .bar .btn:not(.hidden) { margin-left: auto; }
 .voice-list h4 { margin: 16px 4px 2px; font-size: 12px; font-weight: 550; color: var(--accent); }
+
+/* ---------- Short dramas: cast, dialogue and sound ---------- */
+.cast { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-m); padding: 14px; margin-top: 14px; }
+.cast-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.cast-head .hint { flex: 1; font-size: 12px; color: var(--muted); }
+.cast-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.character { display: grid; gap: 8px; align-content: start; }
+.character-head { display: grid; grid-template-columns: 92px 1fr 28px; gap: 8px; align-items: center; }
+.character .voice-choice { align-items: center; font-size: 13px; }
+.character textarea.input { font-size: 13px; }
+.character .del, .line .del { border: 0; background: none; color: var(--muted); cursor: pointer; height: 32px; border-radius: 6px; }
+.character .del:hover, .line .del:hover { background: var(--err-soft); color: var(--err); }
+.lines { display: grid; gap: 6px; }
+.line { display: grid; grid-template-columns: 1fr 1fr 26px; gap: 6px; align-items: center; }
+.line [data-lk="text"] { grid-column: 1 / -1; grid-row: 2; }
+.line + .line { padding-top: 8px; border-top: 1px dashed var(--line); }
+.line .input { padding: 0 6px; font-size: 13px; }
+.shot .btn.small { justify-self: start; }
+.shot-foot { grid-column: 2 / 4; display: flex; gap: 20px; flex-wrap: wrap; }
+.shot-foot .field { display: flex; align-items: center; gap: 8px; }
+.shot-foot .field .input { width: 120px; }
+.music-choice { display: flex; gap: 8px; }
+.music-choice .btn { white-space: nowrap; }
+.mix { padding-top: 14px; border-top: 1px solid var(--line); }
+@media (max-width: 1100px) {
+  .shot-foot { grid-column: auto; }
+  .cast-head { flex-wrap: wrap; }
+}
+
+/* ---------- Short-drama studio ---------- */
+.genres { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.genre { text-align: left; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--surface); cursor: pointer; display: grid; gap: 2px; align-content: start; }
+.genre span { font-size: 12px; color: var(--muted); }
+.genre[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent); }
+.drama-styles { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+.drama-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; }
+.drama-options label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.drama-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 14px 0; }
+.drama-bar > .hint:first-child { flex: 1; min-width: 200px; }
+.btn.primary { background: var(--accent); color: #fff; }
+.drama-steps { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--line); margin: 14px 0; }
+.drama-steps button { border: 0; background: none; padding: 10px 12px; cursor: pointer; white-space: nowrap; color: var(--ink-2); border-bottom: 2px solid transparent; }
+.drama-steps button.complete::after { content: " ✓"; color: var(--ok); }
+.drama-steps button[aria-selected="true"] { color: var(--accent); border-color: var(--accent); font-weight: 600; }
+.drama-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-m); padding: 14px; margin-bottom: 12px; display: grid; gap: 10px; }
+.drama-card .field { margin: 0; }
+.drama-card .character-head { grid-template-columns: 1fr 1.2fr auto; }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.shot-line { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.shot-line .input { width: auto; } .shot-line .num { width: 70px; } .shot-line .btn { margin-left: auto; }
+.pick { margin: 22px 0; }
+.pick-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.pick-head h3 { margin: 0; } .pick-head > .hint { flex: 1; min-width: 160px; }
+.again { display: inline-flex; gap: 6px; align-items: center; margin-left: auto; } .again .input { width: 220px; }
+.takes { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+.takes.wide { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+.take { border: 1px solid var(--line); border-radius: var(--radius-m); overflow: hidden; background: var(--surface); align-self: start; }
+.take.chosen { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.take img, .take video { width: 100%; display: block; background: #111; } .take img { cursor: zoom-in; }
+.takes.tall video { aspect-ratio: 9 / 16; }
+.take .ph { height: 180px; background: var(--surface-2); }
+.take-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; font-size: 13px; min-height: 50px; }
+.take > .hint { padding: 0 10px 10px; margin: 0; font-size: 12px; }
+.score { margin-left: 8px; color: var(--ink-2); } .good { color: var(--ok); } .bad { color: var(--err); }
+.scores { display: flex; gap: 18px; flex-wrap: wrap; } .scores span { font-size: 12px; color: var(--muted); display: grid; } .scores b { font-size: 20px; }
+.notes { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; } .notes li { display: flex; gap: 8px; align-items: baseline; } .notes li > span:last-child { flex: 1; } .notes .pill, .notes b { white-space: nowrap; }
+.say { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.say small { color: var(--muted); margin: 0 8px; } .say-takes { display: inline-flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.say-take.chosen { color: var(--ok); }
+.film { max-width: 420px; } .film video { width: 100%; border-radius: var(--radius-m); background: #000; }
+#dramaList .work { text-decoration: none; color: inherit; }
+@media (max-width: 760px) { .two { grid-template-columns: 1fr; } .again { margin-left: 0; width: 100%; } .again .input { flex: 1; width: auto; } }
+#dramaProject .page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+#dramaProject > a.hint { color: var(--muted); text-decoration: none; }
+.stills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
+.takes.tall .take:has(.stills) { grid-column: span 2; }

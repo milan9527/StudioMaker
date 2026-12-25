@@ -26,7 +26,13 @@ voices = [v for v in catalog.VOICES if not sys.argv[1:] or v["id"] in sys.argv[1
 text = {v["id"]: TEXT.get(v["language"]) or TEXT[v["language"][:2]] for v in voices}
 with tempfile.TemporaryDirectory() as folder:
     work, clips = Path(folder), {}
-    generated = [v for v in voices if v.get("engine") == "qwen"]
+    for voice in [v for v in voices if v.get("role")]:       # characters show their range: calm, angry, tender
+        takes = [Path(catalog.__file__).parent / "voices" / f"{voice['id']}{mood}.flac" for mood in ("", ".angry", ".tender")]
+        clips[voice["id"]] = work / f"{voice['id']}.wav"
+        subprocess.run([compose.FFMPEG, "-v", "error", "-y", *sum((["-i", str(take)] for take in takes), []), "-filter_complex",
+                        "[0:a]apad=pad_dur=0.4[a];[1:a]apad=pad_dur=0.4[b];[a][b][2:a]concat=n=3:v=0:a=1[o]", "-map", "[o]",
+                        str(clips[voice["id"]])], check=True)
+    generated = [v for v in voices if v.get("engine") == "qwen" and not v.get("role")]
     if generated:
         session = gpu.Session(config.TTS_POOLS, "voice-previews", "work/voice-previews")
         try:

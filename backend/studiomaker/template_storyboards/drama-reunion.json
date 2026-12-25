@@ -1,0 +1,215 @@
+{
+  "title": "别回头",
+  "language": "zh-CN",
+  "voice_gender": "female",
+  "voice": "",
+  "aspect_ratio": "9:16",
+  "design": "Modern webtoon drama: confident dark outlines (#1B1D2E) of varying weight, cel shading with one shadow tone plus a rim light, large expressive eyes, body ratio about 1:6.5, glossy hair highlights. Palette: night navy #18233F, cool shadow blue #3E5C86, warm store light #FFD79A, cream #FFF3DC, neon teal #2FB7A8, alarm red #E2504A. Recurring set: a small convenience store at 1 a.m.; a waist-high pale wood counter crosses the lower-middle frame, with a till and a glowing oden pot at its right end; noodle shelves and a cigarette-free snack wall behind the clerk; at far left a tall rain-streaked glass door and window onto a dark blue street with blurred neon. Fixed staging: Lin Xia always screen left facing right, Chen Yu always screen right behind the counter facing left. Warm ceiling light, cool rim from the window. Faces fill 30-45% of frame height in close-ups. Keep the bottom 18% free of key details. Gentle ease-in-out acting, slow push-ins, clean hard cuts.",
+  "shots": [
+    {
+      "scene": "Convenience store interior, 1 a.m., rain streaking the glass door at far left. Medium-full two-shot across the counter. Lin Xia, screen left, shoulders slumped, sets a red spicy noodle cup on the counter without looking up. Chen Yu, screen right behind the counter, cap brim hiding his eyes, reaches for the cup, then stops and slides it gently aside. Lin Xia's hand freezes; her tired eyes slowly widen while still lowered. Slow push-in towards both of them.",
+      "narration": "",
+      "seconds": 6.0,
+      "lines": [
+        {
+          "speaker": "lin",
+          "text": "就这个，麻烦快点。",
+          "emotion": "calm",
+          "pause": 0.6
+        },
+        {
+          "speaker": "chen",
+          "text": "你胃不好，别吃辣的。",
+          "emotion": "tender",
+          "pause": 0.7
+        },
+        {
+          "speaker": "lin",
+          "text": "……你怎么知道我胃不好？",
+          "emotion": "surprised",
+          "pause": 0.8
+        }
+      ],
+      "ambience": "rain",
+      "music": ""
+    },
+    {
+      "scene": "Close-up over Lin Xia's shoulder, her dark hair blurred at the left edge. Chen Yu, screen right, raises one hand and lifts his teal cap brim; warm light travels up his face, revealing the small scar through his left eyebrow and restrained, aching eyes. Then a reverse close-up of Lin Xia facing right: her lips part, her pupils tremble, she leans back slightly. Blurred snack shelves glow behind him, cold rain-blue light behind her.",
+      "narration": "",
+      "seconds": 6.0,
+      "lines": [
+        {
+          "speaker": "lin",
+          "text": "陈屿……真的是你？",
+          "emotion": "surprised",
+          "pause": 0.8
+        },
+        {
+          "speaker": "chen",
+          "text": "好久不见，林夏。",
+          "emotion": "calm",
+          "pause": 0.9
+        },
+        {
+          "speaker": "lin",
+          "text": "三年。你管这叫好久不见？",
+          "emotion": "angry",
+          "pause": 0.5
+        }
+      ],
+      "ambience": "rain",
+      "music": ""
+    },
+    {
+      "scene": "Medium shot, slightly low angle, both across the counter. Lin Xia, screen left, leans forward with one palm on the counter, brows drawn tight, eyes glistening, her other hand gripping her bag strap. Chen Yu, screen right, does not defend himself; he lowers his gaze and his shoulders sink. On her second line, cut to a close-up of her face as one tear gathers but does not fall. End on his silent, guilty look back at her.",
+      "narration": "",
+      "seconds": 7.0,
+      "lines": [
+        {
+          "speaker": "lin",
+          "text": "一句分手都没有，人就没了。",
+          "emotion": "angry",
+          "pause": 0.2
+        },
+        {
+          "speaker": "lin",
+          "text": "我找了你半年，连医院都问遍了！",
+          "emotion": "angry",
+          "pause": 0.3
+        },
+        {
+          "speaker": "chen",
+          "text": "对不起，是我混蛋。",
+          "emotion": "sad",
+          "pause": 1.0
+        }
+      ],
+      "ambience": "rain",
+      "music": ""
+    },
+    {
+      "scene": "Close-up of Chen Yu at screen right, facing left, the store light warm on one cheek and cool blue shadow on the other. He speaks with difficulty, glancing down and then finally meeting her eyes. Cut to a reaction close-up of Lin Xia at screen left: her anger cracks, her brows soften, her lips tremble, and the held tear slides down. Rain trails glide slowly down the glass behind her. Very slow push-in on her face.",
+      "narration": "",
+      "seconds": 8.0,
+      "lines": [
+        {
+          "speaker": "chen",
+          "text": "我爸欠了债，追债的人偷拍了你。",
+          "emotion": "sad",
+          "pause": 0.7
+        },
+        {
+          "speaker": "chen",
+          "text": "我不走，他们下一个找的就是你。",
+          "emotion": "tender",
+          "pause": 0.4
+        },
+        {
+          "speaker": "lin",
+          "text": "那你也该问问我，怕不怕。",
+          "emotion": "sad",
+          "pause": 1.1
+        }
+      ],
+      "ambience": "rain",
+      "music": ""
+    },
+    {
+      "scene": "Warm medium two-shot, the calmest moment. Chen Yu, screen right, slides a steaming white paper cup of hot milk across the counter to Lin Xia, screen left; soft steam curls between them. His black phone lies face up on the counter near his hand, its screen dark. Lin Xia looks at the cup, then searches his face with cautious hope. He answers a beat too late, his eyes flicking briefly towards the window before returning to her.",
+      "narration": "",
+      "seconds": 8.0,
+      "lines": [
+        {
+          "speaker": "chen",
+          "text": "债还清了。我今天刚来上班，没想到会碰见你。",
+          "emotion": "tender",
+          "pause": 0.6
+        },
+        {
+          "speaker": "lin",
+          "text": "真的……只是碰巧？",
+          "emotion": "tender",
+          "pause": 0.7
+        },
+        {
+          "speaker": "chen",
+          "text": "嗯，只是碰巧。",
+          "emotion": "calm",
+          "pause": 0.9
+        }
+      ],
+      "ambience": "rain",
+      "music": ""
+    },
+    {
+      "scene": "Insert close-up from above the counter: beside the steaming cup, the black phone vibrates and lights up, cold white glow spreading over the wood. A large, legible message bubble fills about 70% of frame width, sender \"周总\", text \"她到店了吧？今晚别让她回家。\" Hold long enough to read. Cut to a close-up of Lin Xia, screen left, phone light cold on her face, her softness draining into alarm. Chen Yu, screen right edge, covers the phone with his palm, too late.",
+      "narration": "",
+      "seconds": 7.0,
+      "lines": [
+        {
+          "speaker": "lin",
+          "text": "周总？他是我老板。",
+          "emotion": "surprised",
+          "pause": 2.8
+        },
+        {
+          "speaker": "lin",
+          "text": "陈屿，你怎么会认识他？",
+          "emotion": "scared",
+          "pause": 0.7
+        }
+      ],
+      "ambience": "rain",
+      "music": "tense"
+    },
+    {
+      "scene": "Medium two-shot. Lin Xia, screen left, steps back from the counter, her back to the glass door. White headlights sweep across the rain-streaked glass behind her; a black car stops and a dark silhouette with an umbrella stands outside. Chen Yu, screen right, looks past her, his face tightening, and raises one hand to a wall switch. The warm lights go out, leaving blue shadow and headlight rim. Final close-up: her wide, frightened eyes, the silhouette blurred behind her shoulder. Hold.",
+      "narration": "",
+      "seconds": 8.0,
+      "lines": [
+        {
+          "speaker": "lin",
+          "text": "你到底在帮谁？",
+          "emotion": "angry",
+          "pause": 0.4
+        },
+        {
+          "speaker": "chen",
+          "text": "林夏，别回头。",
+          "emotion": "scared",
+          "pause": 1.2
+        },
+        {
+          "speaker": "chen",
+          "text": "他就在门外。",
+          "emotion": "scared",
+          "pause": 1.0
+        }
+      ],
+      "ambience": "rain",
+      "music": "tense"
+    }
+  ],
+  "storyline": "开端：深夜便利店，加班到崩溃的林夏来买泡面，店员一句“你胃不好”让她愣住，抬头发现竟是三年前不告而别的陈屿。发展：她压抑三年的委屈爆发，陈屿终于说出真相：父亲欠债，追债的人盯上了她，他只能离开。两人刚刚松动，他坚称今晚重逢只是碰巧。反转：手机亮起，林夏的老板周总发来“她到店了吧？今晚别让她回家”，谎言当场被戳穿。结尾：车灯扫过雨夜的玻璃门，陈屿关掉店里的灯，低声让她别回头，因为那个人就在门外。",
+  "style_id": "comic",
+  "kind": "drama",
+  "characters": [
+    {
+      "id": "lin",
+      "name": "林夏",
+      "gender": "female",
+      "voice": "role-young-woman",
+      "look": "Woman aged 27, slim, medium height, slightly slumped from exhaustion. Oval fair face, large dark brown eyes with faint shadows beneath, soft straight brows. Black-brown hair (#2B2024) in a loose low ponytail with stray strands and a side-swept fringe. Beige trench coat (#D9BE94) open over a white blouse (#F7F4EE), charcoal trousers (#3A3D4A), brown shoulder bag. Distinguishing item: a blue office lanyard (#3F7FD1) with a white badge still around her neck.",
+      "voice_fixed": false
+    },
+    {
+      "id": "chen",
+      "name": "陈屿",
+      "gender": "male",
+      "voice": "role-ceo",
+      "look": "Man aged 29, tall, lean, broad-shouldered, upright. Angular face, light warm skin, narrow deep grey-brown eyes, straight nose, small scar cutting through his left eyebrow. Short tousled black hair (#15171F) with cool blue highlights. Teal convenience-store vest (#2FB7A8) over a black long-sleeved T-shirt (#22242E), black trousers, plain white name tag on the chest. Distinguishing item: a teal cap (#23877D) with a cream brim, worn low at first, then tipped up.",
+      "voice_fixed": false
+    }
+  ],
+  "music": "tender"
+}

@@ -3,7 +3,7 @@ import json
 
 from pydantic import BaseModel, Field, model_validator
 
-from . import catalog, models
+from . import catalog, drama, models
 from .store import OutputSettings, RenderSettings
 from .storyboard import REALISTIC_PROMPT, SYSTEM_PROMPT, Storyboard
 
@@ -37,6 +37,12 @@ class VideoPlan(BaseModel):
             raise ValueError("视频方案缺少标题、故事线或设计规范")
         if self.style_id not in catalog.STYLE_BY_ID:
             raise ValueError("视频方案选择了未知风格")
+        drama.settle_sound(sb)
+        if sb.kind == "drama":
+            drama.settle(sb)
+            sb.style_id, self.narration, self.voice, self.subtitles = self.style_id, True, "auto", self.subtitles
+            return self
+        sb.characters, sb.places = [], []
         voices = [v for v in catalog.VOICES if v["language"] == sb.language]
         if not voices:
             raise ValueError("视频方案选择了暂不支持的语言")
@@ -50,6 +56,7 @@ class VideoPlan(BaseModel):
                 raise ValueError("视频方案包含空白镜头或旁白")
             if not self.narration:
                 shot.narration = ""
+            shot.lines = []
             shot.seconds = min(15.0, max(3.0, shot.seconds))
         return self
 
@@ -113,20 +120,32 @@ def plan_video(idea: str, settings: RenderSettings) -> tuple[Storyboard, RenderS
         "styles": [s.model_dump() for s in styles],
     }
     voices = catalog.CASTING
-    chosen = catalog.find_voice(settings.voice)
+    chosen = catalog.find_voice(settings.voice) if settings.kind != "drama" else None      # characters have their own
+    if settings.kind == "drama":       # characters are drawn, never path-traced
+        styles, choice = animated, drama.REQUIRED + drama.prompt() + "\n" + drama.STYLE_HINT
+    elif settings.kind == "auto" and settings.look != "realistic" and not chosen:
+        choice += drama.CHOICE + drama.prompt() + "\n" + drama.STYLE_HINT
+    else:
+        choice += '\nThis is not a short drama: storyboard.kind is "narrated".'
     if chosen:
         voices = [chosen]
         choice += VOICE_REQUIRED.format(**voices[0])
     context["voices"] = catalog.describe_voices(voices)
+    if settings.kind == "drama" or "SHORT DRAMA" in choice:
+        context["character_voices"] = catalog.describe_voices([v for v in catalog.VOICES if v.get("role")])
     plan = models.provider(settings.model).parse(
         system=SYSTEM_PROMPT + DIRECTOR_PROMPT + choice,
         messages=[{"role": "user", "content": json.dumps(context, ensure_ascii=False)}],
         output_format=VideoPlan,
     )
-    if plan.style_id not in {s.id for s in styles}:     # the user's choice decides cost and time, so enforce it
-        plan.style_id = plan.storyboard.style_id = styles[0].id
+    allowed = animated if plan.storyboard.kind == "drama" else styles
+    if plan.style_id not in {s.id for s in allowed}:     # the user's choice decides cost and time, so enforce it
+        plan.style_id = plan.storyboard.style_id = allowed[0].id
+    if settings.kind == "drama" and plan.storyboard.kind != "drama":
+        raise models.ModelError("没有写出可用的短剧剧本，请重试")
     resolved = settings.model_copy(update={
         "narration": plan.narration,
+        "kind": plan.storyboard.kind,
         "voice": chosen["id"] if chosen and chosen["language"] == plan.storyboard.language else plan.voice,
         "speech_rate": plan.speech_rate, "subtitles": plan.subtitles,
     })

@@ -36,6 +36,8 @@ class Line(BaseModel):
     text: str
     voice: str           # id in voices.json
     language: str        # as the model names it: Chinese, English, ...
+    emotion: str = ""    # for voices recorded in several moods
+    seed: int = 11       # one seed keeps the voice steady from line to line; another gives a different reading
 
 
 class Request(BaseModel):
@@ -70,11 +72,15 @@ def _trim(wave: np.ndarray, rate: int) -> np.ndarray:
     return wave[max(0, loud[0] - margin):loud[-1] + margin]
 
 
-def _imitate(model, voice: str):
-    """The model's representation of a voice, made from its recording and what is said in it."""
+def _imitate(model, voice: str, emotion: str):
+    """The model's representation of a voice, made from its recording and what is said in it.
+
+    Characters have a recording per emotion, by the same speaker; the model takes over how it is said as well.
+    """
     entry = next(v for v in json.loads((VOICES / "voices.json").read_text(encoding="utf-8")) if v["id"] == voice)
-    wave, rate = soundfile.read(VOICES / f"{voice}.flac", dtype="float32")
-    return model.create_voice_clone_prompt(ref_audio=(wave, rate), ref_text=entry["says"])
+    text = entry.get("takes", {}).get(emotion)
+    wave, rate = soundfile.read(VOICES / (f"{voice}.{emotion}.flac" if text else f"{voice}.flac"), dtype="float32")
+    return model.create_voice_clone_prompt(ref_audio=(wave, rate), ref_text=text or entry["says"])
 
 
 def _speak(model, prompt, line: Line, seed: int) -> tuple[np.ndarray, int]:
@@ -106,9 +112,9 @@ def _run(request: Request) -> None:
     task["state"] = "running"
     try:
         model, s3 = _model.result(), boto3.client("s3")
-        prompts = {voice: _imitate(model, voice) for voice in {line.voice for line in request.lines}}
+        prompts = {part: _imitate(model, *part) for part in {(line.voice, line.emotion) for line in request.lines}}
         for index, line in enumerate(request.lines):
-            wave, rate = _speak(model, prompts[line.voice], line, seed=11)      # one seed keeps the voice steady from line to line
+            wave, rate = _speak(model, prompts[line.voice, line.emotion], line, seed=line.seed)
             audio, key = io.BytesIO(), f"{request.prefix}/{index}.wav"
             soundfile.write(audio, wave, rate, format="WAV", subtype="PCM_16")
             s3.put_object(Bucket=request.bucket, Key=key, Body=audio.getvalue(), ContentType="audio/wav")

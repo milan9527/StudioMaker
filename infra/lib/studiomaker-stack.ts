@@ -72,6 +72,18 @@ export class StudioMakerStack extends cdk.Stack {
       removalPolicy: cdk.RemovalPolicy.RETAIN,
     });
 
+    // Short-drama studio: one partition per series (series, episodes and every candidate), see backend/studiomaker/series.py
+    const seriesTable = new dynamodb.TableV2(this, 'SeriesTable', {
+      partitionKey: { name: 'id', type: dynamodb.AttributeType.STRING },
+      sortKey: { name: 'sk', type: dynamodb.AttributeType.STRING },
+      globalSecondaryIndexes: [{
+        indexName: 'by_owner',
+        partitionKey: { name: 'owner', type: dynamodb.AttributeType.STRING },
+        sortKey: { name: 'created_at', type: dynamodb.AttributeType.NUMBER },
+      }],
+      removalPolicy: cdk.RemovalPolicy.RETAIN,
+    });
+
     const dlq = new sqs.Queue(this, 'JobsDlq', { retentionPeriod: cdk.Duration.days(14), enforceSSL: true });
     const jobsQueue = new sqs.Queue(this, 'JobsQueue', {
       // Default only: the worker takes a shorter lease and keeps extending it while a job runs
@@ -223,6 +235,7 @@ export class StudioMakerStack extends cdk.Stack {
       MAX_PARALLEL_SHOTS: '6',
       MEDIA_BUCKET: mediaBucket.bucketName,
       JOBS_TABLE: jobsTable.tableName,
+      SERIES_TABLE: seriesTable.tableName,
       JOBS_QUEUE_URL: jobsQueue.queueUrl,
       RENDER_POOLS: renderPools.map((pool) => `${pool.runtimeArn}=${pool.capacityId}`).join(','),
       // speech needs little GPU power, so the cheaper types come first
@@ -268,8 +281,8 @@ export class StudioMakerStack extends cdk.Stack {
       queue: jobsQueue,
       image,
       command: ['python', 'worker.py'],
-      cpu: 2048,
-      memoryLimitMiB: 8192, // several headless Chromium renders can run at once
+      cpu: 4096,
+      memoryLimitMiB: 16384, // several headless Chromium renders run at once; drama sets are detailed
       ephemeralStorageGiB: 30,
       runtimePlatform,
       environment,
@@ -319,6 +332,7 @@ export class StudioMakerStack extends cdk.Stack {
     // ---------- Permissions ----------
     for (const role of [api.taskDefinition.taskRole, worker.taskDefinition.taskRole]) {
       jobsTable.grantReadWriteData(role);
+      seriesTable.grantReadWriteData(role);
       jobsQueue.grantSendMessages(role);
       // Claude Opus 5.6 (and its Opus 5 refusal fallback) and GPT-6.2 Astra via bedrock-runtime. The US
       // inference profiles route across US regions, so the foundation models are allowed in any of them.

@@ -6,16 +6,53 @@ are animated independently and in parallel, still look like one piece.
 from typing import List, Literal
 
 from pydantic import BaseModel, Field
+from pydantic.json_schema import SkipJsonSchema
 
-from . import catalog, models
+from . import catalog, models, soundtrack
 
 AspectRatio = Literal["16:9", "9:16", "1:1"]
+Kind = Literal["narrated", "drama"]
+Emotion = Literal["calm", "happy", "angry", "sad", "scared", "surprised", "tender"]
+EMOTIONS = {      # id: (name shown to users, meaning for the models)
+    "calm": ("平静", "neutral, everyday"), "happy": ("开心", "delighted, laughing, excited"), "angry": ("愤怒", "furious, accusing"),
+    "sad": ("悲伤", "grief, close to tears"), "scared": ("害怕", "afraid, tense, hushed"),
+    "surprised": ("震惊", "shocked, disbelief"), "tender": ("温柔", "soft, comforting, intimate"),
+}
+
+
+class Character(BaseModel):
+    id: str = Field(description="Short lowercase latin name, e.g. lin")
+    name: str = Field(description="Name in the video's language")
+    gender: Literal["female", "male"]
+    voice: str = Field(default="", description="ID of a listed voice")
+    look: str = Field(description="Exact appearance (English)")
+    energy: float = Field(default=0.7, ge=0, le=1, description="How much this person moves and gestures: 0.15 cold or controlled, 0.5 quiet, 1 lively")
+    habit: Literal["", "work", "hold", "crossed", "hips"] = Field(default="", description="What the hands do when nothing else happens: work (busy at a table), hold (carry something in front), "
+                                                                     "crossed, hips; empty for natural movement")
+    voice_fixed: SkipJsonSchema[bool] = False      # chosen by the user, so it may be shared or unusual
+
+
+class Place(BaseModel):
+    id: str = Field(description="Short lowercase latin name, e.g. shop")
+    name: str = Field(description="Name in the video's language")
+    look: str = Field(description="The set, exactly (English): layout from left to right and front to back, colours, light, furniture, recurring props and signs with their lettering")
+
+
+class Line(BaseModel):
+    speaker: str = Field(description="Character id")
+    text: str = Field(description="What is said, in the video's language")
+    emotion: Emotion = "calm"
+    pause: float = Field(default=0.3, description="Seconds of silence before the line")
 
 
 class Shot(BaseModel):
     scene: str = Field(description="What the animation shows and how it moves (English)")
     narration: str = Field(description="Voice-over line for this shot in the video's language; empty when narration is off")
     seconds: float = Field(default=5.0, description="Shot length in seconds when narration is off (3-10)")
+    lines: List[Line] = Field(default=[], description="Dialogue of this shot; short dramas only")
+    place: str = Field(default="", description="Id of the place the shot plays in; short dramas only")
+    ambience: str = Field(default="", description="ID of a listed ambience that fits the place, or empty")
+    music: str = Field(default="", description="Empty to keep the video's music; another listed mood, or \"none\", when this shot needs a change")
 
 
 class Storyboard(BaseModel):
@@ -28,6 +65,10 @@ class Storyboard(BaseModel):
     shots: List[Shot]
     storyline: str = Field(default="", description="Concise narrative arc in the video's language: opening, development, ending")
     style_id: str = Field(default="", description="Visual style ID from the provided style catalog")
+    kind: Kind = Field(default="narrated", description="\"drama\" only for a short drama with characters who speak")
+    characters: List[Character] = Field(default=[], description="Cast of a short drama; otherwise empty")
+    places: List[Place] = Field(default=[], description="Sets of a short drama, one to three; otherwise empty")
+    music: str = Field(default="", description="ID of the listed music mood that suits the video")
 
 
 class Brand(BaseModel):
@@ -50,6 +91,7 @@ class Brief(BaseModel):
     tone: str = Field(default="", max_length=100)
     pacing: Literal["calm", "standard", "fast"] | None = None
     narration: bool = True
+    kind: Kind | None = None                          # None: the template's kind
     brand: Brand | None = None
 
 
@@ -92,8 +134,12 @@ or 2.5 English words per second at normal pace). Size the script to the target l
 Pacing: calm = longer shots, slower easing, breathing room; standard; fast = short punchy
 lines, snappy motion, frequent changes.
 
+Sound: choose one music mood for the video from the list, and an ambience for each shot whose place has a sound of its own
+(leave it empty for graphics, charts and abstract shots). Change the music for a single shot only at a real turn of the story.
+SOUND_LIST
+
 When a brand is given, end with a brand card (name, slogan, call to action) unless the template
-says otherwise. Content must be suitable for a general audience."""
+says otherwise. Content must be suitable for a general audience.""".replace("SOUND_LIST", soundtrack.plan_brief())
 
 REALISTIC_PROMPT = """
 
@@ -120,7 +166,7 @@ NO_NARRATION = """Narration is OFF for this video: set every narration to "" and
 `seconds` (3-10). The on-screen text must carry the message, so write the exact on-screen copy
 into each scene and keep it readable within the shot's length."""
 
-def _brief_text(brief: Brief) -> str:
+def _brief_text(brief: Brief, drama_voices: list[dict] | None = None) -> str:
     parts = [f"Idea: {brief.idea.strip()}"]
     template = catalog.TEMPLATE_BY_ID.get(brief.template_id or "")
     if template:
@@ -151,7 +197,10 @@ def _brief_text(brief: Brief) -> str:
                  f"call to action: {b.call_to_action}" if b.call_to_action else "",
                  f"brand colors: {', '.join(b.colors)}" if b.colors else ""]
         parts.append("Brand: " + "; ".join(x for x in brand if x))
-    if not brief.narration:
+    if drama_voices:
+        parts.append("Character voices: " + "; ".join(
+            f"{v['id']} ({v['name']}, {v['gender']}): {v.get('description', '')}" for v in drama_voices))
+    elif not brief.narration:
         parts.append(NO_NARRATION)
     else:
         voices = [v for v in catalog.CASTING if v["language"] == (brief.language or "zh-CN") and "description" in v]
@@ -162,19 +211,34 @@ def _brief_text(brief: Brief) -> str:
 
 
 def generate_storyboard(brief: Brief) -> Storyboard:
+    from . import drama      # needs the classes above
+
     template = catalog.TEMPLATE_BY_ID.get(brief.template_id or "")
-    if not brief.style_id and template and catalog.is_realistic(template.style_id):
+    is_drama = (brief.kind or (template.kind if template else "narrated")) == "drama"
+    if not brief.style_id and template and (is_drama or catalog.is_realistic(template.style_id)):
         brief = brief.model_copy(update={"style_id": template.style_id})
+    if is_drama and (not brief.style_id or catalog.is_realistic(brief.style_id)):
+        brief = brief.model_copy(update={"style_id": "comic"})      # characters are drawn
     realistic = catalog.is_realistic(brief.style_id or "")
+    language = brief.language or "zh-CN"
     sb = models.provider(brief.model).parse(
-        system=SYSTEM_PROMPT + (REALISTIC_PROMPT if realistic else ""),
-        messages=[{"role": "user", "content": _brief_text(brief)}],
+        system=SYSTEM_PROMPT + (drama.prompt() + drama.REQUIRED if is_drama else REALISTIC_PROMPT if realistic else ""),
+        messages=[{"role": "user", "content": _brief_text(brief, drama.voices(language) if is_drama else None)}],
         output_format=Storyboard,
     )
-    if realistic:   # the style decides how the job is rendered, so don't leave it to the model
+    if realistic or is_drama:   # the style decides how the job is rendered, so don't leave it to the model
         sb.style_id = brief.style_id
-    if not brief.narration:
-        for shot in sb.shots:
+    drama.settle_sound(sb)
+    if is_drama:
+        sb.kind = "drama"
+        try:
+            return drama.settle(sb)
+        except ValueError as e:
+            raise models.ModelError(f"剧本不完整，请重试：{e}") from e
+    sb.kind, sb.characters, sb.places = "narrated", [], []
+    for shot in sb.shots:
+        shot.lines = []
+        if not brief.narration:
             shot.narration = ""
             shot.seconds = min(10.0, max(3.0, shot.seconds))
     return sb

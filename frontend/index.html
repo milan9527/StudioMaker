@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>StudioMaker</title>
 <meta name="theme-color" content="#f7f8f5">
-<link rel="stylesheet" href="/app.css?v=20261224-voices">
+<link rel="stylesheet" href="/app.css?v=20261225-studio">
 </head>
 <body>
 
@@ -57,6 +57,8 @@
       <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>创作</span></a>
     <a href="#/templates" data-view="templates">
       <svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>模板</a>
+    <a href="#/drama" data-view="drama" id="navDrama">
+      <svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 9h16M8 5v4M13 5v4"/><path d="m10.500 12 4 2-4 2z"/></svg>短剧</a>
     <a href="#/library" data-view="library">
       <svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M10 9.5v5l4.5-2.5z"/></svg>作品</a>
     <a href="/kizil.html"><svg viewBox="0 0 24 24"><path d="M3 21V11a9 9 0 0 1 18 0v10H3Zm5 0V11a4 4 0 0 1 8 0v10"/></svg>石窟漫游</a>
@@ -99,6 +101,7 @@
           <div class="input-meta"><span>可指定时长、画幅、风格与配音</span><span class="num" id="ideaCount">0 / 4000</span></div>
           <div class="bar">
             <label class="model-picker">模型<select id="optModel" aria-label="生成模型"></select></label>
+            <label class="model-picker" id="kindField">类型<select id="optKind" aria-label="视频类型"><option value="auto">自动</option><option value="narrated">旁白视频</option><option value="drama">短剧</option></select></label>
             <label class="model-picker hidden" id="lookField">画面<select id="optLook" aria-label="画面类型"><option value="auto">自动</option><option value="animation">动画</option><option value="realistic">真实 3D</option></select></label>
             <button class="output-trigger voice-trigger" type="button" data-voice-open aria-haspopup="dialog"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span data-voice-name>自动配音</span></button>
             <button class="output-trigger" id="btnOutput" type="button" aria-expanded="false" aria-controls="videoSettings"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg><span id="outputSummary">1080p · 精细</span><span class="chevron">⌄</span></button>
@@ -147,6 +150,10 @@
             <label for="design">设计规范<span class="hint">　所有镜头共享的配色、字体、角色与动效</span></label>
             <textarea class="input" id="design" rows="3"></textarea>
           </div>
+          <div class="cast hidden" id="castBox">
+            <div class="cast-head"><b>角色</b><span class="hint">外形决定所有镜头里的造型；每个角色用自己的声音说话</span><button class="btn secondary small" type="button" id="btnAddCharacter">添加角色</button></div>
+            <div class="cast-list" id="castList"></div>
+          </div>
           <div class="shots" id="shots"></div>
 
           <div class="result hidden" id="result">
@@ -177,6 +184,7 @@
 
         <div class="panel" data-panel="visual">
           <div class="group">
+            <div class="field"><span class="label">类型</span><div class="segmented" data-key="kind" data-options="narrated,drama" data-labels="旁白视频,短剧"></div></div>
             <h3>视觉风格</h3>
             <div class="styles" id="styles"></div>
           </div>
@@ -196,7 +204,7 @@
         </div>
 
         <div class="panel hidden" data-panel="sound">
-          <label class="switch"><span class="label">旁白配音</span><input type="checkbox" id="optNarration" checked></label>
+          <label class="switch" id="narrationSwitch"><span class="label">旁白配音</span><input type="checkbox" id="optNarration" checked></label>
           <div id="narrationOpts">
             <div class="field"><label for="optLanguage">语言</label>
               <select class="input" id="optLanguage">
@@ -205,13 +213,19 @@
                 <option value="ko-KR">韩语</option><option value="fr-FR">法语</option><option value="de-DE">德语</option>
                 <option value="es-ES">西班牙语</option><option value="pt-BR">葡萄牙语</option>
               </select></div>
-            <div class="field"><span class="label">配音员</span><button class="input voice-choice" type="button" data-voice-open aria-haspopup="dialog"><span data-voice-name></span><span>试听与更换</span></button></div>
+            <div class="field" id="narratorField"><span class="label">配音员</span><button class="input voice-choice" type="button" data-voice-open aria-haspopup="dialog"><span data-voice-name></span><span>试听与更换</span></button></div>
             <div class="field"><label for="optRate">语速</label>
               <div class="range"><input type="range" id="optRate" min="70" max="140" step="5" value="100"><output id="optRateOut" class="num">100%</output></div></div>
             <label class="switch"><span class="label">烧录字幕</span><input type="checkbox" id="optSubtitles" checked></label>
             <div class="field" id="subtitleSizeField"><span class="label">字幕字号</span><div class="segmented" data-key="subtitle_size" data-options="s,m,l" data-labels="小,中,大"></div></div>
           </div>
           <p class="hint hidden" id="noNarrationHint">关闭旁白后，画面文字承担叙述，每个镜头由模型决定时长。</p>
+          <div class="group mix" id="mixGroup">
+            <div class="field"><label for="optMusic">配乐</label>
+              <div class="music-choice"><select class="input" id="optMusic"></select><button class="btn secondary small" type="button" id="btnMusic" aria-pressed="false">▶ 试听</button></div>
+              <span class="hint">由程序作曲，每条视频的旋律不同；有人说话时自动压低</span></div>
+            <label class="switch"><span class="label">音效与环境声</span><input type="checkbox" id="optSounds" checked></label>
+          </div>
         </div>
 
         <div class="panel hidden" data-panel="brand">
@@ -244,6 +258,34 @@
         <div class="field"><label for="templateSearch">搜索场景模板</label><input class="input" id="templateSearch" type="search" placeholder="例如：旅行、课程、产品对比、睡前故事"></div>
         <div class="filters" id="filters"></div>
         <div class="gallery" id="gallery"></div>
+      </div>
+    </section>
+
+    <!-- Short-drama studio -->
+    <section class="view hidden" id="view-drama">
+      <div class="page" id="dramaHome">
+        <div class="page-head"><div><span class="eyebrow">DRAMA STUDIO</span><h2>一个想法，做成一部短剧。</h2><p>策划、造型、剧本、配音、镜头抽卡、审片、成片，每一步都能挑选和修改。画面全部由程序绘制。</p></div></div>
+        <div class="composer">
+          <div class="field"><span class="label">剧情风格</span><div class="genres" id="dramaGenres"></div></div>
+          <div class="field"><span class="label">画风</span><div class="styles drama-styles" id="dramaStyles"></div></div>
+          <div class="field"><label for="dramaIdea">故事想法</label><textarea class="input" id="dramaIdea" rows="3" maxlength="4000"></textarea></div>
+          <div class="drama-options">
+            <label>集数<select class="input" id="dramaEpisodes"><option>1</option><option>3</option><option>6</option><option>12</option></select></label>
+            <label>每集时长<select class="input" id="dramaSeconds"><option value="30">约 30 秒</option><option value="60">约 60 秒</option><option value="90">约 90 秒</option><option value="120">约 2 分钟</option></select></label>
+            <label>画幅<select class="input" id="dramaAspect"><option value="9:16">竖屏 9:16</option><option value="16:9">横屏 16:9</option></select></label>
+            <label>制作精度<select class="input" id="dramaQuality"><option value="standard">标准</option><option value="fine">精细</option><option value="ultra">极致</option></select></label>
+          </div>
+          <div class="drama-bar"><span class="hint" id="dramaTakes"></span><button class="btn secondary" type="button" id="dramaAuto">一键做完</button><button class="btn" type="button" id="dramaStart">从策划开始</button></div>
+        </div>
+        <h3>我的短剧</h3><div class="works" id="dramaList"></div>
+      </div>
+      <div class="page hidden" id="dramaProject">
+        <a class="hint" href="#/drama">← 全部短剧</a>
+        <div class="page-head"><div><h2 id="dramaTitle"></h2><p id="dramaLogline"></p></div><div class="row"><button class="btn secondary small" type="button" id="dramaRest">自动完成剩下的步骤</button><button class="btn quiet small" type="button" id="dramaDelete">删除</button></div></div>
+        <div class="status-line" id="dramaState" aria-live="polite"></div>
+        <div class="drama-steps" id="dramaSteps" role="tablist"></div>
+        <div class="filters" id="dramaEpisodeBar"></div>
+        <div id="dramaBody"></div>
       </div>
     </section>
 
@@ -287,6 +329,6 @@
 </dialog>
 
 <div class="toasts" id="toasts" aria-live="polite"></div>
-<script type="module" src="/app.js?v=20261224-voices"></script>
+<script type="module" src="/app.js?v=20261225-studio"></script>
 </body>
 </html>

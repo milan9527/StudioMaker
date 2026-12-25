@@ -59,7 +59,8 @@ class Api(private val auth: AuthManager) {
         json.decodeFromString(send("POST", "/api/jobs", json.encodeToString(RenderRequest.serializer(), RenderRequest(sb, settings))))
     suspend fun createAutomatic(idea: String, settings: RenderSettings): Job =
         json.decodeFromString(send("POST", "/api/jobs/automatic", json.encodeToString(
-            AutomaticRequest.serializer(), AutomaticRequest(idea, OutputSettings(settings.resolution, settings.fps, settings.quality, settings.model, settings.look, settings.voice)))))
+            AutomaticRequest.serializer(), AutomaticRequest(idea, OutputSettings(settings.resolution, settings.fps, settings.quality, settings.model, settings.look, settings.voice,
+                settings.kind, settings.music, settings.sounds)))))
     suspend fun jobs(): List<Job> = json.decodeFromString(send("GET", "/api/jobs"))
     suspend fun job(id: String): Job = json.decodeFromString(send("GET", "/api/jobs/$id"))
     suspend fun retry(id: String): Job = json.decodeFromString(send("POST", "/api/jobs/$id/retry"))
