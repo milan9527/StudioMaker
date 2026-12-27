@@ -20,18 +20,24 @@ def names(): return sorted(p.name for p in BOX.iterdir())
 def release(pool, session):
     try: rt.delete_capacity_provider_session(capacityProviderId=POOLS[pool][1].split("/")[-1], sessionId=session)
     except Exception as e: print("release:", str(e)[:120], file=sys.stderr)
+# a connection without output is cut after about 350 s: a sign of life every 45 s, filtered out below
+BEAT = """( trap 'kill $! 2>/dev/null; exit' TERM; while :; do sleep 45 >/dev/null 2>&1 & wait $!; printf '\\001'; done ) & B=$!
+cat > /tmp/run.$$ <<'END-OF-SCRIPT'
+%s
+END-OF-SCRIPT
+ bash /tmp/run.$$ < /dev/null; C=$?; rm -f /tmp/run.$$; kill $B; exit $C"""
 def raw(pool, session, script, timeout=3000, echo=True):
-    r = rt.invoke_agent_runtime_command(agentRuntimeArn=POOLS[pool][0], runtimeSessionId=session, body={"command": "bash -c 'echo " + base64.b64encode(script.encode()).decode() + " | base64 -d | bash'", "timeout": timeout})
+    r = rt.invoke_agent_runtime_command(agentRuntimeArn=POOLS[pool][0], runtimeSessionId=session, body={"command": "bash -c 'echo " + base64.b64encode((BEAT % script).encode()).decode() + " | base64 -d | bash'", "timeout": timeout})
     code, out = 1, ""
     for e in r["stream"]:
         c = e.get("chunk")
         if not c: out += str(e); continue
-        d = c.get("contentDelta", {}); x = d.get("stdout", "") + d.get("stderr", ""); out = (out + x)[-60000:]
+        d = c.get("contentDelta", {}); x = (d.get("stdout", "") + d.get("stderr", "")).replace("\x01", ""); out = (out + x)[-60000:]
         if echo and x: print(x, end="", flush=True)
         if "contentStop" in c: code = c["contentStop"].get("exitCode", 1)
     return code, out
 SETUP = """set -e; export PATH=$PATH:/usr/sbin:/sbin; U=%(uid)s; P=%(home)s; T=/mnt/work/tools
-if ! mountpoint -q $P; then command -v mount.nfs4 >/dev/null || (apt-get update -qq && apt-get install -y -qq nfs-common curl procps zstd >/dev/null 2>&1)
+if ! mountpoint -q $P; then command -v mount.nfs4 >/dev/null || (apt-get update -qq && apt-get install -y -qq nfs-common curl procps zstd libgles2 libegl1 libgl1 libglib2.0-0 >/dev/null 2>&1)
 mkdir -p $P $T; O=nfsvers=4.1,rsize=1048576,wsize=1048576,hard,timeo=600,retrans=2,noresvport,actimeo=2
 for ip in %(ips)s; do timeout 40 mount -t nfs4 -o $O $ip:/director/projects/%(id)s $P && timeout 40 mount -t nfs4 -o %(ro)s$O $ip:/director/tools $T && break; umount $P 2>/dev/null || true; done; mountpoint -q $P && mountpoint -q $T
 mkdir -p /tmp/w /lab; chmod 1777 /tmp/w; ln -sfn /tmp/w/tr /tr; ln -sfn /tmp/w/weights /lab/hf

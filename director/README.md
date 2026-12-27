@@ -10,7 +10,7 @@
 | API | `director/api/handler.py` | API Gateway + Lambda，Cognito 登录，检查项目归属，每 5 分钟续跑中断的项目 |
 | 主控 | `director/agent/` | AgentCore Runtime（microVM，V2），一个项目一个 session |
 | 工具与流程 | `director/workspace/.claude/` | Skills（阶段和关卡）、建模库、拍摄和剪辑库、`gpu`、`say` 命令 |
-| GPU 工具 | `director/tools/` | 图像、雕塑粗坯、素材，装在 EFS 上 |
+| GPU 工具 | `director/tools/` | 图像、雕塑粗坯、写实人物（`real.sh`）、素材，装在 EFS 上 |
 | 基础设施 | `infra/lib/director-stack.ts` | 独立的栈，只引用主栈的网络、GPU 容量池、用户池和媒体桶 |
 
 ## 设计要点
@@ -27,4 +27,4 @@
 infra/deploy-director.sh
 ```
 
-首次使用前要把 GPU 工具装到 EFS：在一台挂载了 `/director/tools` 的 GPU 机器上，以 root 运行 `director/tools/setup.sh`。短剧流程依赖主项目的 3D 短剧引擎（`backend/studiomaker/studio3d.py`）。
+首次使用前要把 GPU 工具装到 EFS：在一台挂载了 `/director/tools` 的 GPU 机器上，以 root 运行 `director/tools/setup.sh`；写实人物再运行 `director/tools/setup-human.sh`。短剧流程依赖主项目的两套引擎：风格化人物（`backend/studiomaker/studio3d.py`）和写实人物（`backend/studiomaker/humans.py`、`human/`）。

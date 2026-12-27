@@ -4,6 +4,7 @@
     f = Film(title="...", size=(1920, 1080))
     f.clip("s01", 6.0)                                    # frames fr/s01/0001.jpg ...; until they exist the previews pv/s01_*.jpg stand in
     f.clip("s02", 7.0, dissolve=.5, label="大水法")        # small caption at the top left: what it is, what it is based on
+    f.clip("S01b", 3.0, src="S01", start=4.2)             # a later part of fr/S01, e.g. after a cutaway; its voice: at=("S01", 0) goes on under the cutaway if the parts leave out exactly its length
     f.still("plate", "ref/plate.jpg", 5.0, a=(cx, cy, width), b=(cx, cy, width), dissolve=1)      # slow move over a picture, in its own pixels
     f.card("end", 3.0, "重现圆明园", "记住它的样子", dissolve=1)
     f.voice("n01", "snd/n01.wav", "第一句旁白。", at=("s01", .5))        # seconds after the start of a clip; the text becomes subtitles; speaker colour: colour=(r,g,b)
@@ -41,7 +42,7 @@ class Film:
     def __init__(self, title="", size=(1920, 1080), fps=24, mark="AI 辅助创作", subtitles=True):
         self.title, self.size, self.fps, self.mark, self.subs_on = title, size, fps, mark, subtitles; self.t = 0.; self.C, self.V, self.M, self.A, self.E, self.B, self.S = [], [], [], [], [], {}, []; self._img = {}
     def _add(self, name, seconds, dissolve, kind, **k): a = max(0, self.t - dissolve); self.C.append(dict(name=name, at=a, d=seconds, x=dissolve, kind=kind, **k)); self.t = a + seconds
-    def clip(self, name, seconds, dissolve=0., label=""): self._add(name, seconds, dissolve, "clip", label=label)
+    def clip(self, name, seconds, dissolve=0., label="", src=None, start=0.): self._add(name, seconds, dissolve, "clip", label=label, src=src or name, start=start)
     def still(self, name, path, seconds, a=None, b=None, dissolve=0., label="", hold=(.8, .4)): self._add(name, seconds, dissolve, "still", path=path, a=a, b=b, label=label, hold=hold)
     def card(self, name, seconds, text, small="", dissolve=0.): self._add(name, seconds, dissolve, "card", text=text, small=small, label="")
     def when(self, at):
@@ -77,9 +78,9 @@ class Film:
         if c["kind"] == "still":
             im = self._open(c["path"]); fit = min(im.width, im.height * W / H); a = c["a"] or (im.width / 2, im.height / 2, fit); b = c["b"] or a; u = min(1, max(0, (t - c["hold"][0]) / max(.1, c["d"] - sum(c["hold"])))); u = u ** 3 * (u * (6 * u - 15) + 10); x, y, w = [p + (q - p) * u for p, q in zip(a, b)]; h = w * H / W
             return im.transform((W, H), Image.AFFINE, (w / W, 0, x - w / 2, 0, h / H, y - h / 2), Image.BICUBIC)
-        F = sorted(glob.glob(f"fr/{c['name']}/[0-9]*[0-9].jpg")); i = int(t * self.fps)
+        F = sorted(glob.glob(f"fr/{c['src']}/[0-9]*[0-9].jpg")); i = int((t + c["start"]) * self.fps + 1e-4)
         if F: return Image.open(F[min(i, len(F) - 1)]).convert("RGB").resize((W, H))
-        P = sorted(glob.glob(f"pv/{c['name']}_*.jpg")); return Image.open(P[min(len(P) - 1, int(t / c["d"] * len(P)))]).convert("RGB").resize((W, H)) if P else Image.new("RGB", (W, H), (45, 45, 60))
+        P = sorted(glob.glob(f"pv/{c['src']}_*.jpg")); return Image.open(P[min(len(P) - 1, int(t / c["d"] * len(P)))]).convert("RGB").resize((W, H)) if P else Image.new("RGB", (W, H), (45, 45, 60))
     def _text(self, im, xy, s, font, fill=(255, 255, 255), anchor="mm", a=1.):
         l = Image.new("L", im.size, 0); ImageDraw.Draw(l).text(xy, s, font=font, fill=255, anchor=anchor); im.paste((0, 0, 0), (2, 2), l.filter(ImageFilter.GaussianBlur(5)).point(lambda v: int(min(255, v * 1.8) * a * .8))); im.paste(fill, (0, 0), l.point(lambda v: int(v * a)))
     def _frame(self, i):
@@ -103,7 +104,7 @@ class Film:
                 for p in P: w = len(s) / RATE * (len(p) + 1.5) / T; self.S.append((u, u + w + (.25 if p is P[-1] else 0), p, v["colour"])); u += w
     def plan(self):
         VO = self._voices(); print(f"length {self.t:.1f} s")
-        for c in self.C: F = len(glob.glob(f"fr/{c['name']}/[0-9]*[0-9].jpg")); print(f"{c['at']:7.2f}-{c['at'] + c['d']:.2f} {c['name']}" + (f"  frames {F}/{round(c['d'] * self.fps)}" if c["kind"] == "clip" else ""))
+        for c in self.C: F = len(glob.glob(f"fr/{c.get('src')}/[0-9]*[0-9].jpg")) - round(c.get("start", 0) * self.fps); print(f"{c['at']:7.2f}-{c['at'] + c['d']:.2f} {c['name']}" + (f"  frames {F}/{round(c['d'] * self.fps)}" if c["kind"] == "clip" else ""))
         for (a, s, v), nxt in zip(VO, VO[1:] + [(self.t, None, dict(id="the end"))]): e = a + len(s) / RATE; print(f"   {a:7.2f}-{e:.2f} {v['id']} {v['text']}" + (f"   << OVERLAPS {nxt[2]['id']}" if e > nxt[0] else ""))
     def run(self, out="out/film.mp4", crf=19):
         self.plan(); VO = self._voices(); self._subs(VO); os.makedirs("cut", exist_ok=True); os.makedirs(os.path.dirname(out) or ".", exist_ok=True); [os.remove(f) for f in glob.glob("cut/*")]; self._sound(VO, "cut/mix.wav"); self._img = {}
