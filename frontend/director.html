@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>导演 · StudioMaker</title>
+<link rel="stylesheet" href="/app.css">
+<style>
+.director { display: grid; grid-template-columns: 250px minmax(0, 1fr); height: 100vh; }
+.side { border-right: 1px solid var(--line); background: #FCFDFA; padding: 22px 14px; overflow: auto; display: flex; flex-direction: column; gap: 6px; }
+.side h1 { font-size: 17px; margin: 0 6px 2px; } .side p { margin: 0 6px 12px; color: var(--muted); font-size: 12px; }
+.side a.back { margin: 0 6px 14px; font-size: 12px; color: var(--ink-2); text-decoration: none; }
+.side button.p { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 9px 10px; border-radius: 9px; cursor: pointer; } .side button.p:hover { background: var(--surface-2); }
+.side button.p[aria-current="true"] { background: var(--accent-soft); color: var(--accent); } .side small { display: block; color: var(--muted); font-size: 11px; }
+.main { display: flex; flex-direction: column; min-height: 0; } .feed { flex: 1; overflow: auto; padding: 26px max(20px, calc(50% - 410px)) 12px; }
+.start { max-width: 700px; margin: 6vh auto; padding: 0 20px; } .start h2 { font-size: 25px; letter-spacing: -.6px; margin: 0 0 6px; } .start > p { color: var(--ink-2); margin: 0 0 18px; }
+textarea { width: 100%; border: 1px solid var(--line-strong); border-radius: 12px; padding: 12px 14px; background: #fff; resize: vertical; }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 12px; } .row .grow { flex: 1; }
+.seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 10px; overflow: hidden; } .seg label { padding: 7px 14px; cursor: pointer; } .seg input { position: absolute; opacity: 0; } .seg label:has(:checked) { background: var(--accent); color: #fff; } .seg label:has(:focus-visible) { outline: 2px solid var(--accent); }
+.go { border: 0; background: var(--accent); color: #fff; border-radius: 10px; padding: 9px 20px; cursor: pointer; } .go:disabled { opacity: .5; } .go, .quiet { white-space: nowrap; } .quiet { border: 1px solid var(--line-strong); background: #fff; border-radius: 10px; padding: 8px 14px; cursor: pointer; }
+.ev { margin: 0 0 14px; } .me { margin-left: auto; max-width: 80%; width: fit-content; background: var(--accent-soft); border-radius: 14px 14px 4px 14px; padding: 9px 14px; white-space: pre-wrap; }
+.said { white-space: pre-wrap; } .steps { color: var(--muted); font-size: 12px; } .steps summary { cursor: pointer; } .steps ol { margin: 6px 0 0; padding-left: 20px; }
+.pics { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; } .pics img, .pics video { width: 100%; border-radius: 9px; display: block; background: #eee; } .pics.one { grid-template-columns: minmax(0, 1fr); } figure { margin: 0; } figcaption { margin-top: 6px; color: var(--ink-2); font-size: 13px; }
+.card { border: 1px solid var(--line-strong); border-radius: 14px; background: #fff; padding: 16px; } .card h3 { margin: 0 0 10px; font-size: 14px; } .card .opt { display: block; width: 100%; text-align: left; margin: 6px 0; border: 1px solid var(--line-strong); background: #fff; border-radius: 10px; padding: 9px 13px; cursor: pointer; } .card .opt:hover { border-color: var(--accent); } .card .opt[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); } .card .opt span { display: block; color: var(--ink-2); font-size: 12px; }
+.film-card { border: 1px solid var(--line); border-radius: 14px; background: #fff; overflow: hidden; } .film-card video { width: 100%; display: block; } .film-card div { padding: 12px 16px; } .bad { color: var(--err); }
+.bar { border-top: 1px solid var(--line); padding: 12px max(20px, calc(50% - 410px)) 16px; background: var(--paper); } .bar form { display: flex; gap: 8px; align-items: end; } .bar textarea { min-height: 44px; } .status { font-size: 12px; color: var(--muted); margin-bottom: 8px; min-height: 18px; } .status i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--progress); margin-right: 6px; animation: p 1.4s infinite; } @keyframes p { 50% { opacity: .25; } } @media (prefers-reduced-motion: reduce) { .status i { animation: none; } }
+@media (max-width: 760px) { .director { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); } .side { flex-direction: row; padding: 8px; border-right: 0; border-bottom: 1px solid var(--line); } .side h1, .side p { display: none; } #projects { display: flex; } .side button.p { white-space: nowrap; width: auto; } }
+</style>
+</head>
+<body>
+<div class="director">
+  <nav class="side"><h1>导演</h1><p>一句话开始，自己查资料、建模、拍摄、剪辑</p><a class="back" href="/">返回工作室</a><button class="quiet" id="new">新项目</button><div id="projects"></div></nav>
+  <div class="main">
+    <section class="start" id="start">
+      <h2>想拍什么？</h2><p>写一句话就能开始。它会先找参考、定方案，给您看过再建模，模型看过再渲染。</p>
+      <form id="create"><label for="idea" class="hidden">要求</label><textarea id="idea" rows="4" maxlength="6000" required placeholder="例如：重现应县木塔，1 分钟，重点拍斗拱"></textarea>
+        <div class="row"><span class="seg"><label><input type="radio" name="mode" value="video" checked>短视频</label><label><input type="radio" name="mode" value="drama">短剧</label></span>
+          <label><input type="checkbox" id="auto"> 中途不问我，全部自己决定</label><span class="grow"></span><button class="go">开始</button></div></form>
+      <p class="bad" id="problem" role="alert"></p>
+    </section>
+    <div class="feed hidden" id="feed" aria-live="polite"></div>
+    <div class="bar hidden" id="bar"><div class="status" id="status"></div><form id="talk"><label for="words" class="hidden">消息</label><textarea id="words" rows="1" placeholder="随时可以插话或提修改意见"></textarea><input type="file" id="file" class="hidden" multiple accept="image/*,.pdf"><button type="button" class="quiet" id="attach">参考图</button><button class="go">发送</button></form></div>
+  </div>
+</div>
+<script type="module" src="/director.js"></script>
+</body>
+</html>
