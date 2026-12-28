@@ -9,6 +9,7 @@ Everything runs on a GPU machine:  gpu run A 'bash $TOOLS/real.sh COMMAND ...'
   check ID             front, half side, side, whole figure beside the casting picture, and the proportions of both faces -> real/people/ID/check.jpg     about 4 min
   audition ID          walks in, stops, hand on the heart, smiles -> real/people/ID/audition.jpg, audition.mp4         about 6 min
   perform S01          works out the movements of real/scenes/S01.json -> real/scenes/S01/take                       1-3 min
+  film S01 draft               -> dr/S01/0001.jpg ... every third frame, small, for the board (1-3 min)
   film S01 stills 0.5,2.4      -> pv/S01_1.jpg ...              film S01 clip 0 48      -> fr/S01/0001.jpg ... (frame numbers from 0, end not included; use it in 'gpu farm')
 People of the shared library need no design and no model: 'gpu run A "ls $TOOLS/human/people"'. person.json and scene files: .claude/skills/realistic-people/SKILL.md
 """
@@ -82,12 +83,14 @@ def perform(name):
     st = json.loads((w / "take/stage.json").read_text()); st |= {k: c[k] for k in ("set", "look", "exposure", "floor", "haze", "live", "hide", "extra") if k in c}; st["light"] = {k: {q: v[q] for q in ("light_gain", "light_tint") if q in v} for k, v in c["people"].items()}; (w / "take/stage.json").write_text(json.dumps(st)); Path("snd").mkdir(exist_ok=True)
     if lines: shutil.copy(w / "take/dialogue.wav", f"snd/{name}.wav")
     print("PERFORMED", name, st["frames"], "frames")
-def film(name, mode, a, b=None):
+def film(name, mode, a="", b=None):
     src = S / name / "take"; take = Path("/tmp/w/film") / name; mark = str((src / "stage.json").stat().st_mtime)
     if not (take / ".ok").exists() or (take / ".ok").read_text() != mark: shutil.rmtree(take, ignore_errors=True); shutil.copytree(src, take); (take / ".ok").write_text(mark)
     out = Path("/tmp/w/shot") / f"{name}-{mode}-{a}"; shutil.rmtree(out, ignore_errors=True); out.mkdir(parents=True); env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
-    r = subprocess.run(["blender", "-b", "--factory-startup", "-P", ".claude/lib/real_stage.py", "--", str(take), str(out), f"stills:{a}" if mode == "stills" else f"clip:{a}-{b}"], capture_output=True, text=True, env=env); F = sorted(out.glob("f*.png"))
+    r = subprocess.run(["blender", "-b", "--factory-startup", "-P", ".claude/lib/real_stage.py", "--", str(take), str(out), f"stills:{a}" if mode == "stills" else "draft" if mode == "draft" else f"clip:{a}-{b}"], capture_output=True, text=True, env=env); F = sorted(out.glob("f*.png"))
     if not F or "Error" in r.stdout + r.stderr: print((r.stdout + r.stderr)[-1800:])
+    if mode == "draft":
+        t = Path(f"dr/{name}"); shutil.rmtree(t, ignore_errors=True); t.mkdir(parents=True); [Image.open(f).convert("RGB").save(t / f"{i + 1:04d}.jpg", quality=88) for i, f in enumerate(F)]; print("DRAFT", name, len(F)); sys.exit(0 if F else 1)
     t = Path("pv" if mode == "stills" else f"fr/{name}"); t.mkdir(parents=True, exist_ok=True)
     for i, f in enumerate(F): Image.open(f).convert("RGB").save(t / (f"{name}_{i + 1}.jpg" if mode == "stills" else f"{int(f.stem[1:]) + 1:04d}.jpg"), quality=94)
     print("FILMED", name, len(F)); sys.exit(0 if F and (mode == "stills" or len(F) == min(int(b), json.loads((take / "stage.json").read_text())["frames"]) - int(a)) else 1)

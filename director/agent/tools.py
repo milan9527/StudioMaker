@@ -1,5 +1,6 @@
 """What the director can do beyond the built-in tools: search, keep sources, show things to the user, publish. Runs in the supervisor, so every path is checked."""
 import asyncio
+import hashlib
 import json
 import mimetypes
 import os
@@ -224,6 +225,35 @@ def server(project, home: Path):
         project.event("model", name=name, title=a["title"][:40], type=a["type"], about=a["about"][:600], note=a.get("note", "")[:1200], sources=a.get("sources", [])[:40], version=version, web=web, blend=blend, pictures=shown, info=info)
         return _text(f"version {version} is on the page")
 
+    @tool("show_board", "Put the film on the page shot by shot (out/board.json, written by film/edit.py), where the user plays each shot and changes camera, light, length, words. Call it after every cut: the draft of the whole film, "
+          "after each round of changes, and the finished film.", {"type": "object", "properties": {"note": {"type": "string", "description": "in the user's language: what is new in this version"}}, "required": ["note"]})
+    async def show_board(a):
+        try:
+            board = json.loads(inside("out/board.json").read_text())
+            known, now = dict(project.meta.get("board_files") or {}), {}
+
+            async def link(path: str, folder: str) -> str:          # what has not changed stays where it is
+                f = inside(path)
+                digest = (await asyncio.to_thread(lambda: hashlib.sha256(f.read_bytes()).hexdigest()))[:24]
+                now[digest] = known.get(digest) or await asyncio.to_thread(upload, f, folder)
+                return now[digest]
+            shots = []
+            for s in board["shots"][:80]:
+                shot = {k: s[k] for k in ("id", "kind", "about", "at", "seconds", "dissolve", "label", "state", "lines", "look", "camera") if k in s}
+                shot["video"], shot["poster"] = await asyncio.gather(link(s["video"], "board"), link(s["poster"], "board"))
+                if s.get("stage"):
+                    shot["stage"] = await link(s["stage"], "stages")
+                shots.append(shot)
+            if not shots:
+                raise ValueError("the board has no shots")
+            film = await link(board["film"], "board")
+        except Exception as e:
+            return _fail(f"{type(e).__name__}: {e}. Run film/edit.py (draft) first; it ends with f.go(...).")
+        version = int(project.meta.get("board") or 0) + 1
+        project.set(board=version, board_files=now, thumbnail=project.meta.get("thumbnail") or shots[len(shots) // 2]["poster"])
+        project.event("board", version=version, stage=board["stage"], seconds=board["seconds"], size=board.get("size") or [1920, 1080], film=film, shots=shots, note=a["note"][:800])
+        return _text(f"board {version} is on the page" + ("" if all(s.get("about") for s in shots) else ". Some shots have no 'about': the user sees only their number."))
+
     @tool("publish", "Hand over the finished film. Only after the final checks. sources: a Markdown file that says what each scene is based on, what is inferred, and who made the pictures.",
           {"type": "object", "properties": {"video": {"type": "string"}, "thumbnail": {"type": "string"}, "sources": {"type": "string"}, "title": {"type": "string"},
            "summary": {"type": "string", "description": "2-4 sentences for the user, in the user's language, including what is inferred"}}, "required": ["video", "thumbnail", "title", "summary"]})
@@ -237,4 +267,4 @@ def server(project, home: Path):
         project.set(title=a["title"], video=video, thumbnail=thumb, published=time.time())
         return _text("published")
 
-    return create_sdk_mcp_server("studio", tools=[web_search, duckduckgo, commons_images, search_archives, propose_sources, save_reference, show_user, save_model, publish])
+    return create_sdk_mcp_server("studio", tools=[web_search, duckduckgo, commons_images, search_archives, propose_sources, save_reference, show_user, save_model, show_board, publish])

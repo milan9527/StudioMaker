@@ -72,8 +72,17 @@ export function createViewer(box, { pick = () => {} } = {}) {
     const part = ray.intersectObject(model, true)[0]?.object.userData.part || null, next = part === chosen ? null : part;
     select(next); pick(next);
   });
+  // Cameras as the films have them: place p and target q in metres with Z up, lens in millimetres for a sensor whose longer side is 36 mm
+  const angle = (lens, wide) => 2 * Math.atan((wide >= 1 ? 18 / wide : 18) / lens) * 180 / Math.PI;
+  /** Look through a camera of the film. wide: width / height of the picture. */
+  function through({ p, q, lens = 35 }, wide) {
+    controls.maxPolarAngle = Math.PI * .97; controls.minDistance = .05;
+    camera.fov = angle(lens, wide); camera.near = .05; camera.updateProjectionMatrix();
+    camera.position.set(p[0], p[2], -p[1]); controls.target.set(q[0], q[2], -q[1]); controls.update(); draw();
+  }
+  function camera_() { const f = (v) => [v.x, -v.z, v.y].map((x) => Math.round(x * 100) / 100); return { p: f(camera.position), q: f(controls.target) }; }
   return {
-    load, light, select,
+    load, light, select, through, camera: camera_,
     view: () => { const p = (v) => v.toArray().map((x) => Math.round(x * 1000) / 1000); return { position: p(camera.position), target: p(controls.target), fov: FOV, look }; },
     close: () => { dead = true; loading++; cancelAnimationFrame(frame); fit.disconnect(); controls.dispose(); release(model); renderer.dispose(); renderer.domElement.remove(); },
   };

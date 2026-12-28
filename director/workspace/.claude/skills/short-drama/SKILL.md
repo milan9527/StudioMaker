@@ -28,8 +28,8 @@ Role voices (`role-...`) with an emotion per line; all lines of a character with
 drama/shots/S01.json and S01.py: place, act, film. Cut inside a shot on lines and reactions, faces large when it matters, listeners react. Movement must have a reason; people stand still when they speak seriously. `drama.py test shot:S01`, look, correct: eyes meet, no object before a face, bottom 18 % free.
 Fine props and architecture may come from kit3d or `sculpture`.
 Realistic people: real/scenes/S01.json, `perform`, `film ... stills`, then `film ... clip` lines for `gpu farm`. Give 30-40 % of the film to cutaways without people (the place, the object the story is about, weather), filmed with shoot3d from the same sets.
-**Gate 3**: all stills in order tell the story without sound. Then (stylised) `drama.py full S01 S02 ... > jobs.txt`, `gpu farm jobs.txt A B C D`, `drama.py collect ...`, `cut.check()`.
+**Gate 3**: all stills in order tell the story without sound; then the moving draft on the board (skill `board`), and the user's changes to single shots until they press 渲染正片. Then (stylised) `drama.py full S01 S02 ... > jobs.txt`, `gpu farm jobs.txt A B C D`, `drama.py collect ...`, `cut.check()`.
 
 ## 5 Cut
 As in `sound-and-cut`: voices are already on snd/S01.wav for each shot. Stylised: `f.voice("S01", "snd/S01.wav", at=("S01", .3))` without text, the lips are timed for exactly this 0.3 s delay. Realistic: `at=("S01", 0)`. Hard cuts between shots, subtitles with `f.subtitle(text, ("S01", start + .3), seconds, colour)`, one colour per character. Room tone in every scene, effects on actions, music sparse under dialogue.
-**Gate 4**: watch as contact sheet and single frames of every shot; story clear, continuity, lips move with the right person. Then `publish`, `gpu down --all`.
+**Gate 4**: watch as contact sheet and single frames of every shot; story clear, continuity, lips move with the right person. Then `show_board`, `publish`, `gpu down --all`.

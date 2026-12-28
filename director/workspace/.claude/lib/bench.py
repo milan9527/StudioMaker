@@ -5,6 +5,8 @@
         --look noon   light of the pictures (shoot3d.LOOKS or studio); --no-pictures  only model and 3D view, for quick rounds
   gpu run A '... bench.py -- view NAME view.json out.jpg [WIDTH HEIGHT SAMPLES]'     renders the model as the user sees it on the page; view.json as sent by the page
 
+  gpu run A '... bench.py -- stage scenes/x.blend'     -> stages/x.glb: a whole set, light, for choosing cameras on the board (20-60 s). Sky and lamps stay out.
+
 In a scene script, after kit3d:  from bench import place;  place("pagoda", x, y, z, degrees, scale)    puts models/pagoda/model.blend there as an instance (cheap, any number of times).
 
 A model stands on z = 0, its centre at x = y = 0, its front faces -Y, 1 unit = 1 metre. Every collection of the scene becomes a part the user can click on: name the collections in the
@@ -79,6 +81,23 @@ def _colour_only(material):
     return m
 
 
+def _thin(most=60_000, total=400_000):
+    """Grass and leaves by the million are left out of the light copy: what scatters more than `most` pieces is switched off, the surface under it stays."""
+    for _ in range(8):
+        n = {}
+        for k, i in enumerate(bpy.context.evaluated_depsgraph_get().object_instances):
+            if i.is_instance and i.parent: n[i.parent.original.name] = n.get(i.parent.original.name, 0) + 1
+            if k > total: break
+        else: k = 0
+        heavy = [x for x, c in n.items() if c > most] or ([max(n, key=n.get)] if k and n else [])
+        if not heavy: return
+        for x in heavy:
+            o = bpy.data.objects[x]; scatter = [m for m in o.modifiers if m.type in ("NODES", "PARTICLE_SYSTEM")]
+            for m in scatter: m.show_viewport = False
+            if not scatter: o.hide_viewport = True
+            print("LEFT OUT of the 3D view:", x, f"(more than {n[x]} pieces)", flush=True)
+
+
 def _collect():
     """Everything visible, with modifiers and instances: {(mesh, part): [matrices]} and the evaluated meshes."""
     parts, groups, meshes = {}, {}, {}
@@ -134,7 +153,7 @@ def _glb(path, prims, nodes, materials):
 
 def web(path):
     """The scene as a small GLB: details thinned out, every surface colour painted onto the vertices, repeated parts stored once."""
-    groups, meshes = _collect(); count = {}
+    _thin(); groups, meshes = _collect(); count = {}
     rng = np.random.default_rng(1)
     for k, v in groups.items():
         if len(v) > INSTANCES: groups[k] = [v[i] for i in rng.choice(len(v), INSTANCES, replace=False)]
@@ -260,5 +279,7 @@ def view(name, file, out, w=1600, h=900, samples=96):
 if __name__ == "__main__" and "--" in sys.argv:
     sys.path.insert(0, HERE); A = sys.argv[sys.argv.index("--") + 1:]; option = lambda k, d=None: A[A.index(k) + 1] if k in A else d
     if A[0] == "pack": pack(A[1], A[2], [x for x in (option("--skip") or "").split(",") if x], option("--look", "noon"), "--no-pictures" not in A)
+    elif A[0] == "stage":
+        name = os.path.basename(A[1])[:-6]; os.makedirs("stages", exist_ok=True); bpy.ops.wm.open_mainfile(filepath=os.path.abspath(A[1])); print("STAGE", f"stages/{name}.glb", json.dumps(web(f"stages/{name}.glb")), flush=True)
     elif A[0] == "view": view(A[1], A[2], A[3], *map(int, A[4:7]))
     else: raise SystemExit(__doc__)

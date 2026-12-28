@@ -7,11 +7,12 @@
     main(SHOTS)
 
   gpu run A 'blender -b --factory-startup -P film/shots.py -- s01 still 0.05,0.5,0.95'      -> pv/s01_050.jpg ... (960x540, seconds each)
+  gpu run A 'blender -b --factory-startup -P film/shots.py -- s01,s02 draft'               -> dr/s01/0001.jpg ... (640x360, every third frame, about 0.3 s each): the moving preview for the board
   gpu farm jobs.txt A B C      with lines such as:  blender -b --factory-startup -P film/shots.py -- s01 full 1 72      -> fr/s01/0001.jpg ... (existing frames are kept: delete fr/s01 before you render a changed shot)
 farm_lines(SHOTS) prints such lines. The first full frame on a new machine takes 1-2 minutes (shader compilation), then about 5-12 s each.
 Two keys: straight move with soft start and end. Three or more: smooth curve that never overshoots. "level" as target: camera level, looking along +Y, shift = vertical shift (for matching old engravings).
 """
-import math, os, sys, time
+import json, math, os, sys, time
 import bpy
 from mathutils import Quaternion, Vector as V
 FPS, SIZE = 24, (1920, 1080)
@@ -73,7 +74,14 @@ def _between(keys, u):
 
 
 def main(shots, looks=None, argv=None):
-    A = argv or sys.argv[sys.argv.index("--") + 1:]; name, mode = A[0], A[1]; s = shots[name]; look = {**LOOKS, **(looks or {})}[s["look"]] if isinstance(s["look"], str) else s["look"]; n = round(s["seconds"] * FPS) + 2
+    A = argv or sys.argv[sys.argv.index("--") + 1:]; mode = A[1]
+    with open("film/cameras.json.new", "w") as f: json.dump({n: {k: v for k, v in s.items() if k in ("blend", "look", "seconds", "keys")} for n, s in shots.items()}, f, ensure_ascii=False, default=str)          # for the board
+    os.replace("film/cameras.json.new", "film/cameras.json")
+    for name in A[0].split(","): _film(shots, looks, name, mode, A)
+
+
+def _film(shots, looks, name, mode, A):
+    s = shots[name]; look = {**LOOKS, **(looks or {})}[s["look"]] if isinstance(s["look"], str) else s["look"]; n = round(s["seconds"] * FPS) + 2
     bpy.ops.wm.open_mainfile(filepath=os.path.abspath(s["blend"])); ns = {}; exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "kit3d.py")).read(), ns); scene = bpy.context.scene
     ns["sky"](**look["sky"]); cam = ns["camera"]((0, 0, 0), (0, 1, 0)); c = cam.data; cam.rotation_mode = "QUATERNION"; level = isinstance(s["keys"][0]["q"], str)
     for i in range(n):
@@ -88,6 +96,10 @@ def main(shots, looks=None, argv=None):
             out = f"fr/{name}/{f:04d}.jpg"
             if not os.path.exists(out): still(out[:-4] + ".tmp.jpg", f); os.replace(out[:-4] + ".tmp.jpg", out)
     else:
+        if mode == "draft":
+            scene.render.resolution_x, scene.render.resolution_y = SIZE[0] // 3, SIZE[1] // 3; scene.cycles.samples = 14; scene.cycles.adaptive_min_samples = 8; os.makedirs(f"dr/{name}", exist_ok=True); [os.remove(f"dr/{name}/{f}") for f in os.listdir(f"dr/{name}")]
+            for k, f in enumerate(range(1, n + 1, 3)): still(f"dr/{name}/{k + 1:04d}.jpg", f)
+            return
         for q in A[2].split(","): still(f"pv/{name}_{round(float(q) * 100):03d}.jpg", max(1, round(float(q) * n)))
 
 

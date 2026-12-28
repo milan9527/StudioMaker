@@ -1,4 +1,5 @@
 // The director page: start a project, follow it, answer questions, talk to it. Uses the sign-in of the studio.
+import { createBoard } from "/board.js";
 import { STATES, createFeed, make, upload } from "/conversation.js";
 
 const $ = (id) => document.getElementById(id);
@@ -25,7 +26,9 @@ async function api(path, body) {
 }
 
 let current = null, after = 0, timer = null, generation = 0;
-const feed = createFeed({ box: $("feed"), problem: (t) => { $("status").textContent = t; }, answer: (answers) => send("answer", { answers }), choose: (sources, text) => send("answer", { sources, text }), model: savedModel });
+const feed = createFeed({ box: $("feed"), problem: (t) => { $("status").textContent = t; }, answer: (answers) => send("answer", { answers }), choose: (sources, text) => send("answer", { sources, text }), model: savedModel,
+  board: (e) => { $("board").classList.remove("hidden"); document.body.classList.add("with-board"); board.show(e); } });
+const board = createBoard({ box: $("board"), problem: (t) => { $("status").textContent = t; }, apply: (changes) => send("edit", changes) });
 let chosen = new URLSearchParams(location.search).get("models")?.split(",") || [];          // models of the library for the new film; the library page may bring some along
 
 /** A model the director has made for this film: it can go into the library. */
@@ -58,14 +61,15 @@ async function poll(mine) {
     const box = $("feed"), low = box.scrollHeight - box.scrollTop - box.clientHeight < 160;
     feed.add(events, meta.status); for (const e of events) after = Math.max(after, e.at);
     if (events.length && low) box.scrollTop = box.scrollHeight;
+    board.busy(meta.status === "working");
     $("status").replaceChildren(...(meta.status === "working" ? [make("i")] : []), STATES[meta.status] || "");
     document.title = `${meta.title} · 导演`;
   } catch (err) { if (mine === generation) $("status").textContent = err.message; }
   if (mine === generation) timer = setTimeout(() => poll(mine), document.hidden ? 15000 : 4000);
 }
 async function send(action, body) {
-  try { await api(`projects/${current}/${action}`, body); clearTimeout(timer); poll(generation); }
-  catch (err) { $("status").textContent = err.message; }
+  try { await api(`projects/${current}/${action}`, body); clearTimeout(timer); poll(generation); return true; }
+  catch (err) { $("status").textContent = err.message; return false; }
 }
 async function list() {
   const all = (await api("projects")).filter((p) => p.mode !== "model");
@@ -75,7 +79,7 @@ function open(id) {
   clearTimeout(timer); generation++; current = id; after = 0;
   history.replaceState(null, "", id ? `#${id}` : location.pathname);
   $("start").classList.toggle("hidden", !!id); for (const x of ["feed", "bar"]) $(x).classList.toggle("hidden", !id);
-  feed.clear(); list(); if (!id) showModels().catch(() => {});
+  feed.clear(); board.clear(); $("board").classList.add("hidden"); document.body.classList.remove("with-board"); list(); if (!id) showModels().catch(() => {});
   if (id) poll(generation);
 }
 $("new").onclick = () => open(null);

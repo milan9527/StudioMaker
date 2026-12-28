@@ -177,8 +177,10 @@ def _choose(f: Figure, person: Human):
 
 
 def draw_human(f: Figure, count: int = 0, note: str = "") -> None:
-    """One realistic person per version: designed, modelled, and filmed at once."""
-    for _ in range(max(1, count)):
+    """One realistic person per version: designed, modelled, and filmed at once. If one fails, another is made from new pictures."""
+    wanted, spare = max(1, count), 1
+    while wanted > 0:
+        wanted -= 1
         context = {"wish": f.wish, "voices": catalog.describe_voices(drama.voices("zh-CN"))}
         if note and f.character:
             context |= {"existing_character": f.character.model_dump(), "change": note, "pictured_before": _read(key(f.id, "pictured.txt")).decode()}
@@ -204,6 +206,7 @@ def draw_human(f: Figure, count: int = 0, note: str = "") -> None:
             series.update(f.id, take, source=f"{stem}.tar.gz", media=f"{stem}.mp4", previews=previews, status="ready")
         except Exception as exc:
             _fail(f, take, exc)
+            wanted, spare = wanted + spare, 0
         finally:
             shutil.rmtree(work, ignore_errors=True)
     production._pick(f, TARGET)

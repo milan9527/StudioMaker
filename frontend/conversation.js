@@ -1,7 +1,7 @@
 // The conversation with the director or the model maker: their events as elements. Used by the director page and by the workbench of the model library.
 export const make = (tag, props = {}, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
 export const STATES = { working: "正在工作", asking: "等您回答", waiting: "等您的消息", done: "已完成", failed: "中断了，发一条消息可以继续" };
-const STEPS = { web_search: "搜索", duckduckgo: "搜索", commons_images: "找图", archives: "查资料库", propose_sources: "整理资料卡", save_reference: "保存参考", WebFetch: "读网页", Read: "查看", Write: "编写", Edit: "修改", Skill: "查手册", save_model: "保存模型" };
+const STEPS = { web_search: "搜索", duckduckgo: "搜索", commons_images: "找图", archives: "查资料库", propose_sources: "整理资料卡", save_reference: "保存参考", WebFetch: "读网页", Read: "查看", Write: "编写", Edit: "修改", Skill: "查手册", save_model: "保存模型", show_board: "更新镜头板" };
 const isVideo = (f) => /\.(mp4|webm|mov)$/i.test(f), isAudio = (f) => /\.(wav|mp3|m4a)$/i.test(f);
 const media = (f) => isVideo(f) ? make("video", { src: f, controls: true, preload: "metadata" }) : isAudio(f) ? make("audio", { src: f, controls: true })
   : /\.(jpe?g|png|webp|gif)$/i.test(f) ? make("a", { href: f, target: "_blank" }, make("img", { src: f, alt: "", loading: "lazy" })) : make("a", { href: f, target: "_blank", textContent: decodeURIComponent(f.split("/").pop()) });
@@ -66,8 +66,8 @@ function sources(e, open, answer) {
   return box;
 }
 
-/** Draws events into box. answer(answers) sends the choices of a question, model(event) returns the element for a version of a model, choose(choice, note) sends the choice among sources, problem(text) shows a hint. */
-export function createFeed({ box, answer, model, problem, choose = () => {} }) {
+/** Draws events into box. answer(answers) sends the choices of a question, model(event) returns the element for a version of a model, choose(choice, note) sends the choice among sources, board(event) shows a version of the film shot by shot, problem(text) shows a hint. */
+export function createFeed({ box, answer, model, problem, choose = () => {}, board = () => {} }) {
   let group = null;
   function question(e, open) {
     const chosen = {}, card = make("div", { className: "card" });
@@ -110,6 +110,7 @@ export function createFeed({ box, answer, model, problem, choose = () => {} }) {
     else if (e.kind === "error") item.append(make("div", { className: "bad", textContent: e.text }));
     else if (e.kind === "show") item.append(make("figure", {}, make("div", { className: "pics" + (e.files.length === 1 ? " one" : "") }, ...e.files.map(media)), make("figcaption", { textContent: e.caption })));
     else if (e.kind === "ask") item.append(question(e, open));
+    else if (e.kind === "board") { board(e); item.append(make("div", { className: "said" }, make("b", { textContent: `${e.stage === "draft" ? "小样" : "成片"}第 ${e.version} 版` }), ` ${e.note || ""}`)); }
     else if (e.kind === "sources") item.append(sources(e, open, choose));
     else if (e.kind === "model") item.append(model(e));
     else if (e.kind === "video") item.append(make("div", { className: "film-card" }, make("video", { src: e.video, poster: e.thumbnail, controls: true }), make("div", {}, make("b", { textContent: e.title }), make("p", {}, ...rich(e.summary)),

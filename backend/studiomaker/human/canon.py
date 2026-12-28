@@ -7,7 +7,7 @@ if abs(s-1)<.15: json.dump({"scale":1},open(done,"w")); print("usual size",round
 y0=-.166/s; k=s*(DIST/(DIST+y0))/(DIST/(DIST+s*y0))          # the picture keeps lying on the face although the eye point stays where it is
 t=trimesh.load(GLB,process=False); [setattr(g,"vertices",np.asarray(g.vertices)*s) for g in(t.geometry.values() if hasattr(t,"geometry") else [t])]; t.export(GLB)
 for n in(f"in/{NAME}_design.png",f"in/{NAME}_clean.png"):
-    a=np.array(Image.open(n).convert("RGB")); z=len(a); p=int(z*(1/k-1)/2)+8; a=np.pad(a,((p,p),(p,p),(0,0)),mode="edge"); w=z/k; c=len(a)/2; Image.fromarray(a).resize((z,z),Image.LANCZOS,box=(c-w/2,c-w/2,c+w/2,c+w/2)).save(n)
+    a=np.array(Image.open(n).convert("RGB")); z=len(a); p=max(0,int(z*(1/k-1)/2)+8); a=np.pad(a,((p,p),(p,p),(0,0)),mode="edge"); w=z/k; c=len(a)/2; Image.fromarray(a).resize((z,z),Image.LANCZOS,box=(c-w/2,c-w/2,c+w/2,c+w/2)).save(n)
 L[:,:2]=(L[:,:2]-R/2)*k+R/2; 
 if L.shape[1]>2: L[:,2]*=k
 np.save(f"out/lm_{NAME}.npy",L); b=np.array(np.load("out/facebox.npy"),float); np.save("out/facebox.npy",(b-R/2)*k+R/2); json.dump({"scale":s,"picture":k},open(done,"w")); print("face was",round(1/s,2),"times the usual size; scaled",round(s,3),round(k,3))

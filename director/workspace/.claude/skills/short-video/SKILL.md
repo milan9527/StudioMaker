@@ -28,14 +28,14 @@ Test each part alone, then the scene, from at least four sides, then at the dist
 
 ## 4 Film
 film/shots.py with shoot3d. Preview each shot at 0.05, 0.5 and 0.95 and look at them all: subject clear, nothing in front of the lens, no camera inside an object (black or strangely dark picture), light models the forms, horizon and far background filled (hills, forest, haze), scale believable. Then one full frame of each scene for quality and time.
-Render with `gpu farm` on 4-8 machines in chunks of about 80 frames. While it runs nothing else is possible, so first make voice and cut with the previews.
+**Draft first** (skill `board`): voices, moving drafts of all shots, cut, `show_board`, then wait for the user: they change single shots and press 渲染正片. Render with `gpu farm` on 4-8 machines in chunks of about 80 frames. While it runs nothing else is possible, so first make voice and cut with the previews.
 **Gate 4**: `python -c "import sys; sys.path.insert(0,'.claude/lib'); import cut; cut.check()"` finds no black frames, jumps or gaps; look at first, middle and last frame of every shot at full size, faces and close-ups cropped.
 
 ## 5 Sound, cut, delivery
 Skill `sound-and-cut`. Small captions say what is seen and what it is based on.
 Look at the finished film as a contact sheet and at 6-10 single frames; check length, loudness, subtitles, names, dates.
 Write `out/sources.md` (example: example-sources.md): basis per scene, what is inferred, how it was made, pictures with author and licence.
-**Gate 5**: you would show it to an expert on the subject. Then `publish`, and `gpu down --all`.
+**Gate 5**: you would show it to an expert on the subject. Then `show_board` (the finished shots, so that the user can still change them), `publish`, and `gpu down --all`.
 
 ## Paid for once already
 - White stone needs base colours around 0.55-0.60, never 0.8, with dirt in the recesses; otherwise everything burns out. Walls in another tone than the ornaments.

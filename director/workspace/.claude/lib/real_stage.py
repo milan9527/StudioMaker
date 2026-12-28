@@ -1,4 +1,4 @@
-# blender -b -P real_stage.py -- TAKE OUT stills:t,..|clip:a-b      People in a set: stage.json names the .blend of the set; the people are built in it, each with lights of its own that fall on nobody else.
+# blender -b -P real_stage.py -- TAKE OUT stills:t,..|clip:a-b|draft      People in a set: stage.json names the .blend of the set; the people are built in it, each with lights of its own that fall on nobody else.
 import bpy, sys, math, json, os, glob
 from mathutils import Vector
 a = sys.argv[sys.argv.index("--") + 1:]; D0, O, MODE = a[:3]; sys.path[:0] = [D0, os.path.dirname(os.path.abspath(__file__))]; C = json.load(open(D0 + "/stage.json")); FPS = 24
@@ -36,5 +36,6 @@ def frame(i):
     if "live" in LIVE: LIVE["live"](i)
     if "after_pose" in globals(): after_pose(i)
     f = WHO[S["focus"]]["eyes"]() if S.get("focus") in WHO else q; cam.data.dof.focus_distance = max((f - p).dot(d), .2)
-for i in [int(float(x) * FPS) for x in MODE[7:].split(",")] if MODE.startswith("stills") else range(*map(int, MODE[5:].split("-"))):
+if MODE == "draft": s.render.resolution_x, s.render.resolution_y = s.render.resolution_x // 6 * 2, s.render.resolution_y // 6 * 2; s.cycles.samples = 14
+for i in [int(float(x) * FPS) for x in MODE[7:].split(",")] if MODE.startswith("stills") else range(0, N, 3) if MODE == "draft" else range(*map(int, MODE[5:].split("-"))):
     if i < N: frame(i); s.render.filepath = f"{O}/f{i:04d}.png"; bpy.ops.render.render(write_still=True); print("FRAME", i, flush=True)

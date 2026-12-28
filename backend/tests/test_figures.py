@@ -174,6 +174,42 @@ class FigureTests(unittest.TestCase):
         self.assertIsNone(series.figure(id).error)
         self.assertEqual([t.status for t in series.takes(id)][-2:], ["failed", "ready"])
 
+    def test_a_realistic_person_that_fails_is_made_once_more_from_new_pictures(self):
+        made = []
+
+        class Person:
+            def __init__(self, folder, person, report):
+                self.seed = person["seed"]
+
+            def design(self, choose):
+                pass
+
+            def model(self):
+                made.append(self.seed)
+                if self.seed in broken:
+                    raise RuntimeError("no hand")
+
+            def pack(self, target):
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(b"model")
+                return target
+
+        def present(human, work):
+            work.mkdir(parents=True, exist_ok=True)
+            (work / "c.mp4").write_bytes(b"clip")
+            return work / "c.mp4", [b"a", b"b"]
+        human = figure_studio.Human(**person().model_dump(), pictured="三十岁", height_cm=168)
+        style = STYLE.model_copy(update={"id": "real3d", "renderer": "human"})
+        with patch.object(catalog, "HUMAN_STYLES", [style]), patch.dict(catalog.STYLE_BY_ID, {"real3d": style}), patch.object(figure_studio.humans, "Person", Person), patch.object(figure_studio.humans, "present", present), \
+                patch.object(production, "_ask", return_value=human):
+            broken = {1}
+            id = self.make(style_id="real3d", count=1)
+            self.assertEqual((made, [t.status for t in series.takes(id)], series.figure(id).error), ([1, 2], ["failed", "ready"], None))
+            made.clear()
+            broken = {1, 2, 3}
+            id = self.make(style_id="real3d", count=1)
+            self.assertEqual((made, series.figure(id).error), ([1, 2], "这次没有做出可用的版本，请再试一次"))
+
     def test_looking_at_a_waiting_character_wakes_the_gpu(self):
         made = self.web.post("/api/figures", json={"wish": "银发女侠", "style_id": "toy3d"}).json()["figure"]["id"]
         with patch.object(modeling, "wake") as wake:

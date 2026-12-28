@@ -118,6 +118,21 @@ class ModelLibraryTests(unittest.TestCase):
         self.ask(f"projects/{project}/upload_link", {"name": "x.html"}, status=415)
         self.ask(f"projects/{project}/upload_link", {"name": "x.mp4"}, "bob", 404)
 
+    def test_changes_on_the_board_reach_the_director_as_data_and_the_page_in_words(self):
+        project = self.ask("projects", {"text": "应县木塔"}, status=201)["id"]
+        change = {"board": 3, "names": {"s02": "第 2 镜"}, "shots": {
+            "s02": {"seconds": 5, "look": "late", "moves": ["closer", "sideways"], "camera": {"from": {"p": [1, -2, 3], "q": [0, 0, 1], "lens": 900}, "to": {"p": [1, 2]}}, "lines": {"n02": "它站了九百年。", "n03": ""}},
+            "s03": {"look": "neon", "note": ""}}, "render": "draft"}
+        self.ask(f"projects/{project}/edit", change)
+        data = json.loads(self.sent[-1]["data"]["text"].split("\n", 1)[1])
+        self.assertEqual(data, {"board": 3, "render": "draft", "shots": {"s02": {"seconds": 5, "look": "late", "moves": ["closer"], "camera": {"from": {"p": [1, -2, 3], "q": [0, 0, 1], "lens": 200}}, "lines": {"n02": "它站了九百年。", "n03": ""}}}})
+        said = [i for (p, sk), i in self.table.items.items() if p == project and sk.startswith("u#")][-1]["text"]
+        self.assertEqual(said, "第 2 镜：5 秒；傍晚光线；镜头推近；用我选的机位；改词“它站了九百年。”；删掉一句词")
+        self.ask(f"projects/{project}/edit", {"board": 3, "render": "final"})
+        self.assertIn('"render": "final"', self.sent[-1]["data"]["text"])
+        for nothing in ({"board": 3}, {"shots": {"s01": {"seconds": "x"}}}, {"shots": {"s01": 5}}):
+            self.ask(f"projects/{project}/edit", nothing, status=400)
+
     def test_a_draft_waits_for_its_pictures(self):
         project = self.ask("projects", {"mode": "model", "kind": "prop", "text": "香囊", "draft": True}, status=201)["id"]
         self.assertEqual((self.sent, self.ask("projects")), ([], []))

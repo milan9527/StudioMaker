@@ -23,7 +23,7 @@ log = logging.getLogger("director")
 app = FastAPI()
 ROOT, WORKSPACE = Path("/mnt/work"), Path("/app/workspace")
 TOOLS = ["Bash", "Read", "Write", "Edit", "Glob", "Grep", "WebFetch", "Skill", "Agent", "Task", "TodoWrite", "TaskCreate", "TaskUpdate", "TaskList", "NotebookEdit",
-         *(f"mcp__studio__{t}" for t in ("web_search", "duckduckgo", "commons_images", "archives", "save_reference", "show_user", "save_model", "publish"))]          # propose_sources waits for the user: permission()
+         *(f"mcp__studio__{t}" for t in ("web_search", "duckduckgo", "commons_images", "archives", "save_reference", "show_user", "save_model", "show_board", "publish"))]          # propose_sources waits for the user: permission()
 NUDGE = "继续。片子还没有发布：完成剩下的步骤、检查，然后用 publish 交片。如果有绕不过去的障碍，用 AskUserQuestion 说明。"
 MAX_NUDGES = 6
 STEP = {"Bash": "description", "Read": "file_path", "Write": "file_path", "Edit": "file_path", "WebFetch": "url", "Skill": "skill", "Agent": "description", "Task": "description"}

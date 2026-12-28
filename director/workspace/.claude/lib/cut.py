@@ -12,14 +12,16 @@
     f.big("z01", "子 鼠", "原件现藏 ...")                    # large name in a clip
     f.music("chinese", 0, ("s09", 1.5)); f.music("epic", ("s09", -1), None)          # moods: warm tender romantic playful upbeat tech epic chinese sad tense mysterious calm
     f.ambience("stream", "s02", gain=.5); f.effect("whoosh", ("s02", 0))
-    f.run("out/film.mp4")                                  # or f.plan() to print times, overlapping lines and missing frames
+    f.go({"s01": "塔从老照片里升起", ...})                   # what one sees in each clip, for the user. python film/edit.py draft: small and fast from drafts (dr/) -> out/draft.mp4;
+                                                          # python film/edit.py: full size from fr/ -> out/film.mp4; both write the board (out/board.json, out/board/) that the tool show_board puts on the page
+    # f.run("out/film.mp4") only cuts; f.plan() prints times, overlapping lines and missing frames
 """
-import glob, os, subprocess, wave
+import glob, hashlib, json, os, subprocess, sys, wave
 from multiprocessing import Pool
 import imageio_ffmpeg, numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from studiomaker import music, synth
-FF, RATE = imageio_ffmpeg.get_ffmpeg_exe(), 48000
+FF, RATE, DRAFT_FPS = imageio_ffmpeg.get_ffmpeg_exe(), 48000, 8
 def _font(size, bold=False):
     f = sorted(glob.glob(f"/usr/share/fonts/**/Noto*CJK-{'Bold' if bold else 'Regular'}.ttc", recursive=True), key=lambda p: "Serif" in p) or glob.glob("/usr/share/fonts/**/*CJK*", recursive=True); return ImageFont.truetype(f[0], size, index=2)
 def read(path): return np.frombuffer(subprocess.run([FF, "-v", "error", "-i", path, "-ac", "1", "-ar", str(RATE), "-f", "f32le", "-"], capture_output=True, check=True).stdout, np.float32).copy()
@@ -80,6 +82,8 @@ class Film:
             return im.transform((W, H), Image.AFFINE, (w / W, 0, x - w / 2, 0, h / H, y - h / 2), Image.BICUBIC)
         F = sorted(glob.glob(f"fr/{c['src']}/[0-9]*[0-9].jpg")); i = int((t + c["start"]) * self.fps + 1e-4)
         if F: return Image.open(F[min(i, len(F) - 1)]).convert("RGB").resize((W, H))
+        F = sorted(glob.glob(f"dr/{c['src']}/[0-9]*[0-9].jpg"))          # a draft: every third frame, small
+        if F: return Image.open(F[min(int((t + c["start"]) * DRAFT_FPS + 1e-4), len(F) - 1)]).convert("RGB").resize((W, H))
         P = sorted(glob.glob(f"pv/{c['src']}_*.jpg")); return Image.open(P[min(len(P) - 1, int(t / c["d"] * len(P)))]).convert("RGB").resize((W, H)) if P else Image.new("RGB", (W, H), (45, 45, 60))
     def _text(self, im, xy, s, font, fill=(255, 255, 255), anchor="mm", a=1.):
         l = Image.new("L", im.size, 0); ImageDraw.Draw(l).text(xy, s, font=font, fill=255, anchor=anchor); im.paste((0, 0, 0), (2, 2), l.filter(ImageFilter.GaussianBlur(5)).point(lambda v: int(min(255, v * 1.8) * a * .8))); im.paste(fill, (0, 0), l.point(lambda v: int(v * a)))
@@ -110,6 +114,27 @@ class Film:
         self.plan(); VO = self._voices(); self._subs(VO); os.makedirs("cut", exist_ok=True); os.makedirs(os.path.dirname(out) or ".", exist_ok=True); [os.remove(f) for f in glob.glob("cut/*")]; self._sound(VO, "cut/mix.wav"); self._img = {}
         with Pool(max(2, os.cpu_count() - 1)) as p: list(p.imap_unordered(self._frame, range(int(self.t * self.fps)), 16))
         subprocess.run([FF, "-y", "-v", "error", "-framerate", str(self.fps), "-i", "cut/%05d.jpg", "-i", "cut/mix.wav", "-vf", "noise=alls=2:allf=t,scale=out_range=tv,format=yuv420p", "-c:v", "libx264", "-preset", "medium", "-crf", str(crf), "-color_range", "tv", "-maxrate", "16M", "-bufsize", "32M", "-c:a", "aac", "-b:a", "192k", "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-ar", "48000", "-movflags", "+faststart", "-shortest", out], check=True); print("FILM", out, os.path.getsize(out) // 2 ** 20, "MB")
+    # ---- the board: the film shot by shot, for the user to change
+    def go(self, about, out="out/film.mp4"):
+        draft = "draft" in sys.argv
+        if draft: self.size, self.fps, out = (self.size[0] // 4 * 2, self.size[1] // 4 * 2), 12, "out/draft.mp4"
+        self.run(out, 24 if draft else 19); self.board(about, out, "draft" if draft else "final")
+    def _state(self, c):
+        """What a clip is made of now: frames of the film, a draft, single pictures, or nothing yet."""
+        if c["kind"] != "clip": return "final"
+        if len(glob.glob(f"fr/{c['src']}/[0-9]*[0-9].jpg")) >= int((c["d"] + c["start"]) * 24) - 2: return "final"
+        return "draft" if glob.glob(f"dr/{c['src']}/*.jpg") else "still" if glob.glob(f"pv/{c['src']}_*.jpg") else "none"
+    def board(self, about, film, stage):
+        cams = json.load(open("film/cameras.json")) if os.path.exists("film/cameras.json") else {}; VO = self._voices(); os.makedirs("out/board", exist_ok=True); shots = []; [os.remove(f) for f in glob.glob("out/board/*")]
+        for n, c in enumerate(self.C):
+            nxt = self.C[n + 1]["at"] if n + 1 < len(self.C) else self.t; a, b = c["at"], max(nxt, c["at"] + .2); f = f"out/board/{n:02d}-{c['name']}"
+            subprocess.run([FF, "-y", "-v", "error", "-ss", f"{a:.3f}", "-t", f"{b - a:.3f}", "-i", film, "-vf", "scale=960:-2", "-c:v", "libx264", "-preset", "veryfast", "-crf", "26", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", f + ".mp4"], check=True)
+            subprocess.run([FF, "-y", "-v", "error", "-ss", f"{a + min((b - a) * .5, max(0, b - a - .1)):.3f}", "-i", film, "-frames:v", "1", "-vf", "scale=480:-2", "-q:v", "4", f + ".jpg"], check=True)
+            lines = [dict(id=v["id"], text=v["text"], at=round(t - a, 2), seconds=round(len(s) / RATE, 2)) for t, s, v in VO if a <= t < b] + [dict(id=f"t{k}", text=x, at=round(self.when(t) - a, 2), seconds=d) for k, (t, d, x, _) in enumerate(getattr(self, "T", [])) if a <= self.when(t) < b]
+            k = cams.get(c.get("src")) or {}; shots.append(dict(id=c["name"], kind=c["kind"], about=about.get(c["name"], ""), at=round(a, 2), seconds=c["d"], dissolve=c["x"], label=c.get("label", ""), state=self._state(c), lines=lines, video=f + ".mp4", poster=f + ".jpg", **({"look": k["look"]} if isinstance(k.get("look"), str) else {}),
+                              **({"camera": k["keys"]} if k.get("keys") and not isinstance(k["keys"][0]["q"], str) else {}), **({"stage": g} if k.get("blend") and os.path.exists(g := f"stages/{os.path.basename(k['blend'])[:-6]}.glb") else {})))
+        missing = [s["id"] for s in shots if not s["about"]]; json.dump(dict(title=self.title, stage=stage, seconds=round(self.t, 2), film=film, size=self.size, shots=shots), open("out/board.json", "w"), ensure_ascii=False, indent=1)
+        print("BOARD", stage, len(shots), "shots;", ", ".join(f"{s['id']} {s['state']}" for s in shots), "| WITHOUT ABOUT: " + str(missing) if missing else "")
 
 
 def check(folder="fr"):

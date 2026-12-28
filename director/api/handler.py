@@ -117,6 +117,66 @@ def picked(choice, note):
     return "".join(parts) + (f"\n{note}" if note else "")
 
 
+LOOKS = {"morning": "清晨", "noon": "正午", "late": "傍晚", "back": "逆光", "rake": "侧光", "dawn": "黎明", "dusk": "黄昏"}
+MOVES = {"closer": "推近", "farther": "拉远", "left": "左移", "right": "右移", "higher": "升高", "lower": "降低", "around": "环绕", "still": "固定不动", "slower": "运动放慢", "faster": "运动加快"}
+
+
+def point(p):
+    return [round(max(-9999.0, min(9999.0, float(x))), 3) for x in p][:3] if isinstance(p, list) and len(p) == 3 else None
+
+
+def view(v):
+    """A camera chosen in the 3D view: place, target, lens in millimetres; metres, Z up."""
+    if not isinstance(v, dict) or not point(v.get("p")) or not point(v.get("q")):
+        return None
+    return {"p": point(v["p"]), "q": point(v["q"]), "lens": round(max(12.0, min(200.0, float(v.get("lens") or 35))), 1)}
+
+
+def edits(body):
+    """The user's changes on the board, checked: (for the director as data, for the conversation in words)."""
+    called = {str(k): str(v)[:12] for k, v in (body.get("names") or {}).items()}          # what the page calls the shots
+    say = lambda i: called.get(i, i)
+    out, words, name = {}, [], lambda i: "".join(c for c in str(i) if c.isalnum() or c in "_-")[:24]
+    for id, e in list((body.get("shots") or {}).items())[:80]:
+        shot, said = {}, []
+        if e.get("seconds"):
+            shot["seconds"] = round(max(.5, min(60.0, float(e["seconds"]))), 1)
+            said.append(f"{shot['seconds']:g} 秒")
+        if e.get("look") in LOOKS:
+            shot["look"] = e["look"]
+            said.append(LOOKS[e["look"]] + "光线")
+        if moves := [m for m in e.get("moves") or [] if m in MOVES]:
+            shot["moves"] = moves
+            said.append("镜头" + "、".join(MOVES[m] for m in moves))
+        if camera := {k: v for k in ("from", "to") if (v := view((e.get("camera") or {}).get(k)))}:
+            shot["camera"] = camera
+            said.append("用我选的机位")
+        if lines := {name(k): str(v).strip()[:300] for k, v in (e.get("lines") or {}).items()}:
+            shot["lines"] = lines
+            said += [f"改词“{v}”" if v else "删掉一句词" for v in lines.values()]
+        if note := str(e.get("note") or "").strip()[:1000]:
+            shot["note"] = note
+            said.append(note)
+        if shot:
+            out[name(id)] = shot
+            words.append(f"{say(name(id))}：{'；'.join(said)}")
+    data = {"board": int(body.get("board") or 0), **({"shots": out} if out else {})}
+    if drop := [name(i) for i in body.get("drop") or []][:80]:
+        data["drop"] = drop
+        words.append(f"删掉{'、'.join(map(say, drop))}")
+    if order := [name(i) for i in body.get("order") or []][:80]:
+        data["order"] = order
+        words.append(f"顺序改为 {' → '.join(map(say, order))}")
+    if body.get("render") in ("draft", "final"):
+        data["render"] = body["render"]
+    if note := str(body.get("note") or "").strip()[:2000]:
+        data["note"] = note
+        words.append(note)
+    if data.get("render") == "final":
+        words.append("渲染正片" if not words else "改完后渲染正片")
+    return (data, "\n".join(words)) if words else (None, "")
+
+
 def begin(project, text, models, files, settings=None):
     log(project, "user", text=text, files=files, **({"links": settings["links"]} if settings and settings.get("links") else {}))
     text += spoken_wishes(settings or {})
@@ -295,6 +355,16 @@ def main(event, context):
         text = f"加入模型库里的模型：{'、'.join(m['title'] for m in chosen)}"
         log(id, "user", text=text)
         hand_over(id, "message", text=f"{text}\n用 library 命令取：\n{named(chosen)}")
+        return reply({"status": "working"})
+    if action == "edit":
+        try:
+            data, words = edits(body)
+        except (TypeError, ValueError, AttributeError):
+            return reply({"error": "修改内容有误"}, 400)
+        if not data:
+            return reply({"error": "还没有修改"}, 400)
+        log(id, "user", text=words)
+        hand_over(id, "message", text="[逐镜修改] 用户在镜头板上改的，照数据执行，见 skill board：\n" + json.dumps(data, ensure_ascii=False))
         return reply({"status": "working"})
     if action == "message":
         text = str(body.get("text") or "")[:6000]
