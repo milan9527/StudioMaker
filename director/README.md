@@ -27,4 +27,4 @@
 infra/deploy-director.sh
 ```
 
-首次使用前要把 GPU 工具装到 EFS：在一台挂载了 `/director/tools` 的 GPU 机器上，以 root 运行 `director/tools/setup.sh`；写实人物再运行 `director/tools/setup-human.sh`。短剧流程依赖主项目的两套引擎：风格化人物（`backend/studiomaker/studio3d.py`）和写实人物（`backend/studiomaker/humans.py`、`human/`）。
+首次使用前要把 GPU 工具装到 EFS：在一台挂载了 `/director/tools` 的 GPU 机器上，以 root 运行 `director/tools/setup.sh`；写实人物再运行 `director/tools/setup-human.sh`。新人物建模后自动精修（`lib/refine.py`、`real_fix.py`），`check` 命令拍四个角度并与定妆图对照。短剧流程依赖主项目的两套引擎：风格化人物（`backend/studiomaker/studio3d.py`）和写实人物（`backend/studiomaker/humans.py`、`human/`）。

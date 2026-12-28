@@ -1,5 +1,7 @@
 # Repairs of new people
 
+**Most of this is done automatically now by `real.sh refine` (.claude/lib/refine.py, real_fix.py), with measured values.** The hand-made scripts stay as a source for special cases.
+
 Made for the innkeeper `suniang` and the traveller `xingke` of the film 《去去就回》, whose first model had visible flaws. Working scripts, not a library: names, colours and
 limits of these two are written into them. Copy them to `work/`, replace ids and numbers, always start from the originals (they keep `*_orig`), look at near stills after each step.
 `gpu run A 'PYTHONPATH=/tmp/w/hpy:$PYTHONPATH python work/fixskin.py'` if a package is missing here.
