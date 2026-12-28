@@ -354,12 +354,34 @@ DRAMA_STYLES = [
           swatch=["#8FB3BD", "#E2492F", "#2B2B33", "#E8B04A", "#F4DCC8"],
           brief="Animated collectible-figure look (designer blind-box toys, but alive): 1:2.8 head-to-body (make_doll head 0.50), big smooth heads with large printed eyes, small bodies 1.3-1.5 m tall, "
                 "satin vinyl skin, soft fabrics, chunky rounded sets with rich materials, warm studio-quality light, shallow depth of field."),
-    Style(id="film3d", name="3D 动画电影", description="家庭动画电影质感，修长人物与细腻布料", renderer="puppet",
+    Style(id="cel3d", name="3D 三渲二", description="动漫线稿加平涂的立体人物，修长利落，接近国漫和日漫", renderer="puppet",
+          swatch=["#F7F1E6", "#1D1A26", "#E5402F", "#2F7FA6", "#F2C14E"],
+          brief="High-class anime series made in 3D: elegant slender people of about 4.5 heads (make_doll height 1.65, head 0.37), flat two-tone cel shading with crisp ink lines, dynamic hair, "
+                "clear plain colours with one strong accent, painted-looking sets, dramatic light and colour, bold camera angles."),
+    Style(id="film3d", name="3D 动画电影", description="家庭动画电影质感：立体五官、发丝和布纹，光影柔和", renderer="puppet",
           swatch=["#9DB5B2", "#D8BC94", "#7A3E2B", "#36445E", "#F6D9C6"],
-          brief="Contemporary 3D animated feature film: about 1:3.8 head-to-body (make_doll height 1.60, head 0.42), slender stylised people with expressive large eyes, soft skin, detailed cloth and hair; "
-                "believable but simplified sets, cinematic light with a clear key and coloured rim, gentle depth of field."),
+          brief="Contemporary 3D animated feature film: about 1:3.8 head-to-body (make_doll height 1.60, head 0.42), stylised people with expressive large eyes, modelled noses, soft skin, combed hair and "
+                "woven cloth; believable but simplified sets, cinematic light with a clear key and coloured rim, gentle depth of field."),
+    Style(id="ink3d", name="3D 水墨", description="立体的水墨动画：淡墨晕染、毛笔勾线、宣纸留白", renderer="puppet",
+          swatch=["#F3ECDD", "#2B2B2E", "#8A8F94", "#B5392B", "#4F6F64"],
+          brief="Chinese ink-wash animation in three dimensions: slender figures in thinned ink with brush outlines on rice paper, much empty white space, distant mountains and roofs dissolving into mist, "
+                "near-black to pale grey with a single accent of cinnabar or indigo. Calm wide pictures, slow camera, few props."),
+    Style(id="clay3d", name="3D 黏土定格", description="手捏黏土小人，指纹和压痕清晰，一格一格地动", renderer="puppet",
+          swatch=["#E9C9A0", "#C9653B", "#6F8F63", "#5B4636", "#F3E9D8"],
+          brief="Stop-motion film with hand-modelled clay puppets (make_doll height 1.30, head 0.52, body_width 1.25): fat rounded forms with dents and fingerprints, small glossy bead eyes, warm earthy "
+                "colours, crooked table-top sets of clay, wood and card, warm lamp light, shallow depth of field. Humour through timing."),
+    Style(id="felt3d", name="3D 羊毛毡", description="毛茸茸的羊毛毡玩偶和布艺布景，温暖治愈", renderer="puppet",
+          swatch=["#F1E7D6", "#D98E73", "#8FA38A", "#6E7F9C", "#4B3F3A"],
+          brief="Stop-motion film with needle-felted wool dolls (make_doll height 1.30, head 0.52): soft plump fuzzy figures with small bead eyes, clothes of felt with visible stitches, sets of felt, "
+                "cotton wool, thread and wood, muted natural colours with one warm accent, soft window light."),
 ] if config.RENDER_POOLS else []
-STYLE_BY_ID = {s.id: s for s in [*STYLES, *DRAMA_STYLES]}
+# Of the character library only: modelled on the GPU of modeling.py (humans.py), not yet cast in dramas
+HUMAN_STYLES = [
+    Style(id="real3d", name="写实国漫", description="接近真人的国漫电影质感：真实皮肤、发丝和布料，真人动作", renderer="human",
+          swatch=["#EFE9E1", "#1E7F86", "#2A2524", "#D9A58B", "#31485A"],
+          brief="Near-photorealistic Chinese 3D animated film: real proportions, fine skin, single hairs, woven and embroidered cloth. Costume drama."),
+] if config.MODEL_QUEUE_URL or config.LOCAL_GPU else []
+STYLE_BY_ID = {s.id: s for s in [*STYLES, *DRAMA_STYLES, *HUMAN_STYLES]}
 TEMPLATE_BY_ID = {t.id: t for t in TEMPLATES}
 VOICE_BY_ID = {v["id"]: v for v in VOICES}
 # What the model chooses from: "-alt" voices are second takes of a style, offered to users only
@@ -373,6 +395,20 @@ MUSIC = [{"id": id, "name": mood.name, "sample": f"/music-{id}.mp3"} for id, moo
 
 def is_realistic(style_id: str) -> bool:
     return style_id in STYLE_BY_ID and STYLE_BY_ID[style_id].renderer == "blender"
+
+
+def is_puppet(style_id: str) -> bool:
+    """3D characters who act (studio3d.py)."""
+    return style_id in STYLE_BY_ID and STYLE_BY_ID[style_id].renderer == "puppet"
+
+
+def is_human(style_id: str) -> bool:
+    """Realistic people (humans.py)."""
+    return style_id in STYLE_BY_ID and STYLE_BY_ID[style_id].renderer == "human"
+
+
+def in_blender(style_id: str) -> bool:
+    return is_realistic(style_id) or is_puppet(style_id)
 
 
 def find_voice(voice_id: str) -> dict | None:

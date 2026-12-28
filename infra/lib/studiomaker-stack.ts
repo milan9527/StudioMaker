@@ -19,6 +19,8 @@ import * as logs from 'aws-cdk-lib/aws-logs';
 import * as s3 from 'aws-cdk-lib/aws-s3';
 import * as s3deploy from 'aws-cdk-lib/aws-s3-deployment';
 import * as sqs from 'aws-cdk-lib/aws-sqs';
+import * as ssm from 'aws-cdk-lib/aws-ssm';
+import { GPU_SESSION } from './gpu-stack';
 
 
 /**
@@ -49,6 +51,7 @@ export class StudioMakerStack extends cdk.Stack {
       encryption: s3.BucketEncryption.S3_MANAGED,
       enforceSSL: true,
       lifecycleRules: [{ prefix: 'work/', expiration: cdk.Duration.days(7) }],
+      cors: [{ allowedMethods: [s3.HttpMethods.POST], allowedOrigins: ['*'], allowedHeaders: ['*'], maxAge: 3600 }], // large files of the user go here directly, each with a signed form (director/api)
       removalPolicy: cdk.RemovalPolicy.RETAIN, // finished videos outlive the stack
     });
 
@@ -243,6 +246,12 @@ export class StudioMakerStack extends cdk.Stack {
         .map((pool) => `${pool.ttsArn}=${pool.capacityId}`).join(','),
     };
 
+    // The GPU for 3D modelling is a stack of its own (gpu-stack.ts) that leaves its addresses here. It needs the network and bucket of this stack, so the very first
+    // deployment of this one runs with -c modelling=off, which hides the character library.
+    const modelling = this.node.tryGetContext('modelling') === 'off' ? undefined : {
+      runtime: ssm.StringParameter.valueForStringParameter(this, '/studiomaker/gpu/runtime-arn'), queue: ssm.StringParameter.valueForStringParameter(this, '/studiomaker/gpu/queue-url'),
+    };
+
     // ---------- API service (internal ALB) ----------
     const api = new ecsPatterns.ApplicationLoadBalancedFargateService(this, 'Api', {
       cluster,
@@ -259,7 +268,7 @@ export class StudioMakerStack extends cdk.Stack {
       taskImageOptions: {
         image,
         containerPort: 8000,
-        environment,
+        environment: { ...environment, ...(modelling && { MODEL_QUEUE_URL: modelling.queue, GPU_RUNTIME_ARN: modelling.runtime, GPU_SESSION }) },
         logDriver: ecs.LogDrivers.awsLogs({ streamPrefix: 'api', logRetention: logs.RetentionDays.ONE_MONTH }),
       },
     });
@@ -356,9 +365,15 @@ export class StudioMakerStack extends cdk.Stack {
       actions: ['bedrock-agentcore:DeleteCapacityProviderSession'],
       resources: renderPools.flatMap((pool) => [pool.capacityArn, `${pool.capacityArn}/*`]),
     }));
-    // API deletes a user's finished videos
+    // API deletes a user's finished videos and copies library characters into dramas and videos
     mediaBucket.grantRead(api.taskDefinition.taskRole);
     mediaBucket.grantDelete(api.taskDefinition.taskRole);
+    for (const folder of ['series', 'figures', 'jobs']) mediaBucket.grantPut(api.taskDefinition.taskRole, `media/${folder}/*`);
+    // and hands characters to the modelling GPU, which it starts when needed
+    if (modelling) for (const [actions, resources] of [
+      [['sqs:SendMessage'], [`arn:aws:sqs:${this.region}:${this.account}:StudioMaker-Gpu-Jobs*`]],
+      [['bedrock-agentcore:InvokeAgentRuntime'], [modelling.runtime, `${modelling.runtime}/*`]],
+    ]) api.taskDefinition.taskRole.addToPrincipalPolicy(new iam.PolicyStatement({ actions, resources }));
     worker.taskDefinition.taskRole.addToPrincipalPolicy(new iam.PolicyStatement({
       actions: ['polly:SynthesizeSpeech'],
       resources: ['*'],
@@ -433,7 +448,8 @@ export class StudioMakerStack extends cdk.Stack {
 
     new s3deploy.BucketDeployment(this, 'DeployFrontend', {
       sources: [
-        s3deploy.Source.asset(path.join(__dirname, '../../frontend')),
+        s3deploy.Source.asset(path.join(__dirname, '../../frontend'), { exclude: ['director.*'] }),
+        s3deploy.Source.asset(path.join(__dirname, '../../backend/studiomaker/figures'), { exclude: ['*.py', '*.json'] }), // pictures of the ready-made characters
         s3deploy.Source.jsonData('config.json', {
           authDomain: `https://${userPoolDomain.domainName}.auth.${this.region}.amazoncognito.com`,
           clientId: userPoolClient.userPoolClientId,
@@ -442,6 +458,7 @@ export class StudioMakerStack extends cdk.Stack {
         }),
       ],
       destinationBucket: siteBucket,
+      exclude: ['director.*'], // published by deploy-director.sh; without this they would be deleted as unknown files
       distribution,
       distributionPaths: ['/*'],
       cacheControl: [s3deploy.CacheControl.noCache()],

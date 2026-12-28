@@ -20,7 +20,7 @@ from pathlib import Path
 import boto3
 from pydantic import BaseModel
 
-from . import catalog, cast, compose, config, drama, gpu, models, narration, series, soundtrack, studio, studio3d
+from . import catalog, cast, compose, config, drama, figures, gpu, models, narration, series, soundtrack, studio, studio3d
 from .genres import GENRE_BY_ID
 from .series import Audit, Bible, Episode, Note, ScriptReview, Series, Take
 from .storyboard import SYSTEM_PROMPT, Shot, Storyboard
@@ -47,6 +47,8 @@ all episodes, and a plan for each episode. Artists draw the characters and place
 - title, logline, storyline and rule in the series' language. A world with one clear rule beats a world with many.
 - characters: 2-4 (at most 5). id: short lowercase latin name. look (English, 40-70 words) fixes age, build, face, skin tone, hair, clothes with exact hex colours and one
   distinguishing item. Silhouettes and colours must differ clearly. energy: how much the person moves and gestures. voice: an ID from the list that fits gender, age and temperament; never the same twice.
+- actors, if given, are existing 3D characters whom the producer has cast: they play the leading parts. Repeat them in characters with the same id, name, gender, voice and look, and build the story
+  round who they are and how they look. Add other characters only if the story needs them.
 - places: 1-3 sets for the whole series. look (English, 80-150 words): what stands where from left to right, colours of walls, floor and furniture, light sources, and for
   every recurring prop or sign its shape, colour and exact lettering; name moods such as "night" or "cold" if the light changes.
 - design (English, 80-140 words): drawing style, palette with hex colours and roles, light and mood.
@@ -165,11 +167,14 @@ def develop(s: Series, note: str = "") -> None:
     }
     if s.bible and note:
         context |= {"previous_version": s.bible.model_dump(), "wishes": note}
+    if s.actors:
+        context["actors"] = figures.describe(s.actors)
     bible = _ask(s, DEVELOP_PROMPT + COMPLIANCE, context, Bible)
+    bible.characters = figures.settle(bible.characters, s.actors)
     try:
         drama.settle_cast(bible.characters, s.language)
         bible.places = bible.places[:3]
-        drama._check_ids([p.id for p in bible.places], "场景")
+        drama.check_ids([p.id for p in bible.places], "场景")
         if not bible.places or len(bible.episodes) < s.episode_count:
             raise ValueError("场景或分集不完整")
     except ValueError as exc:
@@ -243,7 +248,15 @@ def draw(s: Series, targets: list[str] | None = None, count: int = 0, note: str 
     things = {f"character:{c.id}": c for c in b.characters} | {f"place:{p.id}": p for p in b.places}
     have = series.chosen(s.id)
     targets = [t for t in targets if t in things] if targets else [t for t in things if t not in have]
-    new = lambda t: (t, series.add_take(s.id, t, note=note, basis=_fingerprint(things[t].look, b.design, s.style_id)))
+    basis = lambda t: _fingerprint(things[t].look, b.design, s.style_id)
+    if not count and not note:           # characters from the library are finished
+        for actor in s.actors:
+            target = f"character:{actor.character.id}"
+            if target in targets and target not in have:
+                take = series.add_take(s.id, target, basis=basis(target), status="ready", source=actor.source, previews=actor.previews, remarks="来自角色库")
+                series.choose(s.id, target, take.number, by_user=True)
+                targets.remove(target)
+    new = lambda t: (t, series.add_take(s.id, t, note=note, basis=basis(t)))
     jobs = [new(t) for t in targets for _ in range(count or BUDGET[s.quality])]
 
     def work(job) -> None:

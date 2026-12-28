@@ -76,7 +76,7 @@ def settle_cast(characters: list[Character], language: str) -> None:
     """Check a cast and give everyone a voice of their own. Raises ValueError for what cannot be repaired."""
     if not 1 <= len(characters) <= MAX_CHARACTERS:
         raise ValueError(f"短剧需要 1–{MAX_CHARACTERS} 个角色")
-    _check_ids([c.id for c in characters], "角色")
+    check_ids([c.id for c in characters], "角色")
     if any(not c.name.strip() or not c.look.strip() for c in characters):
         raise ValueError("每个角色都需要名字和外形")
     available = [v for v in catalog.VOICES if v["language"] == language]
@@ -93,7 +93,7 @@ def settle_cast(characters: list[Character], language: str) -> None:
         taken.add(voice["id"])
 
 
-def _check_ids(ids: list[str], what: str) -> None:
+def check_ids(ids: list[str], what: str) -> None:
     if len(set(ids)) != len(ids) or not all(re.fullmatch(r"[a-z][a-z0-9_]{0,23}", i) for i in ids):
         raise ValueError(f"{what}编号重复或无效")
 
@@ -106,7 +106,7 @@ def settle(sb: Storyboard) -> Storyboard:
     if not sb.places:       # scripts written before places existed: one room that is described by the design
         sb.places = [Place(id="main", name="主场景", look="The main set of the story, as the design system and the scenes describe it.")]
     rooms = [p.id for p in sb.places]
-    _check_ids(rooms, "场景")
+    check_ids(rooms, "场景")
     spoken = 0
     for shot in sb.shots:
         shot.narration = ""

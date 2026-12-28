@@ -286,6 +286,11 @@ class WorkerTests(unittest.TestCase):
         events, _ = self.run_worker(["a", "b", None, "stop"])
         self.assertEqual(events, [True, "a", True, "b", False])
 
+    def test_on_the_modelling_gpu_the_worker_ends_with_the_queue(self):
+        with patch.object(worker.config, "UNTIL_EMPTY", True):
+            events, _ = self.run_worker(["a", "b", None])          # another poll would fail
+        self.assertEqual([e for e in events if isinstance(e, str)], ["a", "b"])
+
     def test_job_received_while_stopping_is_returned_to_the_queue(self):
         events, sqs = self.run_worker(["stop+job"])
         self.assertEqual(events, [])

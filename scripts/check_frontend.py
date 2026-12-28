@@ -72,6 +72,10 @@ def main():
             data = job
         elif path == "/api/jobs":
             data = [job]
+        elif path == "/api/figures/options":
+            data = dict(ready=[], custom=True, styles=[s.model_dump(exclude={"brief"}) for s in catalog.DRAMA_STYLES])
+        elif path == "/api/figures":
+            data = []
         elif path == "/api/storyboard":
             briefs.append(route.request.post_data_json)
             data = board
@@ -190,7 +194,7 @@ def main():
             expect(page.locator("#btnAutomatic")).to_be_disabled()
             assert len(submissions) == 1
             assert set(submissions[0]) == {"idea", "output"}  # previously selected template must not leak
-            assert set(submissions[0]["output"]) == {"model", "kind", "look", "voice", "music", "sounds", "resolution", "fps", "quality"}
+            assert set(submissions[0]["output"]) == {"model", "kind", "look", "voice", "music", "sounds", "resolution", "fps", "quality", "actors"}
             assert submissions[0]["output"]["voice"] == "doc-male"
             assert submissions[0]["output"]["look"] == "realistic"
             assert submissions[0]["output"]["model"] == models.ModelId.ASTRA

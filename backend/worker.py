@@ -12,7 +12,7 @@ import urllib.request
 
 import boto3
 
-from studiomaker import config, pipeline, production
+from studiomaker import config, figure_studio, pipeline, production
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("worker")
@@ -20,8 +20,8 @@ sqs = boto3.client("sqs", region_name=config.AWS_REGION)
 stopping = False
 
 
-HEARTBEAT_SECONDS = 300
-LEASE_SECONDS = 900      # the message stays invisible this long past each heartbeat
+# The message stays invisible for LEASE_SECONDS past each heartbeat. Shorter on the modelling GPU, where an interrupted job keeps an expensive machine waiting
+HEARTBEAT_SECONDS, LEASE_SECONDS = (60, 240) if config.UNTIL_EMPTY else (300, 900)
 PROTECT_MINUTES = 480    # longest job; protection is lifted as soon as the queue is empty
 
 
@@ -69,8 +69,10 @@ def main() -> None:
     while not stopping:
         # A short lease (extended by the heartbeat) hands the job to another worker soon after a crash
         resp = sqs.receive_message(QueueUrl=config.JOBS_QUEUE_URL, MaxNumberOfMessages=1, WaitTimeSeconds=20,
-                                   VisibilityTimeout=LEASE_SECONDS)
+                                   VisibilityTimeout=LEASE_SECONDS, MessageSystemAttributeNames=["ApproximateReceiveCount"])
         messages = resp.get("Messages", [])
+        if not messages and config.UNTIL_EMPTY:
+            break
         if not messages and protected:
             # Stay protected between back-to-back jobs, so a pending scale-in can't stop the next one
             set_scale_in_protection(False)
@@ -81,7 +83,7 @@ def main() -> None:
                                               VisibilityTimeout=0)
                 break
             task = json.loads(msg["Body"])
-            job_id = task.get("job_id") or f"{task['series']} {task['step']}"
+            job_id = task.get("job_id") or f"{task.get('series') or task['figure']} {task['step']}"
             log.info("job %s started", job_id)
             set_scale_in_protection(True)
             protected = True
@@ -90,6 +92,8 @@ def main() -> None:
             try:
                 if "series" in task:       # a step of the short-drama studio
                     production.run(task)
+                elif "figure" in task:     # a character for the library
+                    figure_studio.run(task, attempt=int(msg.get("Attributes", {}).get("ApproximateReceiveCount", 1)))
                 else:
                     pipeline.run_job(job_id)
             finally:

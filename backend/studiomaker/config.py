@@ -29,6 +29,12 @@ JOBS_QUEUE_URL = os.getenv("JOBS_QUEUE_URL", "")
 RENDER_POOLS = [tuple(pool.split("=", 1)) for pool in os.getenv("RENDER_POOLS", "").split(",") if pool]
 # The same for the narration service (Qwen3-TTS). Empty leaves all narration to Amazon Polly.
 TTS_POOLS = [tuple(pool.split("=", 1)) for pool in os.getenv("TTS_POOLS", "").split(",") if pool]
+# 3D characters are modelled on a GPU of its own (infra/lib/gpu-stack.ts) with a queue of its own. Empty hides the character library.
+MODEL_QUEUE_URL = os.getenv("MODEL_QUEUE_URL", "")
+GPU_RUNTIME_ARN = os.getenv("GPU_RUNTIME_ARN", "")
+GPU_SESSION = os.getenv("GPU_SESSION", "")        # the disk with the model weights belongs to this session id
+LOCAL_GPU = os.getenv("LOCAL_GPU") == "1"         # set on that GPU: Blender runs in this very container instead of a render pool
+UNTIL_EMPTY = os.getenv("UNTIL_EMPTY") == "1"     # set there too: the worker ends when the queue is empty, so that the instance can go
 # Finished videos, served by CloudFront under /media/*; resumable segments under work/
 MEDIA_BUCKET = os.getenv("MEDIA_BUCKET", "")
 MEDIA_URL_PREFIX = "/media"

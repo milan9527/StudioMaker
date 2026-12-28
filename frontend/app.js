@@ -1,6 +1,8 @@
 // StudioMaker frontend: Cognito sign-in, brief composer, storyboard editor, render tracking, library.
 import { templateIcon } from "/icons.js";
 import { createDramaStudio } from "/drama.js";
+import { createFigureStudio } from "/figures.js";
+import { createModelStudio } from "/models.js";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -536,7 +538,8 @@ async function startAutomatic() {
   S.submitting = true; renderJobState();
   try {
     const { model, kind, look, voice, music, sounds, resolution, fps, quality } = S.settings;
-    const job = await api("/api/jobs/automatic", { body: { idea, output: { model, kind, look, voice, music, sounds, resolution, fps, quality } } });
+    const job = await api("/api/jobs/automatic", { body: { idea, output: { model, kind, look, voice, music, sounds, resolution, fps, quality, actors: figures.picked("create") } } });
+    figures.clear("create"); castChanged();
     stopPolling(); S.job = job; S.storyboard = null; S.fromTemplate = null;
     saveDraft(); renderBoard(); startPolling(job.id);
     toast("已提交自动制作，完成后可在「作品」中播放");
@@ -747,8 +750,10 @@ function openWork(job) {
 }
 
 // ---------------------------------------------------------------- Routing
-const drama = createDramaStudio({ api, esc, toast, voices: () => S.voices });
-const VIEWS = { create: ["创作", "工作空间 / 新建视频"], templates: ["模板", "探索灵感"], library: ["作品", "你的创作收藏"], drama: ["短剧", "短剧工作台"] };
+const figures = createFigureStudio({ api, esc, toast, voices: () => S.voices });
+const models = createModelStudio({ esc, toast, token: accessToken });
+const drama = createDramaStudio({ api, esc, toast, voices: () => S.voices, figures });
+const VIEWS = { create: ["创作", "工作空间 / 新建视频"], templates: ["模板", "探索灵感"], library: ["作品", "你的创作收藏"], drama: ["短剧", "短剧工作台"], figures: ["模型库", "建一次，到处用"], models: ["模型库", "建一次，到处用"] };
 let currentView = null;
 function route({ keepEditor = false } = {}) {
   const view = (location.hash.match(/^#\/(\w+)/) || [])[1] || "create";
@@ -757,16 +762,25 @@ function route({ keepEditor = false } = {}) {
   currentView = name;
   Object.keys(VIEWS).forEach((v) => $(`view-${v}`).classList.toggle("hidden", v !== name));
   document.querySelectorAll(".rail a").forEach((a) => {
-    if (a.dataset.view === name) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    if (a.dataset.view === (name === "figures" ? "models" : name)) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });
   $("viewTitle").textContent = VIEWS[name][0]; $("viewSub").textContent = VIEWS[name][1];
   if (name === "drama") drama.open((location.hash.match(/^#\/drama\/([\w-]+)/) || [])[1]); else drama.close();
+  if (name === "figures") figures.open((location.hash.match(/^#\/figures\/([\w-]+)/) || [])[1]); else figures.close();
+  if (name === "models") models.open((location.hash.match(/^#\/models\/([\w-]+)/) || [])[1]); else models.close();
+  document.querySelectorAll("[data-tab-view]").forEach((a) => a.setAttribute("aria-selected", String(a.dataset.tabView === name)));
+  if (name === "create") figures.show("create", castChanged);
   if (name === "library") renderLibrary();
   if (name === "templates") renderGallery();
 }
 
 // ---------------------------------------------------------------- Events
+// The style of 3D characters decides how a video is made, so the choice between 2D and 3D disappears
+function castChanged() {
+  $("lookField").classList.toggle("cast", figures.picked("create").length > 0);
+}
 function bindEvents() {
+  figures.bind(); figures.attach("create", castChanged); models.bind();
   drama.bind();
   $("btnLogin").onclick = login;
   $("btnLogout").onclick = logout;
@@ -953,6 +967,11 @@ async function boot() {
   } catch (e) { toast(e.message, "err"); }
   for (let n = 1; n <= 12; n++) $("optShots").insertAdjacentHTML("beforeend", `<option>${n}</option>`);
   $("navDrama").classList.toggle("hidden", !S.voices.some((v) => v.role));      // needs voices for characters
+  // each half of the model library needs its own service: people the GPU renderer, everything else the director
+  Promise.all([figures.load().then(() => figures.available()).catch(() => false), models.available()]).then(([people, things]) => {
+    $("navModels").classList.toggle("hidden", !people && !things); $("navModels").href = things ? "#/models" : "#/figures"; $("navDirector").classList.toggle("hidden", !things);
+    document.querySelectorAll(".library-tabs").forEach((t) => t.classList.toggle("hidden", !people || !things));
+  });
   initSegmented();
   archiveLegacyTemplate();
   syncControls(); setCreationMode("automatic", false); renderBoard(); route();

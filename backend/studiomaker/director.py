@@ -3,7 +3,8 @@ import json
 
 from pydantic import BaseModel, Field, model_validator
 
-from . import catalog, drama, models
+from . import catalog, drama, figures, models
+from .series import Actor
 from .store import OutputSettings, RenderSettings
 from .storyboard import REALISTIC_PROMPT, SYSTEM_PROMPT, Storyboard
 
@@ -42,7 +43,15 @@ class VideoPlan(BaseModel):
             drama.settle(sb)
             sb.style_id, self.narration, self.voice, self.subtitles = self.style_id, True, "auto", self.subtitles
             return self
-        sb.characters, sb.places = [], []
+        if catalog.is_puppet(self.style_id):
+            sb.places = sb.places[:3]
+            if not sb.places:
+                raise ValueError("视频方案缺少场景")
+            drama.check_ids([p.id for p in sb.places], "场景")
+            for shot in sb.shots:
+                shot.place = shot.place if shot.place in {p.id for p in sb.places} else sb.places[0].id
+        else:
+            sb.characters, sb.places = [], []
         voices = [v for v in catalog.VOICES if v["language"] == sb.language]
         if not voices:
             raise ValueError("视频方案选择了暂不支持的语言")
@@ -101,12 +110,23 @@ The user has chosen 2D animation for this video. If the requirements mention a r
 use the closest of the supplied styles."""
 
 
+ACTORS_REQUIRED = """
+The user has cast 3D characters from the library (actors in the input) for this video. It is an animated 3D film in which they appear; the rules above about code-drawn graphics, typography and layouts do not apply.
+- Use exactly these people in storyboard.characters with the same id, name, gender, voice and look; add at most one more only if the material needs it. At least one of them is on screen in every shot.
+- places: one to three sets, each with an id and look (English, 80-150 words): what stands where from left to right, colours of walls, floor and furniture, light sources, recurring props and signs with their
+  exact lettering. Every shot names its place.
+- scene (English, 50-100 words): time of day, framing (close, medium, full), who is where and does what, expression and gaze, the one action that matters. They can talk, change expression, look around, point, wave, think,
+  hold something, walk. No fights, embraces, complicated hand work or crowds. Things that are explained are shown as objects on the set, large and clear, not as charts or on-screen text.
+- 4-8 shots of 4-9 seconds. With kind "narrated" the narrator explains or tells while they act and react; nobody on screen speaks. With kind "drama" they speak for themselves.
+- design describes the look of the 3D film in the given style: palette with hex colours, light, mood, lenses."""
+
+
 VOICE_REQUIRED = """
 The user has chosen the narrator voice {id}, which speaks {language}: write the title, narration and on-screen text in
 that language and use this voice."""
 
 
-def plan_video(idea: str, settings: RenderSettings) -> tuple[Storyboard, RenderSettings]:
+def plan_video(idea: str, settings: RenderSettings, actors: list[Actor] = ()) -> tuple[Storyboard, RenderSettings]:
     realistic = [s for s in catalog.STYLES if s.renderer == "blender"]
     animated = [s for s in catalog.STYLES if s.renderer != "blender"]
     if not realistic:      # this site has no GPU renderer
@@ -127,6 +147,10 @@ def plan_video(idea: str, settings: RenderSettings) -> tuple[Storyboard, RenderS
         choice += drama.CHOICE + drama.prompt() + "\n" + drama.STYLE_HINT
     else:
         choice += '\nThis is not a short drama: storyboard.kind is "narrated".'
+    if actors:
+        styles = [catalog.STYLE_BY_ID[actors[0].style_id]]
+        choice = ACTORS_REQUIRED + {"drama": drama.REQUIRED + drama.prompt(), "narrated": '\nThis is not a short drama: storyboard.kind is "narrated".'}.get(settings.kind, drama.CHOICE + drama.prompt())
+        context |= {"actors": figures.describe(actors), "styles": [s.model_dump() for s in styles]}
     if chosen:
         voices = [chosen]
         choice += VOICE_REQUIRED.format(**voices[0])
@@ -138,7 +162,11 @@ def plan_video(idea: str, settings: RenderSettings) -> tuple[Storyboard, RenderS
         messages=[{"role": "user", "content": json.dumps(context, ensure_ascii=False)}],
         output_format=VideoPlan,
     )
-    allowed = animated if plan.storyboard.kind == "drama" else styles
+    if actors:
+        plan.storyboard.characters = figures.settle(plan.storyboard.characters, actors)
+        if plan.storyboard.kind == "drama":
+            drama.settle(plan.storyboard)
+    allowed = styles if actors or plan.storyboard.kind != "drama" else animated
     if plan.style_id not in {s.id for s in allowed}:     # the user's choice decides cost and time, so enforce it
         plan.style_id = plan.storyboard.style_id = allowed[0].id
     if settings.kind == "drama" and plan.storyboard.kind != "drama":

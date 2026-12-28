@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 from . import config
 from .models import ModelId
 from .storyboard import Storyboard
+from .series import Actor
 
 
 # quality tier -> (reasoning effort, keyframe review rounds)
@@ -27,6 +28,7 @@ class OutputSettings(BaseModel):
     kind: Literal["auto", "narrated", "drama"] = "auto"         # automatic jobs: narrated video or short drama
     music: str = "auto"                                # mood id, "auto" (the storyboard's choice) or "off"
     sounds: bool = True                                # effects and ambience
+    actors: list[str] = Field(default=[], max_length=4)         # automatic jobs: characters of the library who appear
 
 
 class RenderSettings(OutputSettings):
@@ -51,6 +53,7 @@ class Job(BaseModel):
     created_at: float
     storyboard: Storyboard
     shots: list[ShotState]
+    actors: list[Actor] = []        # copies of the library characters
     error: str | None = None
     video_url: str | None = None
     thumbnail_url: str | None = None

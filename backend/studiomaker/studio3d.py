@@ -17,7 +17,7 @@ from .storyboard import EMOTIONS, Character, Place, Storyboard
 from .studio import EFFORT
 
 BLENDER = Path(__file__).parent / "blender"
-ENGINE = "\n\n".join((BLENDER / name).read_text(encoding="utf-8") for name in ("puppet.py", "doll.py"))      # movement and camera, then the house style of figures
+ENGINE = "\n\n".join((BLENDER / name).read_text(encoding="utf-8") for name in ("looks.py", "puppet.py", "doll.py"))      # substance of the look, movement and camera, figures
 SHEET_SECONDS = 3.0
 
 
@@ -31,11 +31,37 @@ def _motion() -> str:
 
 MOTION = _motion()
 
+# What each 3D style asks of its artists. "engine" names the look in blender/looks.py, which gives all materials their substance; "tall": the usual height of a grown-up.
+LOOKS = {
+    "toy3d": {"engine": "figure", "tall": 1.45, "people": "collectible anime figurines: a big smooth head on a small body, large printed eyes, satin surfaces. Proportions: grown-ups height 1.40-1.52, "
+              "head 0.50; children 1.05; old people 1.28.", "sets": "rounded and slightly chunky, like a fine miniature set, with rich materials."},
+    "cel3d": {"engine": "toon", "tall": 1.65, "people": "characters of a high-class anime series, drawn in 3D: the engine paints every material in two flat tones and adds the ink lines. Proportions: elegant and "
+              "slender, grown-ups height 1.60-1.74, head 0.36-0.38, chin 0.7-0.9; children height 1.20, head 0.37; old people 1.50. Hair in dynamic pointed locks with a bold silhouette; clothes with a "
+              "good cut, broad shoulders and a drawn-in waist (half width there about 0.75 * d[\"shoulder_width\"]). Plain clear colours; no fine texture, no tiny details, for each edge becomes a line.",
+              "sets": "the painted background of an anime film: clear shapes, plain colours, crisp edges, atmosphere through light and colour; avoid tiny repeated geometry, for every edge becomes an ink line."},
+    "film3d": {"engine": "film", "tall": 1.58, "people": "characters of an animated feature film for the whole family: a modelled nose, soft skin, combed hair and woven cloth, which the engine adds to the materials. "
+               "Proportions: grown-ups height 1.54-1.66, head 0.41-0.43; children height 1.15, head 0.42; old people 1.42. Natural layered clothes with seams, folds, rolled sleeves and a waist (half width there about "
+               "0.85 * d[\"shoulder_width\"]); hair in broad soft volumes.", "sets": "believable, lived-in and simplified, with natural materials and cinematic light: a clear key, a coloured rim, gentle depth."},
+    "ink3d": {"engine": "ink", "tall": 1.65, "people": "figures of a Chinese ink-wash animation: the engine turns all materials into thinned ink with uneven edges, draws brush lines and lays them on rice paper. Proportions: elegant "
+              "and slender, grown-ups height 1.60-1.74, head 0.36-0.38, chin 0.7-0.9; children height 1.20, head 0.37; old people 1.50. Large quiet shapes, long flowing hair, sleeves and ribbons; near-black, "
+              "grey and white, with one accent in cinnabar, indigo or malachite green. No patterns or small details.", "sets": "an ink landscape or room: few large shapes and much empty space, dark near things, "
+              "layers of paler ones behind (cut-out mountains, roofs, trees, 10 to 40 m away) that dissolve into the white of the paper; floor and sky pale; one small accent of cinnabar. No clutter."},
+    "clay3d": {"engine": "clay", "tall": 1.30, "people": "puppets of a stop-motion film modelled from clay; the engine adds dents, fingerprints and small bead eyes, and moves them picture by picture. Proportions: "
+               "grown-ups height 1.24-1.36, head 0.52, body_width 1.2-1.35; children height 1.0. Everything looks pressed and rolled by hand: thick rounded forms, hair as a few fat rolls or flat slabs, collars "
+               "and buttons as separate lumps, soft edges, slight asymmetry, warm earthy colours. Nothing thin or sharp.", "sets": "a hand-built table-top set of clay, wood and card: thick, wobbly, "
+               "rounded, slightly crooked, without glass or chrome."},
+    "felt3d": {"engine": "felt", "tall": 1.30, "people": "needle-felted wool dolls; the engine adds fibres, fuzz and small bead eyes, and moves them picture by picture. Proportions: grown-ups height 1.24-1.36, "
+               "head 0.52, body_width 1.2; children height 1.0. Soft plump forms, hair as thick rolls and buns of wool, clothes of felt with visible blanket stitches as small separate pieces, wooden or "
+               "cloth buttons. Muted natural colours with one warm accent. Nothing thin, sharp or shiny.", "sets": "a sewn miniature world of felt, cotton wool, thread and wood: padded, rounded, cosy, without "
+               "glass or chrome."},
+}
+
 NOT_REAL = """This is NOT a photorealistic shot: you work on an animated 3D series, stylised and path-traced to the standard of a theatrical feature. The rules above about
 live-action footage, about never showing people and about scanned assets do not apply; the kit functions do. """
 
-CHARACTER_BRIEF = NOT_REAL + """You are its character artist. All characters of the series share one house style: collectible anime figurines with a big smooth head, large printed eyes and a small
-friendly face. The body frame, head and complete face with all its expressions are already made by make_doll(); never model eyes, nose, mouth, brows, eyelids or a head yourself. You design what
+CHARACTER_BRIEF = NOT_REAL + """You are its character artist. All characters of the series share one style:
+STYLE
+The body frame, head and complete face with all its expressions are already made by make_doll(); never model eyes, nose, mouth, brows, eyelids or a head yourself. You design what
 makes this character an individual: colours, hair, clothes, accessories.
 
 Write a function build_ID() (with the character's id) that starts with d = make_doll("ID", ...), adds hair, clothes, hands, shoes and props, and returns d. Tools, all available without import:
@@ -49,7 +75,7 @@ SIGNATURES
   Hair must leave eyes and mouth free: fringe tips stay above z = 0.05 between x = -0.32 and 0.32.
 - d["swinging"] = [(joint, softness 0..1), ...]: loose parts (ponytail, ribbons, beard, skirt), each hanging from its own joint("name", location, parent); the engine lets them swing.
 - d["hanging"] = [(joint, "l" or "r")]: a lantern or bag whose joint is a child of that hand; it hangs down along -Z.
-- Faces of different people must differ: eye_shape, eye colour, skin, chin, hair colour, age and height (child about 1.05, grown-up 1.40-1.52, old 1.28; head stays near 0.50).
+- Faces of different people must differ: eye_shape, eye colour, skin, chin, hair colour, age and height. Keep to the proportions of the style given above.
 - Animals and creatures use the same doll: skin is the colour of the fur; add ears, tail, a small muzzle pad under the nose, paws.
 
 WHAT MAKES IT BEAUTIFUL
@@ -59,7 +85,7 @@ WHAT MAKES IT BEAUTIFUL
 - srgb("#rrggbb") gives colours; shade(name, colour, roughness, ...) materials: hair 0.5, cloth 0.8, leather 0.5, metal with metallic. Every material name is unique to this character.
 - At most 900,000 faces. No camera, no light, no floor. bmesh.ops is not available.
 
-A finished character as the standard to reach (yours must look different):
+A finished character of the figurine style as the standard to reach (yours must look different, with the proportions and forms of your own style):
 
 EXAMPLE
 
@@ -83,7 +109,7 @@ least 0.9 m apart, with 0.6 m of free space around each and free sight from the 
 - Units are metres, +Z up. Actors are about ACTOR m tall: scale doors, tables and chairs to them. The camera stands on the -Y side, usually 2-7 m away and at eye level, and turns up to 40 degrees
   to either side: build floor, a back wall and side parts wide and high enough that no picture shows the void (at least 9 m wide, 5 m deep behind the marks, 4.5 m high, or an open landscape
   with sky and distance), and leave the camera side open.
-- Style: the same stylised, rounded, slightly chunky forms as the characters, with rich materials and a harmonious palette from the design system. Bevel everything. Kit assets may be used
+- Style, shared with the characters: STYLE A harmonious palette from the design system. Bevel everything. Kit assets may be used
   where they fit the stylised look.
 - Light: a soft key from the front side that flatters faces at every mark, a coloured rim or window light from behind, practical lamps that glow, gentle fill; darker corners. No flat light, no black
   faces. mood (such as "night" or "cold") changes colour and strength where the description asks for it.
@@ -154,9 +180,9 @@ def library(drawings: dict[str, str]) -> str:
     return "\n\n".join(parts) + f"\n\nBUILDERS = {table(kinds['character'])}\nPLACES = {table(kinds['place'])}\n"
 
 
-def stage(code: str, speech: dict | None = None, characters: list[Character] = ()) -> str:
+def stage(code: str, speech: dict | None = None, characters: list[Character] = (), look: str = "figure") -> str:
     """Everything that runs before a shot's own script."""
-    return (f"SPEECH = {json.dumps(speech or {'fps': 30, 'lines': []}, ensure_ascii=False)}\nMANNER = {json.dumps(cast.manners(characters))}\nENERGY = {json.dumps(cast.energies(characters))}\nHABIT = {json.dumps(cast.habits(characters))}\nMOTION = {MOTION}\n"
+    return (f"SPEECH = {json.dumps(speech or {'fps': 30, 'lines': []}, ensure_ascii=False)}\nMANNER = {json.dumps(cast.manners(characters))}\nENERGY = {json.dumps(cast.energies(characters))}\nHABIT = {json.dumps(cast.habits(characters))}\nMOTION = {MOTION}\nLOOK = {json.dumps(look)}\n"
             f"{ENGINE}\n\n{code}")
 
 
@@ -168,11 +194,12 @@ def _extract(text: str, needed: str) -> str:
     return code
 
 
-def _develop(messages: list, needed: str, look, question_of_art: str, effort: str, rounds: int, model: models.ModelId, on_status, name: str) -> tuple[str, list[bytes]]:
-    """Write a script, repair it until it renders, show the model its stills and let it improve them."""
+def _develop(messages: list, needed: str, look, question_of_art: str, effort: str, rounds: int, model: models.ModelId, on_status, name: str,
+             start: str = "") -> tuple[str, list[bytes]]:
+    """Write a script, repair it until it renders, show the model its stills and let it improve them. start: an existing script that is to be changed."""
     on_status("modeling")
     ask, extract = lambda m: realistic._ask(m, effort, model), lambda t: _extract(t, needed)
-    messages, code = edits.whole(ask, *ask(messages), extract)
+    messages, code = edits.revise(ask, messages, start, extract) if start else edits.whole(ask, *ask(messages), extract)
     approved, pictures, fixes, reviews = None, [], 0, 0
     while True:
         on_status("test render")
@@ -203,13 +230,16 @@ def _develop(messages: list, needed: str, look, question_of_art: str, effort: st
 
 
 def draw(sb: Storyboard, thing: Character | Place, quality: str, model: models.ModelId, note: str = "", on_status=lambda text: None,
-         session: str = "") -> tuple[str, list[bytes]]:
-    """Model a character or a place. Returns (script, pictures of it)."""
+         session: str = "", start: str = "") -> tuple[str, list[bytes]]:
+    """Model a character or a place. start: the script of an existing version, which is changed as the note says. Returns (script, pictures of it)."""
     effort, rounds = EFFORT[quality]
     person = isinstance(thing, Character)
-    brief = (CHARACTER_BRIEF if person else PLACE_BRIEF.replace("ACTOR", "1.4")).replace("build_ID", f"build_{thing.id}")
+    style = LOOKS[sb.style_id]
+    brief = (CHARACTER_BRIEF.replace("STYLE", style["people"]) if person else PLACE_BRIEF.replace("STYLE", style["sets"]).replace("ACTOR", str(style["tall"]))).replace("build_ID", f"build_{thing.id}")
     look_text = (f"Drama: {sb.title}\nStory: {sb.storyline}\n\nDesign system:\n{sb.design}\n\nPicture format: {sb.aspect_ratio}\n\n"
-                 f"{'Character' if person else 'Place'} {thing.id} ({thing.name}):\n{thing.look}" + (f"\n\nWish for this version: {note}" if note else ""))
+                 f"{'Character' if person else 'Place'} {thing.id} ({thing.name}{', ' + thing.gender if person else ''}):\n{thing.look}" + (f"\n\nWish for this version: {note}" if note else ""))
+    if start:
+        look_text += f"\n\nIt exists already:\n```python\n{start}\n```\nChange what the wish and the description ask for and keep everything else exactly as it is. " + edits.HOW
     question = (("Your character in the engine: standing; waving with a happy face while talking; pointing with an angry face. Judge it like the art director of a theatrical 3D "
                  "animated film: is it appealing at first sight; is the hair full, with a clear silhouette, and are both eyes free of it; are clothes, colours and details as described; "
                  "does anything float, come apart, intersect badly or cover the face when posed?") if person else
@@ -221,13 +251,13 @@ def draw(sb: Storyboard, thing: Character | Place, quality: str, model: models.M
 
     def look(code: str):
         gpu.library = stage(library({target: code}), {"fps": 30, "lines": [{"speaker": thing.id, "start": SHEET_SECONDS * 0.3, "end": SHEET_SECONDS, "emotion": "happy",
-                                                                             "mouth": [[0.5, 0.6]] * 90}]} if person else None, sb.characters)
+                                                                             "mouth": [[0.5, 0.6]] * 90}]} if person else None, sb.characters, style["engine"])
         return gpu.stills((SHEET.replace("WHO", json.dumps(thing.id)) if person else VIEWS.replace("WHERE", json.dumps(thing.id))), SHEET_SECONDS, *size)
 
     try:
         return _develop([{"role": "user", "content": brief + "\n\n" + look_text}], f"def build_{thing.id}", look,
                         question + " If it is ready for production, reply with exactly APPROVED. Otherwise improve it. " + edits.HOW,
-                        effort, rounds, model, on_status, thing.name)
+                        effort, rounds, model, on_status, thing.name, start)
     finally:
         gpu.close()
 
@@ -253,7 +283,7 @@ def shoot(sb: Storyboard, index: int, duration: float, settings: RenderSettings,
     """A candidate for a shot: its script and three stills."""
     effort, rounds = EFFORT[settings.quality]
     shot = sb.shots[index]
-    gpu = realistic.Renderer(session, "work/studio3d", stage(code, lipsync.lines_for_stage(speech, [c.id for c in sb.characters]), sb.characters))
+    gpu = realistic.Renderer(session, "work/studio3d", stage(code, lipsync.lines_for_stage(speech, [c.id for c in sb.characters]), sb.characters, LOOKS[sb.style_id]["engine"]))
     size = config.RESOLUTIONS[sb.aspect_ratio]
     task = {"type": "text", "text": f"Shot {index + 1} of {len(sb.shots)}, DURATION={duration:.2f} s, format {sb.aspect_ratio}.\nPlace: {shot.place}\nScene: {shot.scene}\n{script}"
                                     + (f"\nDirection for this version: {note}" if note else "")}
@@ -269,7 +299,7 @@ def shoot(sb: Storyboard, index: int, duration: float, settings: RenderSettings,
 def render(sb: Storyboard, duration: float, settings: RenderSettings, code: str, source: str, speech: Speech | None, clip: Path, on_progress=None,
            session: str = "final") -> None:
     """The full render of a chosen candidate."""
-    gpu = realistic.Renderer(session, "work/studio3d", stage(code, lipsync.lines_for_stage(speech, [c.id for c in sb.characters]), sb.characters))
+    gpu = realistic.Renderer(session, "work/studio3d", stage(code, lipsync.lines_for_stage(speech, [c.id for c in sb.characters]), sb.characters, LOOKS[sb.style_id]["engine"]))
     try:
         errors = gpu.render(source, duration, *config.output_size(sb.aspect_ratio, settings.resolution), clip, fps=settings.fps, quality=settings.quality, on_progress=on_progress)
     finally:

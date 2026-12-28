@@ -59,6 +59,10 @@
       <svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>模板</a>
     <a href="#/drama" data-view="drama" id="navDrama">
       <svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 9h16M8 5v4M13 5v4"/><path d="m10.500 12 4 2-4 2z"/></svg>短剧</a>
+    <a href="#/models" data-view="models" id="navModels" class="hidden">
+      <svg viewBox="0 0 24 24"><path d="M12 3l8 4.500v9L12 21l-8-4.500v-9z"/><path d="M12 12l8-4.500M12 12v9M12 12L4 7.500"/></svg>模型库</a>
+    <a href="/director.html" id="navDirector" class="hidden">
+      <svg viewBox="0 0 24 24"><path d="M4 9h16v11H4zM4 9l2-5 3 .600L7.500 9M12 9l1.500-4.200 3 .600L15 9"/></svg>导演</a>
     <a href="#/library" data-view="library">
       <svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M10 9.5v5l4.5-2.5z"/></svg>作品</a>
     <a href="/kizil.html"><svg viewBox="0 0 24 24"><path d="M3 21V11a9 9 0 0 1 18 0v10H3Zm5 0V11a4 4 0 0 1 8 0v10"/></svg>石窟漫游</a>
@@ -99,6 +103,7 @@
           <label for="idea" class="hidden">创意描述</label>
           <textarea id="idea" rows="4" maxlength="4000" placeholder="你想创作什么视频？&#10;描述主题、受众或画面，也可以直接粘贴素材。"></textarea>
           <div class="input-meta"><span>可指定时长、画幅、风格与配音</span><span class="num" id="ideaCount">0 / 4000</span></div>
+          <div class="actor-row hidden" id="createActorField"><span class="label">出镜角色</span><div class="actors" id="createActors"></div></div>
           <div class="bar">
             <label class="model-picker">模型<select id="optModel" aria-label="生成模型"></select></label>
             <label class="model-picker" id="kindField">类型<select id="optKind" aria-label="视频类型"><option value="auto">自动</option><option value="narrated">旁白视频</option><option value="drama">短剧</option></select></label>
@@ -267,6 +272,7 @@
         <div class="page-head"><div><span class="eyebrow">DRAMA STUDIO</span><h2>一个想法，做成一部短剧。</h2><p>策划、造型、剧本、配音、镜头抽卡、审片、成片，每一步都能挑选和修改。画面全部由程序绘制。</p></div></div>
         <div class="composer">
           <div class="field"><span class="label">剧情风格</span><div class="genres" id="dramaGenres"></div></div>
+          <div class="field hidden" id="dramaActorField"><span class="label">演员（可选，从 3D 角色库挑，其余角色由剧组设计）</span><div class="actors" id="dramaActors"></div></div>
           <div class="field"><span class="label">画风</span><div class="styles drama-styles" id="dramaStyles"></div></div>
           <div class="field"><label for="dramaIdea">故事想法</label><textarea class="input" id="dramaIdea" rows="3" maxlength="4000"></textarea></div>
           <div class="drama-options">
@@ -288,6 +294,86 @@
         <div id="dramaBody"></div>
       </div>
     </section>
+
+    <!-- 3D characters -->
+    <section class="view hidden" id="view-figures">
+      <div class="page" id="figureHome">
+        <div class="page-head"><div><h2>模型库</h2><p>建一次模，短剧和视频都能用。可以直接选现成角色，也可以按要求定制。</p></div></div>
+        <div class="filters library-tabs" role="tablist" aria-label="模型库分类"><a href="#/models" role="tab" data-tab-view="models">建筑、场景与物件</a><a href="#/figures" role="tab" data-tab-view="figures">人物</a></div>
+        <div class="composer" id="figureForm">
+          <h3>定制角色</h3>
+          <div id="figureBase"></div>
+          <div class="field"><span class="label">画风</span><div class="styles drama-styles" id="figureStyles"></div></div>
+          <div class="field"><label for="figureWish">你的要求</label><textarea class="input" id="figureWish" rows="3" maxlength="2000"></textarea></div>
+          <div class="drama-options">
+            <label>名字（可不填）<input class="input" id="figureName" maxlength="20"></label>
+            <label id="figureQualityField">制作精度<select class="input" id="figureQuality"><option value="standard">标准，出 1 版</option><option value="fine">精细，出 2 版</option><option value="ultra">极致，出 3 版</option></select></label>
+          </div>
+          <p class="hint hidden" id="figureHumanHint">写实国漫目前适合深色头发、穿古装长袍的角色。会先画设计图，再建模、绑定动作，做一版大约半小时，做好后附一段动作预览。</p>
+          <div class="drama-bar"><span class="hint">只做原创角色，不仿照真人、明星或已有作品。</span><button class="btn" type="button" id="figureCreate">开始建模</button></div>
+        </div>
+        <h3>我的角色</h3><div class="figures" id="figureOwn"></div>
+        <h3>现成角色</h3><div class="filters" id="figureFilters"></div><div class="figures" id="figureReady"></div>
+      </div>
+      <div class="page hidden" id="figureProject">
+        <a class="hint" href="#/figures">← 全部角色</a>
+        <div class="page-head"><div><h2 id="figureTitle"></h2><p id="figureText"></p></div><button class="btn quiet small" type="button" id="figureDelete">删除</button></div>
+        <div class="status-line" id="figureState" aria-live="polite"></div>
+        <div id="figureBody"></div>
+      </div>
+    </section>
+    <!-- Models: buildings, scenes, props, creatures -->
+    <section class="view hidden" id="view-models">
+      <div class="page" id="modelHome">
+        <div class="page-head"><div><h2>模型库</h2><p>建一次模，短剧和视频都能用。库里没有的，在这里边看边做。</p></div></div>
+        <div class="filters library-tabs" role="tablist" aria-label="模型库分类"><a href="#/models" role="tab" data-tab-view="models">建筑、场景与物件</a><a href="#/figures" role="tab" data-tab-view="figures">人物</a></div>
+        <div class="composer">
+          <h3>做一个新模型</h3>
+          <div id="modelFrom"></div>
+          <div class="field"><span class="label">类型</span><div class="filters" id="modelKinds"></div></div>
+          <div class="field"><label for="modelWish">你的要求</label><textarea class="input" id="modelWish" rows="3" maxlength="4000"></textarea></div>
+          <div class="drama-bar"><button class="btn secondary" type="button" id="modelAttach">添加参考图</button><input type="file" id="modelFile" class="hidden" multiple accept="image/*,.pdf"><span class="hint" id="modelFiles" aria-live="polite"></span><span class="grow"></span><button class="btn" type="button" id="modelCreate">开始建模</button></div>
+          <p class="hint">第一版大约 10 分钟，之后每次修改 1–3 分钟。参考图请用自己拍的，或允许使用的图片。</p>
+        </div>
+        <h3 id="modelWorksHead" class="hidden">正在做的</h3><div class="figures" id="modelWorks"></div>
+        <div class="filters" id="modelFilters"></div>
+        <h3>我的模型</h3><div class="figures" id="modelOwn"></div>
+        <h3>公开模型</h3><div class="figures" id="modelPublic"></div>
+      </div>
+      <div class="page hidden" id="modelDetail">
+        <a class="hint" href="#/models">← 模型库</a>
+        <div class="page-head"><div><h2 id="modelTitle"></h2><p id="modelText"></p></div></div>
+        <div id="modelBody">
+          <div class="stage" id="modelStage"></div>
+          <div class="stage-bar" id="modelStageBar"><div class="filters" id="modelLights" aria-label="光线"></div><span class="hint" id="modelPart" aria-live="polite"></span></div>
+          <p class="hint" id="modelFacts"></p>
+          <div class="model-actions"><button class="btn" type="button" id="modelUse">用来做片子</button><button class="btn secondary" type="button" id="modelChange">在它的基础上改</button><button class="btn secondary" type="button" id="modelShare"></button><button class="btn quiet" type="button" id="modelRename">改名</button><button class="btn quiet" type="button" id="modelDelete">删除</button></div>
+          <h3>画面</h3><div class="stills" id="modelPictures"></div>
+          <div id="modelSources"><h3>依据与来源</h3><ul id="modelSourceList"></ul></div>
+          <p class="hint" id="modelFilesRow">下载：<a id="modelBlend" download>Blender 文件</a>，<a id="modelGlb" download>网页用的轻量模型</a></p>
+        </div>
+      </div>
+      <div class="bench hidden" id="modelBench">
+        <div class="bench-talk">
+          <div class="bench-head"><a class="hint" href="#/models">← 模型库</a><h2 id="benchTitle"></h2></div>
+          <div class="feed" id="benchFeed" aria-live="polite"></div>
+          <div class="bench-input">
+            <div class="status-line"><span id="benchState"></span><button class="btn quiet small hidden" type="button" id="benchStop">停止</button></div>
+            <div class="bench-part"><span id="benchPart"></span><button class="btn quiet small hidden" type="button" id="benchPartClear">取消选中</button></div>
+            <form id="benchTalk"><label for="benchWords" class="hidden">消息</label><textarea class="input" id="benchWords" rows="2" maxlength="4000" placeholder="想改哪里？例如：屋檐再翘一点，柱子换成深红"></textarea>
+              <div class="row"><button class="btn secondary small" type="button" id="benchAttach">参考图</button><input type="file" id="benchFile" class="hidden" multiple accept="image/*,.pdf"><span class="grow"></span><button class="btn small">发送</button></div></form>
+          </div>
+        </div>
+        <div class="bench-view">
+          <div class="stage" id="benchStage"><p class="hint" id="benchEmpty">第一版做好后，模型会出现在这里，可以转着看。</p></div>
+          <div class="bench-tools hidden" id="benchTools">
+            <div class="stage-bar"><div class="filters" id="benchVersions" aria-label="版本"></div><span class="hint" id="benchFacts"></span></div>
+            <div class="stage-bar"><div class="filters" id="benchLights" aria-label="光线"></div><span class="grow"></span><button class="btn secondary small" type="button" id="benchShot">渲染这个角度</button><button class="btn small" type="button" id="benchKeep">存入模型库</button></div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <dialog id="actorDialog" class="actor-dialog" aria-labelledby="actorTitle"><div class="row"><h3 id="actorTitle">选择 3D 角色</h3><button type="button" class="btn quiet small" id="actorClose">关闭</button></div><p class="hint" id="actorHint"></p><div class="figures" id="actorList"></div></dialog>
 
     <!-- Library -->
     <section class="view hidden" id="view-library">

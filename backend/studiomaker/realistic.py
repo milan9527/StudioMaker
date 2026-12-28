@@ -6,11 +6,12 @@ Rendering happens in AgentCore Runtime (render_agent.py, render3d.py); this modu
 import ast
 import json
 import re
+import tempfile
 from pathlib import Path
 
 import boto3
 
-from . import config, gpu, models
+from . import config, gpu, models, render3d
 from .animator import as_image_blocks, context_block, shot_block
 from .storyboard import Storyboard
 
@@ -179,6 +180,9 @@ class Renderer(gpu.Session):
         library = self.library
         if self.preview:
             library, code = code, "preview()"
+        if config.LOCAL_GPU:
+            with tempfile.TemporaryDirectory(prefix="stills-") as work:
+                return render3d.stills(code, duration, width, height, Path(work), library)
         state = self.run(kind="stills", script=code, library=library, duration=duration, width=width, height=height)
         return state["errors"], [(f["t"], _s3.get_object(Bucket=config.MEDIA_BUCKET, Key=f["key"])["Body"].read())
                                  for f in state["files"]]
@@ -186,6 +190,9 @@ class Renderer(gpu.Session):
     def render(self, code: str, duration: float, width: int, height: int, out_path: Path, *, fps: int, quality: str,
                on_progress=None) -> list[str]:
         """Render the approved scene to a clip; returns errors."""
+        if config.LOCAL_GPU:
+            with tempfile.TemporaryDirectory(prefix="render-") as work:
+                return render3d.render(code, duration, width, height, out_path, fps=fps, quality=quality, work=Path(work), on_progress=on_progress, library=self.library)
         state = self.run(on_progress, kind="clip", script=code, library=self.library, duration=duration,
                           width=width, height=height, fps=fps, quality=quality)
         if not state["errors"]:

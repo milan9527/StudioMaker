@@ -317,6 +317,8 @@ def head_at(p, t):
 def perform():
     """Key all characters for every frame of the shot. Called once at the end of a shot."""
     first, frames = 1, int(DURATION * kit.FPS) + 2
+    stride_of_time = max(1, round(kit.FPS / FACE["step"])) if FACE["step"] else 1        # drawn and hand-made looks hold every picture for two frames
+    rate = kit.FPS / stride_of_time
     for p in PUPPETS.values():
         if "timeline" not in p:
             continue
@@ -327,7 +329,7 @@ def perform():
             at += 2.2 + ((seed * len(blinks) * 7) % 23) * 0.11
         seen, was, stride, moving = {}, pose(p, 0.0)["at"], (seed % 10) / 10, 0.0
         swing_of, spot, pace = {}, Vector((0, 0, 0)), Vector((0, 0, 0))
-        for n in range(frames):
+        for n in range(0, frames, stride_of_time):
             t, frame = n / kit.FPS, first + n
             s = pose(p, t)
             opening, width = lips(name, t)
@@ -339,7 +341,7 @@ def perform():
             step = math.hypot(s["at"][0] - was[0], s["at"][1] - was[1])
             was = s["at"]
             stride += step / (MOTION["clips"][MANNERS[MANNER.get(name, "woman")][1]]["stride"] * p["leg"])
-            moving += ((1.0 if step * kit.FPS > .08 else 0.0) - moving) * min(1.0, 9 / kit.FPS)
+            moving += ((1.0 if step * rate > .08 else 0.0) - moving) * min(1.0, 9 / rate)
             body = body_at(p, t, s, stride, moving, emotion)
             world = turns_of(p, t, s, body, emotion, talk, moving)
             root = p["root"]
@@ -363,14 +365,14 @@ def perform():
             reach = p["head_size"] * 0.035
             # Hair, ribbons and tails follow late, as pendulums hanging from the head
             here = Vector((root.location.x, root.location.y, 0)) + world["head"] @ Vector((0, 0, p["head_size"]))
-            pull = ((here - spot) * kit.FPS - pace) * kit.FPS if n else Vector((0, 0, 0))
-            pace, spot = (here - spot) * kit.FPS if n else Vector((0, 0, 0)), here
+            pull = ((here - spot) * rate - pace) * rate if n else Vector((0, 0, 0))
+            pace, spot = (here - spot) * rate if n else Vector((0, 0, 0)), here
             back = mathutils.Matrix.Rotation(-s["heading"] * RAD, 3, "Z") @ pull
             for tie in p.get("swinging", ()):
                 o, soft = tie[0], tie[1]
                 x, y, vx, vy = swing_of.get(o.name, (0.0, 0.0, 0.0, 0.0))
                 for step_of_four in range(4):
-                    h, stiff = 0.25 / kit.FPS, 95 - 60 * soft
+                    h, stiff = 0.25 / rate, 95 - 60 * soft
                     vx += (-stiff * x - 5.5 * vx + clamp(back.y, -9, 9) * (1.2 + 1.6 * soft)) * h
                     vy += (-stiff * y - 5.5 * vy - clamp(back.x, -9, 9) * (1.2 + 1.6 * soft)) * h
                     x, y = x + vx * h, y + vy * h
@@ -386,7 +388,7 @@ def perform():
             shape = min(range(len(MOUTHS)), key=lambda i: (MOUTHS[i][0] - opening) ** 2 + 0.25 * (MOUTHS[i][1] - width) ** 2)
             closed = s["eyes_closed"] or any(b <= t < b + 0.13 for b in blinks)
             gaze = tuple(round(2 * clamp(v, -1)) / 2 for v in s["gaze"])
-            for kind, key in (("mouth", (shape, emotion)), ("brows", emotion), ("lids", "closed" if closed else ""), ("eyes", "" if closed else "open"), *([("look", gaze)] if "look" in p else [])):
+            for kind, key in (("mouth", (shape, emotion)), ("brows", emotion), ("lids", "closed" if closed else ""), ("eyes", "" if closed else "open"), *([("look", "" if closed and p.get("beads") else gaze)] if "look" in p else [])):
                 seen.setdefault(kind, []).append((frame, key))
         for kind, frames_of in seen.items():
             for key in {k for _, k in frames_of if k != ""}:
@@ -402,6 +404,13 @@ def perform():
                         changes.append((frame, last))
                 if objects:
                     show(objects, changes, first)
+        if stride_of_time > 1:
+            for o in [p["root"]] + list(p["root"].children_recursive):
+                if o.animation_data and o.animation_data.action:
+                    for curve in o.animation_data.action.fcurves:
+                        for point in curve.keyframe_points:
+                            point.co.x -= 0.5            # change between two exposures, or both poses would be blurred into one picture
+                            point.interpolation = "CONSTANT"
 
 
 def grade(color=1.16, bloom=0.12):
@@ -417,7 +426,12 @@ def grade(color=1.16, bloom=0.12):
     glare.glare_type = "BLOOM"
     glare.inputs["Threshold"].default_value = 1.6
     glare.inputs["Strength"].default_value = bloom
-    links.new(source.outputs["Image"], glare.inputs["Image"])
+    picture = source.outputs["Image"]
+    if LOOK in ("toon", "ink"):
+        picture = outlines(nodes, links, source, picture)
+    if LOOK == "ink":
+        picture = paper(nodes, links, source, picture)
+    links.new(picture, glare.inputs["Image"])
     links.new(glare.outputs["Image"], rich.inputs["Image"])
     links.new(rich.outputs["Image"], out.inputs["Image"])
 
@@ -429,7 +443,8 @@ def film(script, lens=70.0, fstop=4.0, shake=0.0, fill=1.0):
     face, or square to two people), "high": metres above eye level, "side": -0.3..0.3 shifts the frame} or {"from": (x, y, z), "at": (x, y, z)}
     """
     perform()
-    grade()
+    dress(fill)
+    grade(*{"figure": (1.16, 0.12), "toon": (1.14, 0.06), "ink": (1.0, 0.0), "film": (1.12, 0.16), "clay": (1.10, 0.05), "felt": (1.10, 0.08)}[LOOK])
 
     def look(view, t):
         if "from" in view:
@@ -470,7 +485,7 @@ def film(script, lens=70.0, fstop=4.0, shake=0.0, fill=1.0):
         bpy.context.scene.collection.objects.link(o)
     track = camera.constraints.new("TRACK_TO")
     track.target, track.track_axis, track.up_axis = aim, "TRACK_NEGATIVE_Z", "UP_Y"
-    data.dof.use_dof, data.dof.focus_object, data.dof.aperture_fstop = True, aim, fstop
+    data.dof.use_dof, data.dof.focus_object, data.dof.aperture_fstop = FACE["blur"], aim, fstop
     beauty = bpy.data.lights.new("Beauty", "AREA")         # travels with the camera, so that a face is never dark; fill: its strength (0.4 at night)
     beauty.shape, beauty.color = "DISK", (1.0, 0.93, 0.87)
     lamp = bpy.data.objects.new("Beauty", beauty)

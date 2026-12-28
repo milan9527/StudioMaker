@@ -1,0 +1,4 @@
+import sys,numpy as np; from PIL import Image; import scipy.ndimage as nd
+for n in sys.argv[1:]:
+    im=Image.open(f"in/{n}.png").convert("RGB"); a=np.array(Image.open(f"in/{n}_mask.png").convert("L")); s=min(1,1024/max(im.size)); sm=np.array(Image.fromarray(a).resize((int(im.width*s),int(im.height*s)),Image.LANCZOS)); b=np.argwhere(sm>.8*255); x0,y0,x1,y1=b[:,1].min(),b[:,0].min(),b[:,1].max(),b[:,0].max(); c=((x0+x1)/2,(y0+y1)/2); z=int(max(x1-x0,y1-y0)*1.1); box=[(c[0]-z//2)/s,(c[1]-z//2)/s,(c[0]+z//2)/s,(c[1]+z//2)/s]
+    m=nd.binary_erosion(a>200,iterations=3); i=nd.distance_transform_edt(~m,return_distances=False,return_indices=True); A=np.array(im)[i[0],i[1]]; Z=2048; np.save(f"out/box_{n}.npy",box); Image.fromarray(A).transform((Z,Z),Image.EXTENT,box,Image.BICUBIC).save(f"in/{n}_design.png"); print(n,box)

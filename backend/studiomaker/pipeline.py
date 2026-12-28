@@ -15,8 +15,8 @@ from pathlib import Path
 import boto3
 from botocore.exceptions import ClientError
 
-from . import (animator, cast, catalog, compose, config, director, drama, lipsync, narration, realistic, renderer,
-               soundtrack, store, studio)
+from . import (animator, cast, catalog, compose, config, director, drama, figures, lipsync, narration, realistic, renderer,
+               soundtrack, store, studio, studio3d)
 from .store import QUALITY, Job, RenderSettings, ShotState
 from .storyboard import Storyboard
 
@@ -49,7 +49,7 @@ def start_automatic_job(idea: str, owner: str, output: director.OutputSettings) 
                              aspect_ratio="16:9", design="", shots=[])
     job = Job(id=job_id, owner=owner, created_at=time.time(), mode="automatic",
               requirements=idea, storyboard=placeholder, shots=[],
-              settings=RenderSettings(**output.model_dump()))
+              settings=RenderSettings(**output.model_dump()), actors=figures.hire(output.actors, owner, f"media/jobs/{job_id}"))
     store.put_job(job)
     _enqueue(job.id)
     return job
@@ -136,6 +136,53 @@ def _build_cast(job: Job) -> str:
     return code
 
 
+def _build_puppets(job: Job) -> tuple[str, list[dict]]:
+    """The 3D characters and places of a video: those from the library as they are, the others modelled once. Returns (script for every shot, what the directors must know)."""
+    sb, settings = job.storyboard, job.settings
+    things = {f"character:{c.id}": c for c in sb.characters} | {f"place:{p.id}": p for p in sb.places}
+    saved = json.loads(_saved(job, "puppets.json") or "{}")          # a retry must match the shots that are already finished
+    for actor in job.actors:
+        saved.setdefault(f"character:{actor.character.id}", {"source": actor.source, "previews": actor.previews})
+    for index, shot in enumerate(job.shots):
+        if shot.status != "done":
+            store.update_shot(job.id, index, "building set")
+
+    def model(target: str) -> None:
+        stem = f"media/jobs/{job.id}/{target.replace(':', '-')}"
+        code, pictures = studio3d.draw(sb, things[target], settings.quality, settings.model, session=f"{job.id}-{target.replace(':', '-')}")
+        for name, body, kind in [(f"{stem}.txt", code.encode(), "text/plain; charset=utf-8"), *((f"{stem}-{i}.jpg", p, "image/jpeg") for i, p in enumerate(pictures))]:
+            _s3.put_object(Bucket=config.MEDIA_BUCKET, Key=name, Body=body, ContentType=kind)
+        saved[target] = {"source": f"{stem}.txt", "previews": [f"/{stem}-{i}.jpg" for i in range(len(pictures))]}
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        list(pool.map(model, [t for t in things if t not in saved]))
+    _s3.put_object(Bucket=config.MEDIA_BUCKET, Key=_work_key(job.id, "puppets.json"), Body=json.dumps(saved).encode(), ContentType="application/json")
+    read = lambda name: _s3.get_object(Bucket=config.MEDIA_BUCKET, Key=name)["Body"].read()
+    codes = {t: read(saved[t]["source"]).decode() for t in things}
+    extra = studio3d.briefing(sb, {t: [read(url[1:]) for url in saved[t]["previews"]] for t in things}, {t: studio3d.facts(t, code) for t, code in codes.items()})
+    extra[-1] = {**extra[-1], "cache_control": {"type": "ephemeral"}}
+    return studio3d.library(codes), extra
+
+
+def _animate_puppets(job: Job, index: int, duration: float, clip: Path, library: str, extra: list[dict], speech: narration.Speech | None) -> str:
+    """The model directs the 3D characters, checks stills, and then the shot is rendered in full."""
+    sb, settings, last = job.storyboard, job.settings, [0.0]
+    talking = speech if sb.kind == "drama" else None           # a narrator moves nobody's lips
+    script = cast.script(sb, index, speech) if sb.kind == "drama" else (
+        "Nobody speaks on screen and nobody's lips move. A narrator says meanwhile:\n" + "\n".join(f"- {line.start:.2f}-{line.end:.2f} {line.text}" for line in speech.lines)
+        + "\nLet the action illustrate these words at the right moments." if speech else "Nobody speaks in this shot; tell it with action, looks and light.")
+    source, _ = studio3d.shoot(sb, index, duration, settings, library, extra, script, talking, on_status=lambda text: store.update_shot(job.id, index, text), session=f"{job.id}-{index}")
+    store.update_shot(job.id, index, "rendering 0%")
+
+    def progress(percent: int) -> None:
+        if time.time() - last[0] > 20:
+            last[0] = time.time()
+            store.update_shot(job.id, index, f"rendering {percent}%")
+
+    studio3d.render(sb, duration, settings, library, source, talking, clip, progress, f"{job.id}-{index}-final")
+    return source
+
+
 def _extras(job: Job, library: str) -> list[dict]:
     """Instructions that go with every shot of the video besides the storyboard."""
     texts = []
@@ -157,7 +204,7 @@ def _add_sound(job: Job, segments: list[Path], video: Path, out: Path) -> Path:
     for index, (shot, segment) in enumerate(zip(sb.shots, segments)):
         duration = compose.probe_duration(segment)
         mood = shot.music or sb.music if settings.music == "auto" else settings.music
-        name = f"shot_{index}.py" if catalog.is_realistic(sb.style_id) else f"shot_{index}.html"
+        name = f"shot_{index}.py" if catalog.in_blender(sb.style_id) else f"shot_{index}.html"
         shots.append(soundtrack.ShotSound(
             duration, music=mood, ambience=shot.ambience if settings.sounds else "",
             cues=soundtrack.cues(_saved(job, name), duration) if settings.sounds else []))
@@ -256,7 +303,9 @@ def _render_shot(job: Job, index: int, work: Path, voice: narration.Narration, l
     duration = round(duration, 2)
 
     clip = work / f"shot_{index}_clip.mp4"
-    if catalog.is_realistic(sb.style_id):
+    if catalog.is_puppet(sb.style_id):
+        source, name, kind = _animate_puppets(job, index, duration, clip, library, extra, speech), f"shot_{index}.py", "text/x-python"
+    elif catalog.is_realistic(sb.style_id):
         source, name, kind = _animate_realistic(job, index, duration, clip, library, extra), f"shot_{index}.py", "text/x-python"
     else:
         source, name, kind = _animate(job, index, duration, clip, library, extra, speech), f"shot_{index}.html", "text/html"
@@ -298,7 +347,7 @@ def run_job(job_id: str) -> None:
     try:
         if job.mode == "automatic" and not job.storyboard.shots:
             store.update_job(job_id, status="planning", error=None)
-            job.storyboard, job.settings = director.plan_video(job.requirements or "", job.settings)
+            job.storyboard, job.settings = director.plan_video(job.requirements or "", job.settings, job.actors)
             job.shots = [ShotState() for _ in job.storyboard.shots]
             # Save the plan before rendering so retries keep the same story, voice and finished shots.
             store.update_job(job_id, storyboard=job.storyboard.model_dump(),
@@ -308,12 +357,16 @@ def run_job(job_id: str) -> None:
         store.update_job(job_id, status="rendering", error=None)
         voice = narration.Narration(job_id, job.storyboard, job.settings,      # speaks while the set is being built
                                     [i for i, s in enumerate(job.shots) if s.status != "done"], work)
-        if job.storyboard.kind == "drama":
+        puppets = catalog.is_puppet(job.storyboard.style_id)
+        if puppets:
+            library, extra = _build_puppets(job)
+        elif job.storyboard.kind == "drama":
             drama.settle(job.storyboard)
             library = _build_cast(job)
         elif catalog.is_realistic(job.storyboard.style_id):
             library = _build_set(job)
-        extra = _extras(job, library)
+        if not puppets:
+            extra = _extras(job, library)
         with ThreadPoolExecutor(max_workers=config.MAX_PARALLEL_SHOTS) as pool:
             segments = list(pool.map(task, range(len(job.storyboard.shots))))
         if errors:

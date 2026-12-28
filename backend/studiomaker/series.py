@@ -5,6 +5,8 @@ One partition per series, so that parallel work on different candidates never ov
   ep#001            an episode: script, review, audit and finished video
   take#<target>#<n> one candidate for a target: a character, a place, a line of dialogue or a shot
 Targets: character:lin, place:shop, line:1:0:2 (episode, shot, line), shot:1:0 (episode, shot).
+
+The character library (figures.py) uses the same table: a figure is a partition with a "meta" record and takes for the target "figure".
 """
 import json
 import time
@@ -30,6 +32,15 @@ class EpisodePlan(BaseModel):
     hook: str = Field(description="The first three seconds")
     turn: str = Field(description="What the audience believed and what turns out to be true")
     ending: str = Field(description="How the episode ends and which question keeps people watching")
+
+
+class Actor(BaseModel):
+    """A character of the library that plays in a series or video: a copy, so that the library may change later."""
+    figure: str                    # id in the library
+    style_id: str
+    character: Character
+    source: str                    # key of its code in the media bucket
+    previews: list[str] = []
 
 
 class Bible(BaseModel):
@@ -61,6 +72,7 @@ class Series(BaseModel):
     quality: Literal["standard", "fine", "ultra"] = "fine"
     resolution: Literal["720p", "1080p"] = "1080p"
     fps: Literal[24, 30] = 24
+    actors: list[Actor] = []       # from the character library; everybody else is designed for the series
     bible: Bible | None = None
     bible_locked: bool = False
     task: str = ""                 # what a worker is doing for the series as a whole, "" when idle
@@ -122,6 +134,26 @@ class Take(BaseModel):
     error: str | None = None
 
 
+class Figure(BaseModel):
+    """A 3D character of the library."""
+    id: str
+    owner: str                     # user + OWNED, so that figures and series are listed separately
+    created_at: float
+    name: str
+    style_id: str
+    wish: str = ""                 # what the user asked for
+    base: str = ""                 # the ready-made character it started from
+    model: ModelId = ModelId.CLAUDE
+    quality: Literal["standard", "fine", "ultra"] = "fine"
+    character: Character | None = None
+    cover: str = ""                # picture of the chosen version
+    task: str = ""
+    error: str | None = None
+
+
+OWNED = "#figures"
+
+
 def _item(value: dict) -> dict:
     return json.loads(json.dumps(value), parse_float=Decimal)
 
@@ -130,22 +162,22 @@ def _plain(item: dict) -> dict:
     return json.loads(json.dumps(item, default=float))
 
 
-def new_id() -> str:
-    return time.strftime("s%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:16]
+def new_id(kind: str = "s") -> str:
+    return kind + time.strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:16]
 
 
 def _sort_key(record: BaseModel) -> str:
-    if isinstance(record, Series):
+    if isinstance(record, (Series, Figure)):
         return "meta"
     return f"ep#{record.number:03d}" if isinstance(record, Episode) else f"take#{record.target}#{record.number:03d}"
 
 
-def put(series_id: str, record: Series | Episode | Take) -> None:
+def put(series_id: str, record: Series | Figure | Episode | Take) -> None:
     item = _item(record.model_dump(mode="json")) | {"id": series_id, "sk": _sort_key(record)}
     _table.put_item(Item=item)
 
 
-def update(series_id: str, record: Series | Episode | Take, **fields) -> None:
+def update(series_id: str, record: Series | Figure | Episode | Take, **fields) -> None:
     """Write some fields and mirror them on the record."""
     for name, value in fields.items():
         setattr(record, name, value)
@@ -169,9 +201,19 @@ def _query(series_id: str, prefix: str = "") -> list[dict]:
         start = {"ExclusiveStartKey": page["LastEvaluatedKey"]}
 
 
+def _meta(id: str) -> dict | None:
+    item = _table.get_item(Key={"id": id, "sk": "meta"}, ConsistentRead=True).get("Item")
+    return _plain(item) if item else None
+
+
 def get(series_id: str) -> Series | None:
-    item = _table.get_item(Key={"id": series_id, "sk": "meta"}, ConsistentRead=True).get("Item")
-    return Series.model_validate(_plain(item)) if item else None
+    item = _meta(series_id)
+    return Series.model_validate(item) if item and not item["owner"].endswith(OWNED) else None
+
+
+def figure(figure_id: str) -> Figure | None:
+    item = _meta(figure_id)
+    return Figure.model_validate(item) if item and item["owner"].endswith(OWNED) else None
 
 
 def episode(series_id: str, number: int) -> Episode | None:
@@ -227,9 +269,17 @@ def chosen(series_id: str, prefix: str = "") -> dict[str, Take]:
     return {t.target: t for t in takes(series_id, prefix) if t.chosen}
 
 
-def by_owner(owner: str, limit: int = 50) -> list[Series]:
+def _owned(owner: str, limit: int) -> list[dict]:
     found = _table.query(IndexName="by_owner", KeyConditionExpression=Key("owner").eq(owner), ScanIndexForward=False, Limit=limit)
-    return [Series.model_validate(_plain(i)) for i in found["Items"]]
+    return [_plain(i) for i in found["Items"]]
+
+
+def by_owner(owner: str, limit: int = 50) -> list[Series]:
+    return [Series.model_validate(i) for i in _owned(owner, limit)]
+
+
+def figures(user: str, limit: int = 100) -> list[Figure]:
+    return [Figure.model_validate(i) for i in _owned(user + OWNED, limit)]
 
 
 def delete(series_id: str) -> None:

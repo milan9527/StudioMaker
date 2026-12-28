@@ -1,5 +1,5 @@
 // Short-drama studio: plan -> looks -> script -> voices -> shots (several takes each) -> review -> finished episode.
-export function createDramaStudio({ api, esc, toast, voices }) {
+export function createDramaStudio({ api, esc, toast, voices, figures }) {
   const $ = (id) => document.getElementById(id);
   const D = { options: null, list: [], view: null, step: "plan", episode: 1, draft: null, open: null, timer: null, form: { genre: null, style: null, episodes: 1, seconds: 60, aspect: "9:16", quality: "fine" } };
   const STEPS = [["plan", "策划"], ["looks", "造型"], ["script", "剧本"], ["voices", "配音"], ["shots", "镜头抽卡"], ["review", "审片"], ["film", "成片"]];
@@ -29,16 +29,19 @@ export function createDramaStudio({ api, esc, toast, voices }) {
     try {
       D.options ??= await api("/api/dramas/options");
       D.form.genre ??= D.options.genres[0].id; D.form.style ??= D.options.genres[0].styles[0];
-      renderForm();
+      renderForm(); figures.show("drama", castChanged);
       D.list = await api("/api/dramas"); renderList();
     } catch (e) { toast(e.message, "err"); }
   }
+  // Library characters bring their style with them
+  function castChanged() { const style = figures.style("drama"); if (style) D.form.style = style; renderForm(); }
   function renderForm() {
+    const cast = figures.style("drama");
     const genre = D.options.genres.find((g) => g.id === D.form.genre);
     $("dramaGenres").innerHTML = D.options.genres.map((g) => `<button type="button" class="genre" data-genre="${g.id}" aria-pressed="${g.id === D.form.genre}"><b>${esc(g.name)}</b><span>${esc(g.description)}</span></button>`).join("");
     const styles = [...D.options.styles].sort((a, b) => rank(a.id) - rank(b.id));
     function rank(id) { const i = genre.styles.indexOf(id); return i < 0 ? 9 : i; }
-    $("dramaStyles").innerHTML = styles.map((s) => `<button type="button" class="style-tile" data-style="${s.id}" aria-pressed="${s.id === D.form.style}"><div class="sw">${s.swatch.slice(0, 4).map((c) => `<i style="background:${c}"></i>`).join("")}</div><span>${esc(s.name)}${genre.styles[0] === s.id ? " · 推荐" : ""}</span></button>`).join("");
+    $("dramaStyles").innerHTML = styles.map((s) => `<button type="button" class="style-tile" data-style="${s.id}" ${cast && cast !== s.id ? "disabled" : ""} aria-pressed="${s.id === D.form.style}"><div class="sw">${s.swatch.slice(0, 4).map((c) => `<i style="background:${c}"></i>`).join("")}</div><span>${esc(s.name)}${genre.styles[0] === s.id ? " · 推荐" : ""}</span></button>`).join("");
     $("dramaIdea").placeholder = `例如：${genre.example}`;
     for (const [id, key] of [["dramaEpisodes", "episodes"], ["dramaSeconds", "seconds"], ["dramaAspect", "aspect"], ["dramaQuality", "quality"]]) $(id).value = D.form[key];
     $("dramaTakes").textContent = `每个角色、场景和镜头抽 ${{ standard: 1, fine: 2, ultra: 3 }[D.form.quality]} 个版本，之后可以再抽。`;
@@ -54,8 +57,8 @@ export function createDramaStudio({ api, esc, toast, voices }) {
     const f = D.form;
     for (const b of [$("dramaStart"), $("dramaAuto")]) b.disabled = true;
     try {
-      const made = await api("/api/dramas", { body: { idea, genre_id: f.genre, style_id: f.style, aspect_ratio: f.aspect, episode_count: Number(f.episodes), seconds: Number(f.seconds), quality: f.quality, auto } });
-      $("dramaIdea").value = ""; location.hash = `#/drama/${made.series.id}`;
+      const made = await api("/api/dramas", { body: { idea, genre_id: f.genre, style_id: f.style, aspect_ratio: f.aspect, episode_count: Number(f.episodes), seconds: Number(f.seconds), quality: f.quality, auto, actors: figures.picked("drama") } });
+      figures.clear("drama"); $("dramaIdea").value = ""; location.hash = `#/drama/${made.series.id}`;
     } catch (e) { toast(e.message, "err"); }
     for (const b of [$("dramaStart"), $("dramaAuto")]) b.disabled = false;
   }
@@ -151,7 +154,7 @@ export function createDramaStudio({ api, esc, toast, voices }) {
   function looks() {
     const b = D.view.series.bible;
     if (!b) return need("先完成策划。");
-    const group = (target, name) => { const list = takes(target); return `<section class="pick"><div class="pick-head"><h3>${esc(name)}</h3>${again("draw", target)}</div><div class="takes ${target.startsWith("place") ? "" : "wide"}">${
+    const group = (target, name) => { const list = takes(target); return `<section class="pick"><div class="pick-head"><h3>${esc(name)}</h3>${target.startsWith("character") && chosen(target) && figures.has3d(D.view.series.style_id) ? button("keep", "存入角色库", `data-target="${esc(target)}"`, "quiet") : ""}${again("draw", target)}</div><div class="takes ${target.startsWith("place") ? "" : "wide"}">${
       list.map((t) => takeCard(t, t.previews[0] ? `<img src="${esc(t.previews[0])}" data-zoom alt="${esc(name)} ${t.number} 号" loading="lazy">` : '<div class="ph"></div>')).join("") || '<p class="hint">还没有版本。</p>'}</div></section>`; };
     return `<div class="drama-bar"><span class="hint">选定后，全剧所有镜头都用这个造型。系统先按评分自动选，你可以改选或再抽。</span>${targets("looks").some((t) => !takes(t).length) ? button("draw-all", "开始设计", "", "primary") : ""}</div>
       ${b.characters.map((c) => group(`character:${c.id}`, c.name)).join("")}${b.places.map((p) => group(`place:${p.id}`, p.name)).join("")}`;
@@ -221,6 +224,7 @@ export function createDramaStudio({ api, esc, toast, voices }) {
       case "develop": return (!D.view.series.bible || confirm("重新策划会替换现在的角色、场景和分集，继续？")) && step({ step: "develop" });
       case "save-bible": return act(() => api(path(), { method: "PATCH", body: { bible: D.view.series.bible } }), "策划已保存");
       case "draw-all": return step({ step: "draw" });
+      case "keep": return act(() => api("/api/figures/from-drama", { body: { series_id: D.view.series.id, character_id: target.split(":")[1] } }).then(() => D.view), "已存入角色库");
       case "draw": return step({ step: "draw", targets: [target], count: 1, note: noteFor(target) });
       case "write": return step({ step: "write", number, note: noteFor("write") });
       case "save-script": return saveScript();
@@ -242,7 +246,8 @@ export function createDramaStudio({ api, esc, toast, voices }) {
     }
   }
   function bind() {
-    $("dramaGenres").onclick = (e) => { const b = e.target.closest("[data-genre]"); if (!b) return; D.form.genre = b.dataset.genre; D.form.style = D.options.genres.find((g) => g.id === b.dataset.genre).styles[0]; renderForm(); };
+    figures.attach("drama", castChanged);
+    $("dramaGenres").onclick = (e) => { const b = e.target.closest("[data-genre]"); if (!b) return; D.form.genre = b.dataset.genre; D.form.style = figures.style("drama") || D.options.genres.find((g) => g.id === b.dataset.genre).styles[0]; renderForm(); };
     $("dramaStyles").onclick = (e) => { const b = e.target.closest("[data-style]"); if (b) { D.form.style = b.dataset.style; renderForm(); } };
     for (const [id, key] of [["dramaEpisodes", "episodes"], ["dramaSeconds", "seconds"], ["dramaAspect", "aspect"], ["dramaQuality", "quality"]]) $(id).onchange = (e) => { D.form[key] = e.target.value; renderForm(); };
     $("dramaStart").onclick = () => create(false); $("dramaAuto").onclick = () => create(true);

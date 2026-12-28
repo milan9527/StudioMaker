@@ -339,6 +339,10 @@ class PuppetTests(unittest.TestCase):
             self.assertIn(part, brief)
         for left in ("SIGNATURES", "EXAMPLE", "import bpy"):
             self.assertNotIn(left, brief)
+        for style, look in studio3d.LOOKS.items():
+            self.assertEqual(catalog.STYLE_BY_ID[style].renderer, "puppet")
+            self.assertIn(f'"{look["engine"]}": {{"face"', studio3d.ENGINE)
+        self.assertEqual({s.id for s in catalog.DRAMA_STYLES}, set(studio3d.LOOKS))
         example = (studio3d.BLENDER / "character_example.py").read_text(encoding="utf-8")
         self.assertEqual(render3d.check_script(studio3d.stage(studio3d.library({"character:pei": example}))), [])
 

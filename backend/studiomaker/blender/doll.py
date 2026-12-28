@@ -82,6 +82,9 @@ def head_radius(d, size, chin=0.5):
     base *= 1 - (0.01 + 0.075 * chin) * smoothstep((lower - 0.25) / 0.7) * smoothstep((abs(x) - 0.05) * 1.4)
     base *= 1 + 0.030 * math.exp(-((abs(x) - 0.60) ** 2 + (z + 0.45) ** 2) / 0.06) * (1 if y < 0.1 else 0)
     base *= 1 - 0.028 * math.exp(-((z - 0.02) ** 2) / 0.02) * (1 if y < 0 else 0) * math.exp(-(x ** 2) / 0.5)       # shallow hollow at eye level
+    base *= 1 - FACE["slim"] * smoothstep((0.35 - z) / 0.5) * smoothstep(abs(x) * 1.6)
+    if FACE["nose"] and y < 0:
+        base += FACE["nose"] * math.exp(-(x / 0.105) ** 2 - ((z + 0.36) / (0.075 if z < -0.36 else 0.17)) ** 2)
     return base * size
 
 
@@ -94,11 +97,12 @@ def make_doll(name, height=1.40, head=0.52, skin="#FFD9C2", eye="#8A4B2A", eye_s
     size = head
     neck_z = height - size * 0.93
     root = joint(name + " root", (0, 0, 0))
-    hip_z = neck_z * 0.44
+    slender = clamp((height / head - 2.95) / 1.5)          # 0 for a figurine of 2.8 heads, 1 for a grown-up of 4.5: longer legs, broader shoulders, a waist
+    hip_z = neck_z * (0.44 + 0.085 * slender)
     torso = joint(name + " torso", (0, 0, hip_z), root)
     neck = joint(name + " head", (0, 0.005, neck_z - hip_z), torso)
     middle = Vector((0, 0, size * 0.47))              # of the head, seen from the neck joint
-    wide = 0.084 * body_width * height / 1.4
+    wide = 0.084 * body_width * height / 1.4 * (1 + 0.16 * slender)
     shoulder = neck_z - 0.062
     parts = {"root": root, "torso": torso, "head": neck, "height": height, "head_size": size * 1.05, "head_center": (0, -0.3 * size, neck_z + size * 0.42)}
     arm, leg = (shoulder - hip_z * 0.80) * 0.5, hip_z
@@ -111,7 +115,7 @@ def make_doll(name, height=1.40, head=0.52, skin="#FFD9C2", eye="#8A4B2A", eye_s
         foot = joint(f"{name} foot {side}", (0, 0, -leg * 0.40), shin)
         parts |= {"arm_" + side: upper, "fore_" + side: fore, "hand_" + side: hand, "leg_" + side: thigh, "shin_" + side: shin, "foot_" + side: foot}
     parts |= {"arm_length": arm, "fore_length": arm * 0.86, "thigh_length": leg * 0.47, "shin_length": leg * 0.40, "ankle": leg * 0.13, "shoulder_width": wide, "hip_z": hip_z,
-              "shoulder_z": shoulder - hip_z, "neck_z": neck_z - hip_z, "middle": middle, "size": size}
+              "shoulder_z": shoulder - hip_z, "neck_z": neck_z - hip_z, "middle": middle, "size": size, "slender": slender}
 
     tone = srgb(skin)
     flesh = shade(name + " skin", tone_up(tone), 0.6, 0.16, 0.10)
@@ -135,7 +139,7 @@ def make_doll(name, height=1.40, head=0.52, skin="#FFD9C2", eye="#8A4B2A", eye_s
     parts["face_point"], parts["surface"] = face_point, surface
 
     # Head
-    rows, cols, verts, faces = 40, 64, [], []
+    rows, cols, verts, faces = 80, 128, [], []
     for i in range(rows + 1):
         v = math.pi * i / rows
         for j in range(cols):
@@ -203,6 +207,7 @@ def make_doll(name, height=1.40, head=0.52, skin="#FFD9C2", eye="#8A4B2A", eye_s
         ew, eu, ed = ew * 1.06, eu * 1.12, ed * 1.1
     if age == "old":
         ew, eu, ed = ew * 0.72, eu * 0.52, ed * 0.5
+    ew, eu, ed = ew * FACE["eye"], eu * FACE["eye"], ed * FACE["eye"]
     ex, ez = 0.200, -0.085
     iris, dark = srgb(eye), srgb(lash)
     tone_of = lambda c, k: tuple(clamp(v * k) for v in c)
@@ -227,9 +232,18 @@ def make_doll(name, height=1.40, head=0.52, skin="#FFD9C2", eye="#8A4B2A", eye_s
             k += 0.04
         return 1.0
 
-    pupils, eyes = [], []
+    pupils, eyes, beads = [], [], FACE["face"] == "bead"
+    glass, light = shade(name + " bead", tuple(v * 0.16 + 0.004 for v in iris), 0.12, coat=1.0), shade(name + " bead light", (1, 1, 1), 0.5, glow=1.6)
+
+    def ball(label, at, rx, ry, rz, material):
+        rings = [((at.x, at.y, at.z + rz * math.sin(b)), rx * math.cos(b), ry * math.cos(b)) for b in (math.pi * (i / 12 - 0.5) * 0.998 for i in range(13))]
+        return loft(label, rings, material, neck, around=24, levels=1)
+
     for sign in (1, -1):
         side = "L" if sign > 0 else "R"
+        if beads:
+            pupils.append(joint(f"{name} pupil {side}", (0, 0, 0), neck))
+            continue
         white = lambda k, s: (*blend((0.62, 0.64, 0.74), (0.97, 0.97, 1.0), clamp(k * 3.2)), 1.0)
         band(f"white {side}", lambda s: rim(sign, s, True), lambda s: rim(sign, s, False), 0.0012, white, across=8)
         pupils.append(joint(f"{name} pupil {side}", (0, 0, 0), neck))
@@ -256,7 +270,13 @@ def make_doll(name, height=1.40, head=0.52, skin="#FFD9C2", eye="#8A4B2A", eye_s
         """Irises for one direction of the gaze, cut to the opening of the eye. Eyes jump from place to place, so there is one set for each direction, like the mouths."""
         made = []
         for sign in (1, -1):
-            rx = 0.080 if age != "old" else 0.042
+            if beads:                       # glossy beads pressed into the face
+                r = {"round": 0.052, "sharp": 0.046, "gentle": 0.046, "fox": 0.043}[eye_shape] * (0.8 if age == "old" else 1.12 if age == "child" else 1.0) * size
+                at = face_point(sign * 0.178 + gx * 0.020, ez + gz * 0.018, 0.0)
+                made.append(ball("bead", at, r, r * 0.62, r * 1.22, glass))
+                made.append(ball("bead light", at + Vector((-r * 0.30, -r * 0.56, r * 0.46)), r * 0.24, r * 0.12, r * 0.26, light))
+                continue
+            rx = (0.080 if age != "old" else 0.042) * FACE["eye"]
             rz = max((eu + ed) * 0.60, rx * 1.05)
             cx, cz = sign * (ex - 0.006) + gx * (0.034 if age != "old" else 0.026), ez + 0.012 + gz * (0.014 if gz > 0 else 0.036)
 
@@ -279,7 +299,9 @@ def make_doll(name, height=1.40, head=0.52, skin="#FFD9C2", eye="#8A4B2A", eye_s
                 made.append(disc("spark", cx + 0.024, cz - rz * 0.48, lambda a: (shine[0] * 0.45 * math.cos(a), shine[1] * 0.42 * math.sin(a)), 0.0036, lambda r, a: (1.4, 1.4, 1.5, 0.95), 3, 20))
         return made
 
-    parts["look"] = look
+    parts["look"], parts["beads"] = look, beads
+    if beads:
+        eyes.append(joint(name + " open", (0, 0, 0), neck))
 
     # Nose: a soft touch of shadow. Cheeks: a breath of colour that fades out
     disc("nose", 0.004, -0.185, lambda a: (0.013 * math.cos(a), 0.0085 * math.sin(a)), 0.0012, lambda r, a: (*blend(tone, srgb("#C4705C"), 0.55), 0.75 * (1 - r ** 2)), 5, 24)
@@ -318,6 +340,10 @@ def make_doll(name, height=1.40, head=0.52, skin="#FFD9C2", eye="#8A4B2A", eye_s
     def lids():
         made = []
         for sign in (1, -1):
+            if beads:
+                bow = lambda s: (sign * 0.178 + (s - 0.5) * 0.15, ez - 0.010 - 0.030 * math.sin(math.pi * s))
+                made.append(band("closed", bow, lambda s: (bow(s)[0], bow(s)[1] - 0.020 * math.sin(math.pi * (0.10 + 0.80 * s))), 0.0050, (*dark, 1.0), 28, 2))
+                continue
             cover = lambda a: (ew * 1.10 * math.cos(a), (eu * 1.16 if math.sin(a) > 0 else ed * 1.10) * math.sin(a) + tilt * 0.5 * math.cos(a) * sign * 0)
             made.append(disc("lid", sign * ex, ez, cover, 0.0062, lambda r, a: (*tone, 1.0), 5, 40))
             made[-1].data.materials[0] = flesh
@@ -374,6 +400,11 @@ def loft(name, rings, material, parent=None, axis="z", around=28, levels=1, wave
     return solid(name, verts, faces, material, parent, levels=levels)
 
 
+def combed(o, across):
+    """Remember for every vertex where it lies across the strand, for looks that draw single hairs."""
+    o.data.attributes.new("strand", "FLOAT", "POINT").data.foreach_set("value", across)
+
+
 def lock(name, points, width, material, parent=None, thick=0.45, tip=0.06, root=0.55, flat=None, across=10, steps=20):
     """A sculpted lock of hair, ribbon or leaf: a full, tapered form along a smooth curve through points [(x, y, z), ...]. width: its greatest width in metres; thick: thickness in relation
     to the width; root and tip: how wide it begins and ends; flat: the point the broad side faces away from; for hair always d["middle"]. Closed loops such as a ring or bow end where they begin."""
@@ -403,7 +434,9 @@ def lock(name, points, width, material, parent=None, thick=0.45, tip=0.06, root=
             a, b = i * across + j, i * across + (j + 1) % across
             faces.append((a, b, b + across, a + across))
     faces += [tuple(range(across))[::-1], tuple(steps * across + j for j in range(across))]
-    return solid(name, verts, faces, material, parent, levels=1)
+    made = solid(name, verts, faces, material, parent, levels=1)
+    combed(made, [0.5 + 0.5 * math.cos(math.tau * (n % across) / across) + 3.1 * (len(points) + points[0][0] * 9) for n in range(len(verts))])
+    return made
 
 
 def hair_cap(name, doll, material, line=0.20, side=-0.02, back=-0.42, thick=0.030):
@@ -425,7 +458,10 @@ def hair_cap(name, doll, material, line=0.20, side=-0.02, back=-0.42, thick=0.03
         for i in range(rows):
             a, b = j * (rows + 1) + i, (j + 1) % cols * (rows + 1) + i
             faces.append((a, a + 1, b + 1, b))
-    return solid(name, verts, faces, material, doll["head"], levels=1)
+    material["hair"] = 1                  # so that a look can treat it as hair
+    made = solid(name, verts, faces, material, doll["head"], levels=1)
+    combed(made, [(n // (rows + 1)) / cols * 14 for n in range(len(verts))])
+    return made
 
 
 def on_head(doll, x, y, z, lift=0.03):
@@ -471,20 +507,20 @@ def robe(doll, material, trim=None, belt=None, collar="cross", inner=None, hem=0
     waist: height of the belt as a share of the torso; collar: "cross" (left over right), "round" or "none"; trim: material of collar and hem; inner: of the collar beneath. Returns the
     joint of the skirt."""
     top, neck, w, torso = doll["shoulder_z"], doll["neck_z"], doll["shoulder_width"], doll["torso"]
-    z0 = neck * waist
-    loft("bodice", [((0, 0, z0 - 0.03), w * 1.02, w * 0.86), ((0, 0, z0 + 0.03), w * 1.00, w * 0.84), ((0, -0.004, z0 + (top - z0) * 0.55), w * 1.14, w * 0.95), ((0, 0, top - 0.012), w * 1.18, w * 0.84),
+    z0, q = neck * waist, 1 - 0.27 * doll["slender"]          # q: the waist drawn in
+    loft("bodice", [((0, 0, z0 - 0.03), w * q * 1.02, w * q * 0.86), ((0, 0, z0 + 0.03), w * q * 1.00, w * q * 0.84), ((0, -0.004, z0 + (top - z0) * 0.55), w * 1.14, w * 0.95), ((0, 0, top - 0.012), w * 1.18, w * 0.84),
                     ((0, 0, top + 0.022), w * 0.92, w * 0.70), ((0, 0.004, neck - 0.012), w * 0.60, w * 0.56), ((0, 0.006, neck + 0.012), w * 0.50, w * 0.48)], material, torso, around=40)
     skirt = joint("skirt", (0, 0, z0), torso)
     low = -(z0 + doll["hip_z"]) + hem
     fold = lambda i, a: 1 + 0.055 * min(1.0, i / 4) * math.sin(a * folds + 0.7 * math.sin(a * 2)) + 0.012 * i / 6 * math.sin(a * 5 + 1)
-    rings = [((0, 0.004 * i, low * i / 6), w * (1.04 + (0.42 + 0.78 * flare) * (i / 6) ** 0.8), w * (0.88 + (0.56 + 0.78 * flare) * (i / 6) ** 0.8)) for i in range(7)]
+    rings = [((0, 0.004 * i, low * i / 6), w * (1.04 * q + (0.42 + 0.78 * flare) * (i / 6) ** 0.8), w * (0.88 * q + (0.56 + 0.78 * flare) * (i / 6) ** 0.8)) for i in range(7)]
     loft("skirt", rings, material, skirt, around=108, wave=fold, close=False)
     if trim:
         (c, rx, ry), (c2, rx2, ry2) = rings[-1], rings[-2]
         edge = [((0, c[1] + (c2[1] - c[1]) * k, c[2] + (c2[2] - c[2]) * k), (rx + (rx2 - rx) * k) * 1.012, (ry + (ry2 - ry) * k) * 1.012) for k in (0.0, 0.16, 0.32)]
         loft("hem", edge, trim, skirt, around=108, wave=lambda i, a: fold(6, a), close=False)
     if belt:
-        loft("belt", [((0, 0, z0 - belt_width * 0.5), w * 1.10, w * 0.95), ((0, 0, z0 - belt_width * 0.3), w * 1.15, w * 0.99), ((0, 0, z0 + belt_width * 0.3), w * 1.13, w * 0.97), ((0, 0, z0 + belt_width * 0.5), w * 1.07, w * 0.92)],
+        loft("belt", [((0, 0, z0 - belt_width * 0.5), w * q * 1.10, w * q * 0.95), ((0, 0, z0 - belt_width * 0.3), w * q * 1.15, w * q * 0.99), ((0, 0, z0 + belt_width * 0.3), w * q * 1.13, w * q * 0.97), ((0, 0, z0 + belt_width * 0.5), w * q * 1.07, w * q * 0.92)],
              belt, torso, around=40)
     if collar == "round":
         loft("collar", [((0, 0.002, neck - 0.030), w * 0.76, w * 0.68), ((0, 0.003, neck - 0.012), w * 0.70, w * 0.64), ((0, 0.004, neck + 0.010), w * 0.60, w * 0.56)], trim or material, torso, around=40)
@@ -494,7 +530,7 @@ def robe(doll, material, trim=None, belt=None, collar="cross", inner=None, hem=0
                 if m:
                     out, shift = 0.004 * layer + (0.004 if sign > 0 else 0), 0.016 * (1 - layer)
                     path = [(sign * w * 0.50, w * 0.30, neck + 0.014), (sign * (w * 0.60 - shift), -w * 0.18, neck - 0.004 + shift), (sign * (w * 0.36 - shift), -w * 0.80 - out, top - 0.020 + shift),
-                            (-sign * w * 0.16, -w * 1.00 - out, z0 + (top - z0) * 0.55 + shift), (-sign * w * 0.72, -w * 0.72 - out, z0 + 0.035), (-sign * w * 0.98, -w * 0.36 - out, z0 - 0.015)]
+                            (-sign * w * 0.16, -w * 1.00 - out, z0 + (top - z0) * 0.55 + shift), (-sign * w * q * 0.72, -w * q * 0.72 - out, z0 + 0.035), (-sign * w * q * 0.98, -w * q * 0.36 - out, z0 - 0.015)]
                     lock("collar", path, w * 0.40, m, torso, thick=0.20, tip=0.8, root=0.9, flat=(0, w * 0.4, z0 + (top - z0) * 0.5), across=12, steps=26)
     return skirt
 

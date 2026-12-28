@@ -8,7 +8,7 @@ import boto3
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from . import catalog, config, drama, series
+from . import catalog, config, drama, figures, series
 from .auth import User, current_user
 from .genres import GENRE_BY_ID, GENRES
 from .models import ModelId
@@ -32,6 +32,7 @@ class NewSeries(BaseModel):
     model: ModelId = ModelId.CLAUDE
     quality: Literal["standard", "fine", "ultra"] = "fine"
     resolution: Literal["720p", "1080p"] = "1080p"
+    actors: list[str] = Field(default=[], max_length=4)        # characters of the library who play in it
     auto: bool = False        # carry on to the finished episodes without stopping
 
 
@@ -108,7 +109,13 @@ def create(req: NewSeries, user: User = Depends(current_user)):
         raise HTTPException(status_code=400, detail="请选择剧情风格和画风")
     if sum(_busy(s) for s in series.by_owner(user.sub, 10)) >= MAX_BUSY:
         raise HTTPException(status_code=429, detail=f"最多同时制作 {MAX_BUSY} 部短剧，请等待完成")
-    s = Series(id=series.new_id(), owner=user.sub, created_at=time.time(), title=req.idea.strip()[:40], **req.model_dump(exclude={"auto"}))
+    s = Series(id=series.new_id(), owner=user.sub, created_at=time.time(), title=req.idea.strip()[:40], **req.model_dump(exclude={"auto", "actors"}))
+    try:
+        s.actors = figures.hire(req.actors, user.sub, f"media/series/{s.id}")
+        if any(a.style_id != s.style_id for a in s.actors):
+            raise ValueError("画风需要和选用的 3D 角色一致")
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     series.put(s.id, s)
     _queue(s, "auto" if req.auto else "develop")
     return _view(s.id)
@@ -165,7 +172,7 @@ def edit(series_id: str, req: Changes, user: User = Depends(current_user)):
     try:
         if req.bible:
             drama.settle_cast(req.bible.characters, s.language)
-            drama._check_ids([p.id for p in req.bible.places], "场景")
+            drama.check_ids([p.id for p in req.bible.places], "场景")
             if not req.bible.places or len(req.bible.episodes) != s.episode_count:
                 raise ValueError("场景或分集不完整")
             series.update(s.id, s, bible=req.bible, title=req.bible.title)

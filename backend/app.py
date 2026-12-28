@@ -6,7 +6,7 @@ Run locally:  uvicorn app:app --port 8000
 from fastapi import Depends, FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
-from studiomaker import catalog, drama, drama_api, music, pipeline, store
+from studiomaker import catalog, drama, drama_api, figures_api, music, pipeline, store
 from studiomaker.auth import User, current_user
 from studiomaker.models import MODELS, ModelError
 from studiomaker.director import AutomaticRequest
@@ -17,6 +17,7 @@ MAX_ACTIVE_JOBS_PER_USER = 3
 
 app = FastAPI(title="StudioMaker API", docs_url="/api/docs", openapi_url="/api/openapi.json")
 app.include_router(drama_api.router)
+app.include_router(figures_api.router)
 
 
 class RenderRequest(BaseModel):
@@ -73,7 +74,10 @@ def _check_voice(settings: store.OutputSettings) -> None:
 def create_automatic_job(req: AutomaticRequest, user: User = Depends(current_user)):
     _check_voice(req.output)
     _check_capacity(user)
-    return pipeline.start_automatic_job(req.idea, owner=user.sub, output=req.output)
+    try:
+        return pipeline.start_automatic_job(req.idea, owner=user.sub, output=req.output)
+    except ValueError as e:        # a character that cannot be used
+        raise HTTPException(status_code=400, detail=str(e)) from e
 
 
 @app.post("/api/jobs", response_model=store.Job)
