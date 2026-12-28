@@ -1,0 +1,48 @@
+#!/usr/bin/env python3
+"""The user's model library: buildings, scenes, props, creatures and people made earlier, to be used again in any project.
+  library               the models the user chose for this project, then everything else they may use
+  library get ID [NAME] fetch a model to models/NAME/model.blend (NAME: latin letters; default: from the id). In a scene script: from bench import place; place("NAME", x, y, z, degrees, scale)
+                        People: realistic ones go to real/people/NAME, ready for audition and scenes (skill realistic-people; no design, no model); stylised ones to drama/characters (drama.py)
+  library look ID       fetch only its picture, to models/NAME.jpg"""
+import json, os, pathlib, re, sys
+import boto3
+from boto3.dynamodb.conditions import Key
+home = pathlib.Path(os.environ["PROJECT"]); id = json.loads((home / ".project.json").read_text())["id"]; region = os.environ.get("AWS_REGION", "us-east-1")
+table = boto3.resource("dynamodb", region_name=region).Table(os.environ["TABLE"]); s3 = boto3.client("s3", region_name=region)
+chosen = table.query(KeyConditionExpression=Key("pk").eq(id) & Key("sk").begins_with("lib#"))["Items"]; catalog = (table.get_item(Key={"pk": id, "sk": "catalog"}).get("Item") or {}).get("models", [])
+size = lambda s: " x ".join(f"{float(v):g}" for v in s) + " m" if s else ""
+def person(m): return f"person of the shared library, cast as {m['cast']}, nothing to fetch" if m.get("cast") else "realistic" if m.get("style") == "real3d" else f"stylised, only for films in the style {m.get('style')}"
+def unpack(m, name):
+    """A person from the character library, where the engines look for it."""
+    c, file = m["character"], home / "work" / m["blend"].rsplit("/", 1)[1]; s3.download_file(bucket, m["blend"].lstrip("/"), str(file)); voice = f"voice {c['voice']}, {c['gender']}. Look: {c['look'][:300]}"
+    if m["style"] == "real3d":
+        import tarfile
+        from studiomaker.humans import MODEL
+        d = home / "real/people" / name; d.mkdir(parents=True, exist_ok=True)
+        with tarfile.open(file) as t:
+            for x in t.getmembers():
+                p = d / MODEL.get(x.name, "in/" + x.name); p.parent.mkdir(exist_ok=True); p.write_bytes(t.extractfile(x).read())
+        print(f"real/people/{name}: {m['title']}, {voice}\nIt is modelled. Run 'real.sh check {name}' first; if skin, neck or temples show seams: 'real.sh refine {name}' (1-2 min) and check again. Then audition and scenes.")
+    else:
+        d = home / "drama/characters"; d.mkdir(parents=True, exist_ok=True); (d / f"{c['id']}.py").write_text(file.read_text()); print(f"drama/characters/{c['id']}.py: {m['title']}. The style of the film must be {m['style']}. Entry for drama/series.json, unchanged:\n" + json.dumps(c, ensure_ascii=False, default=float))
+    file.unlink()
+a = sys.argv[1:]
+if not a:
+    print("CHOSEN BY THE USER:" if chosen else "The user chose no model.")
+    for m in chosen:
+        i = m.get("info") or {}; print(f"  {m['id']}  {m['title']} ({m['kind']}, {person(m) if m['kind'] == 'person' else size(i.get('size')) + '; parts: ' + ', '.join(i.get('parts', []))})\n      {m.get('note', '')[:300]}"); [print("      source:", s) for s in m.get("sources") or []]
+    ids = {m["id"] for m in chosen}; rest = [m for m in catalog if m["id"] not in ids]; print(f"ALSO IN THE LIBRARY ({len(rest)}):" if rest else "Nothing else in the library.")
+    for m in rest: print(f"  {m['id']}  {m['title']} ({m['kind']}, {size(m.get('size'))}) {m.get('note', '')[:120]}")
+elif a[0] in ("get", "look") and len(a) > 1:
+    m = next((m for m in chosen + catalog if m["id"] == a[1]), None)
+    if not m: raise SystemExit("no such model: " + a[1])
+    name = a[2] if len(a) > 2 else "lib_" + a[1][2:10]
+    if not re.fullmatch(r"[A-Za-z0-9_\-]{1,40}", name): raise SystemExit("NAME: latin letters, digits, - and _ only")
+    bucket = os.environ["MEDIA_BUCKET"]; (home / "models").mkdir(exist_ok=True)
+    if a[0] == "look": s3.download_file(bucket, (m.get("picture") or m["pictures"][0]).lstrip("/"), str(home / f"models/{name}.jpg")); print(f"models/{name}.jpg")
+    elif m.get("cast"): print(person(m))
+    elif m.get("character"): unpack(m, name)
+    else:
+        (home / "models" / name).mkdir(exist_ok=True); s3.download_file(bucket, m["blend"].lstrip("/"), str(home / f"models/{name}/model.blend")); (home / f"models/{name}/from.json").write_text(json.dumps({k: str(v) for k, v in m.items() if k in ("id", "title", "note", "sources")}, ensure_ascii=False))
+        print(f"models/{name}/model.blend: {m['title']}. Its parts are collections inside the collection MODEL. Name its sources in the film's sources file.")
+else: raise SystemExit(__doc__)

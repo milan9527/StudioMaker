@@ -1,0 +1,11 @@
+claude-agent-sdk==0.2.205
+boto3>=1.45.8
+ddgs==9.16.1
+fastapi>=0.128
+uvicorn[standard]>=0.30
+pillow>=11
+numpy>=2
+scipy
+opencv-python-headless
+imageio-ffmpeg>=0.6
+trimesh

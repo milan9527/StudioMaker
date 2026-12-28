@@ -1,0 +1,8 @@
+#!/usr/bin/env python3
+"""Fetch the files the user has uploaded into ref/user/."""
+import json, os, pathlib, boto3
+h = pathlib.Path(os.environ["PROJECT"]); id = json.loads((h / ".project.json").read_text())["id"]; s = boto3.client("s3"); (h / "ref/user").mkdir(parents=True, exist_ok=True)
+import sys
+if len(sys.argv) < 2: raise SystemExit("usage: uploads /media/director/.../user/NAME ...")
+for k in sys.argv[1:]:
+    p = h / "ref/user" / k.rsplit("/", 1)[1]; s.download_file(os.environ["MEDIA_BUCKET"], k.lstrip("/"), str(p)); print(p.relative_to(h))
