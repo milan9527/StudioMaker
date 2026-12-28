@@ -32,7 +32,10 @@
 - **搜索**：AgentCore Web Search（直接调用 API）、DuckDuckGo（被拒时换其他引擎）、Wikimedia Commons。
 - **资料库**：`agent/archives.py` 查 OpenAlex（限流时换 Crossref）、维基文库、互联网档案馆、三家博物馆、美国国会图书馆，都免密钥。授权按许可文字判断，查不到的一律只供参考。流程见 skill `research`。
 - **资料卡**：`propose_sources` 在权限回调里等用户选择，和提问走同一条路，所以会话中断后回答仍然有效。大文件用签名表单直传 S3。
-- **隔离**：每个项目独立 session；EFS 上每个项目用独立系统用户；S3 和 DynamoDB 权限限定在自己的 session 前缀和分区。GPU 容器内权限较高，理论上能访问其他项目的目录，对外开放前需要收紧。
+- **隔离**：每个项目独立 session，S3 和 DynamoDB 权限限定在自己的 session 前缀和分区。共享盘（EFS）上：
+  - 任何连接都没有 root 权限（文件系统策略），GPU 容器里的 root 也一样。
+  - 每个项目属于自己的系统用户；文件夹名是随机密名，只写在自己的分区里，和公开链接中的项目编号无关；上层目录不能列出。
+  - 共享工具目录只读。重新安装工具时，要先临时去掉策略里的 `NobodyIsRoot`，装完恢复。
 
 ## 部署
 
@@ -42,4 +45,4 @@
 infra/deploy-director.sh
 ```
 
-首次使用前要把 GPU 工具装到 EFS：在一台挂载了 `/director/tools` 的 GPU 机器上，以 root 运行 `director/tools/setup.sh`；写实人物再运行 `director/tools/setup-human.sh`。新人物建模后自动精修（`lib/refine.py`、`real_fix.py`），`check` 命令拍四个角度并与定妆图对照。短剧流程依赖主项目的两套引擎：风格化人物（`backend/studiomaker/studio3d.py`）和写实人物（`backend/studiomaker/humans.py`、`human/`）。
+首次使用前要把 GPU 工具装到 EFS：在一台挂载了 `/director/tools` 的 GPU 机器上，以 root 运行 `director/tools/setup.sh`（先临时去掉文件系统策略里的 `NobodyIsRoot`，见“隔离”）；写实人物再运行 `director/tools/setup-human.sh`。新人物建模后自动精修（`lib/refine.py`、`real_fix.py`），`check` 命令拍四个角度并与定妆图对照。短剧流程依赖主项目的两套引擎：风格化人物（`backend/studiomaker/studio3d.py`）和写实人物（`backend/studiomaker/humans.py`、`human/`）。

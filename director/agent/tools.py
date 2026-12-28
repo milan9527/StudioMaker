@@ -185,9 +185,6 @@ def server(project, home: Path):
         entries = json.loads(book.read_text()) if book.exists() else {}
         entries[name] = {k: a.get(k, "") for k in ("url", "page", "author", "license", "note")}
         book.write_text(json.dumps(entries, ensure_ascii=False, indent=1))
-        owner = home.stat().st_uid
-        for p in (target.parent, target, book):
-            os.chown(p, owner, owner)
         return _text(f"saved ref/{name}, {len(body) // 1024} KB")
 
     @tool("show_user", "Show pictures, sound or video files of the project to the user, with a short caption in the user's language. Do this at every milestone and before every question about "

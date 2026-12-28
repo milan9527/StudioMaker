@@ -9,6 +9,7 @@ import json
 import logging
 import os
 import pwd
+import re
 import shutil
 import subprocess
 import time
@@ -53,27 +54,50 @@ class Director:
         from store import Project
         self.project = Project(id)
         self.uid = 20000 + int(hashlib.sha256(id.encode()).hexdigest(), 16) % 40000
-        self.home = ROOT / "projects" / id
+        self._become_owner()
+        self.home = self._folder()
         self.busy, self.client, self.loop, self.question, self.nudges = False, None, None, None, 0
         self._prepare()
 
-    def _prepare(self) -> None:
-        """The project's folder on EFS, readable only for its own system user."""
-        (ROOT / "projects").mkdir(exist_ok=True)
-        os.chmod(ROOT / "projects", 0o711)
-        self.home.mkdir(exist_ok=True)
+    def _become_owner(self) -> None:
+        """EFS knows no root (infra/lib/director-stack.ts): this process works as the project's own system user from here on. Its real user stays root, so the agent cannot stop it."""
         try:
             pwd.getpwuid(self.uid)
         except KeyError:
-            subprocess.run(["useradd", "--no-create-home", "--home-dir", str(self.home / ".home"), "--uid", str(self.uid), "--shell", "/bin/bash", f"p{self.uid}"], check=True)
+            subprocess.run(["useradd", "--no-create-home", "--home-dir", "/nonexistent", "--uid", str(self.uid), "--shell", "/bin/bash", f"p{self.uid}"], check=True)
+        os.setgroups([])
+        os.setegid(self.uid)
+        os.seteuid(self.uid)
+
+    def _folder(self) -> Path:
+        """The project's folder on EFS. Its name is a secret of this project: ids stand in the links of published films, and whoever knows the path could read it from a GPU machine.
+        Nobody can list the folder above it. Projects from before are moved once."""
+        name = self.project.meta.get("folder")
+        if name:
+            return ROOT / "projects" / name
+        name = f"f-{uuid.uuid4().hex}{uuid.uuid4().hex[:8]}"
+        old, new = ROOT / "projects" / self.project.id, ROOT / "projects" / name
+        if old.is_dir():
+            old.rename(new)
+            talks = new / ".claude-state/projects"          # Claude Code keeps conversations under the path they were held in
+            code = lambda p: re.sub(r"[^A-Za-z0-9]", "-", str(p))
+            if (talks / code(old)).is_dir():
+                (talks / code(old)).rename(talks / code(new))
+            for file in new.rglob("*"):
+                if file.suffix in (".json", ".py", ".md", ".txt") and ".claude-state" not in file.parts and file.is_file() and file.stat().st_size < 5_000_000:
+                    text = file.read_text(errors="ignore")
+                    if str(old) in text:
+                        file.write_text(text.replace(str(old), str(new)))
+        self.project.set(folder=name)
+        return new
+
+    def _prepare(self) -> None:
+        self.home.mkdir(mode=0o700, exist_ok=True)
         shutil.copytree(WORKSPACE, self.home, dirs_exist_ok=True)       # skills and tools of the current release
+        os.chmod(self.home, 0o700)          # copytree has given it the mode of the workspace
         for name in (".home", ".claude-state", "ref", "work", "out"):
             (self.home / name).mkdir(exist_ok=True)
-        (self.home / ".project.json").write_text(json.dumps({"id": self.project.id, "uid": self.uid}))
-        subprocess.run(["chown", "-R", f"{self.uid}:{self.uid}", *[str(self.home / n) for n in (".claude", ".home", ".claude-state", ".project.json", "CLAUDE.md")]], check=True)
-        for name in ("", "ref", "work", "out"):
-            os.chown(self.home / name, self.uid, self.uid)
-        os.chmod(self.home, 0o700)
+        (self.home / ".project.json").write_text(json.dumps({"id": self.project.id, "uid": self.uid, "folder": self.home.name}))
 
     def options(self) -> ClaudeAgentOptions:
         import tools
@@ -186,11 +210,11 @@ class Director:
                     self.project.event("step", tool=block.name.split("__")[-1], text=detail.replace(str(self.home) + "/", "")[:240], sub=bool(message.parent_tool_use_id))
         session = getattr(message, "session_id", None) or (getattr(message, "data", None) or {}).get("session_id")
         if session and session != self.project.meta.get("session"):
-            self.project.set(session=session)
+            before = {"cost_before": self.project.meta.get("cost") or 0} if self.project.meta.get("session") else {}          # another conversation counts from zero again
+            self.project.set(session=session, **before)
         if isinstance(message, ResultMessage):
             done = bool(self.project.meta.get("published"))
-            cost = round((self.project.meta.get("cost") or 0) + (message.total_cost_usd or 0) - getattr(self, "_cost", 0), 2)
-            self._cost = message.total_cost_usd or 0
+            cost = round((self.project.meta.get("cost_before") or 0) + (message.total_cost_usd or 0), 2)          # the total of a conversation goes on when it is resumed
             self.project.set(cost=cost)
             if message.is_error:
                 self.project.event("error", text=str(message.result)[:600])

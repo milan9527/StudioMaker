@@ -48,6 +48,12 @@ export class DirectorStack extends cdk.Stack {
     const filesGroup = new ec2.CfnSecurityGroup(this, 'FilesGroup', { vpcId, groupDescription: 'StudioMaker director projects: NFS from the director and its GPUs',
       securityGroupIngress: [directorGroup.attrGroupId, renderGroupId].map((sourceSecurityGroupId) => ({ ipProtocol: 'tcp', fromPort: 2049, toPort: 2049, sourceSecurityGroupId })) });
     const files = new efs.CfnFileSystem(this, 'Files', { encrypted: true, throughputMode: 'elastic', performanceMode: 'generalPurpose',
+      // Whoever mounts it, by IAM or plainly by NFS from a GPU machine, is never root: a project's files are open only to its own system user, and only for those who know
+      // the secret name of its folder (director/agent/server.py). To fill /director/tools again, take the second statement away for that time.
+      fileSystemPolicy: { Version: '2012-10-17', Statement: [
+        { Sid: 'Mount', Effect: 'Allow', Principal: { AWS: '*' }, Action: ['elasticfilesystem:ClientMount', 'elasticfilesystem:ClientWrite'], Condition: { Bool: { 'elasticfilesystem:AccessedViaMountTarget': 'true' } } },
+        { Sid: 'NobodyIsRoot', Effect: 'Deny', Principal: { AWS: '*' }, Action: 'elasticfilesystem:ClientRootAccess' },
+      ] },
       backupPolicy: { status: 'ENABLED' }, lifecyclePolicies: [{ transitionToIa: 'AFTER_30_DAYS' }, { transitionToPrimaryStorageClass: 'AFTER_1_ACCESS' }],
       fileSystemTags: [{ key: 'Name', value: 'studiomaker-director' }] });
     files.applyRemovalPolicy(cdk.RemovalPolicy.RETAIN);
@@ -101,7 +107,7 @@ export class DirectorStack extends cdk.Stack {
       new iam.PolicyStatement({ actions: ['dynamodb:PutItem', 'dynamodb:GetItem', 'dynamodb:UpdateItem', 'dynamodb:Query'], resources: [table.tableArn],
         conditions: { 'ForAllValues:StringEquals': { 'dynamodb:LeadingKeys': [session] } } }),
       new iam.PolicyStatement({ actions: ['elasticfilesystem:DescribeAccessPoints', 'elasticfilesystem:DescribeMountTargets'], resources: ['*'] }),
-      new iam.PolicyStatement({ actions: ['elasticfilesystem:ClientMount', 'elasticfilesystem:ClientWrite', 'elasticfilesystem:ClientRootAccess'], resources: [files.attrArn],
+      new iam.PolicyStatement({ actions: ['elasticfilesystem:ClientMount', 'elasticfilesystem:ClientWrite'], resources: [files.attrArn],
         conditions: { StringEquals: { 'elasticfilesystem:AccessPointArn': access.attrArn } } }),
     ].forEach((s) => role.addToPolicy(s));
     const director = new agentcore.CfnRuntime(this, 'Director', {

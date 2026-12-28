@@ -40,11 +40,11 @@ def raw(pool, session, script, timeout=3000, echo=True):
 SETUP = """set -e; export PATH=$PATH:/usr/sbin:/sbin; U=%(uid)s; P=%(home)s; T=/mnt/work/tools
 if ! mountpoint -q $P; then command -v mount.nfs4 >/dev/null || (apt-get update -qq && apt-get install -y -qq nfs-common curl procps zstd libgles2 libegl1 libgl1 libglib2.0-0 >/dev/null 2>&1)
 mkdir -p $P $T; O=nfsvers=4.1,rsize=1048576,wsize=1048576,hard,timeo=600,retrans=2,noresvport,actimeo=2
-for ip in %(ips)s; do timeout 40 mount -t nfs4 -o $O $ip:/director/projects/%(id)s $P && timeout 40 mount -t nfs4 -o %(ro)s$O $ip:/director/tools $T && break; umount $P 2>/dev/null || true; done; mountpoint -q $P && mountpoint -q $T
+for ip in %(ips)s; do timeout 40 mount -t nfs4 -o $O $ip:/director/projects/%(folder)s $P && timeout 40 mount -t nfs4 -o %(ro)s$O $ip:/director/tools $T && break; umount $P 2>/dev/null || true; done; mountpoint -q $P && mountpoint -q $T
 mkdir -p /tmp/w /lab; chmod 1777 /tmp/w; ln -sfn /tmp/w/tr /tr; ln -sfn /tmp/w/weights /lab/hf
 id p$U >/dev/null 2>&1 || useradd -m -u $U -s /bin/bash p$U; fi; nvidia-smi --query-gpu=name,memory.total --format=csv,noheader"""
 def mount(pool, s):
-    c, o = raw(pool, s, SETUP % dict(uid=INFO["uid"], home=HOME, id=INFO["id"], ips=os.environ["EFS_IPS"].replace(",", " "), ro="" if os.environ.get("GPU_TOOLS_RW") else "ro,"), 600, False)
+    c, o = raw(pool, s, SETUP % dict(uid=INFO["uid"], home=HOME, folder=INFO["folder"], ips=os.environ["EFS_IPS"].replace(",", " "), ro="" if os.environ.get("GPU_TOOLS_RW") else "ro,"), 600, False)
     if c: raise RuntimeError("setup: " + o[-600:])
     return o
 def up(n, only=()):
@@ -67,7 +67,8 @@ def up(n, only=()):
     raise SystemExit(f"{n}: no GPU available")
 def run(n, cmd, echo=True):
     s = state(n); user = "" if os.environ.get("GPU_ROOT") else f"exec setpriv --reuid={INFO['uid']} --regid={INFO['uid']} --clear-groups "
-    script = f"mountpoint -q {HOME} || exit 97\ncd {HOME}; export HOME=/tmp/h{INFO['uid']} PROJECT={HOME} PH=/mnt/work/tools/ph TOOLS=/mnt/work/tools PYTHONPATH={HOME}/.claude/lib NVIDIA_VISIBLE_DEVICES=all LD_LIBRARY_PATH=/usr/lib64 PATH=/opt/blender:/usr/local/bin:/usr/bin:/bin; mkdir -p $HOME; chown {INFO['uid']} $HOME\n{user}bash -c \"$(echo {base64.b64encode(cmd.encode()).decode()} | base64 -d)\""
+    inside = f"cd {HOME} || exit 98; {cmd}"          # only the project's own user may enter its folder, root may not
+    script = f"mountpoint -q {HOME} || exit 97\nexport HOME=/tmp/h{INFO['uid']} PROJECT={HOME} PH=/mnt/work/tools/ph TOOLS=/mnt/work/tools PYTHONPATH={HOME}/.claude/lib NVIDIA_VISIBLE_DEVICES=all LD_LIBRARY_PATH=/usr/lib64 PATH=/opt/blender:/usr/local/bin:/usr/bin:/bin; mkdir -p $HOME; chown {INFO['uid']} $HOME\n{user}bash -c \"$(echo {base64.b64encode(inside.encode()).decode()} | base64 -d)\""
     c, o = raw(s["pool"], s["session"], script, 3000, echo)
     if c == 97 and not o.strip():          # after 20 idle minutes the machine was recycled: same name, empty disk, nothing mounted
         print(n, "was recycled, mounting the project again", file=sys.stderr, flush=True); mount(s["pool"], s["session"]); c, o = raw(s["pool"], s["session"], script, 3000, echo)

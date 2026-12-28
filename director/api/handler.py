@@ -323,7 +323,7 @@ def main(event, context):
                 break
         for i in items:
             i.pop("pk")
-        return reply({"meta": {k: v for k, v in meta.items() if k not in ("owner", "session", "sk")}, "events": sorted(items, key=lambda i: i["at"])[:600]})
+        return reply({"meta": {k: v for k, v in meta.items() if k not in ("owner", "session", "sk", "folder", "board_files")}, "events": sorted(items, key=lambda i: i["at"])[:600]})
     if action == "upload_link":          # large files go straight to the bucket
         name = "".join(c for c in str(body.get("name", "file")) if c.isalnum() or c in "._-")[-80:]
         kind = UPLOADS.get(name.rsplit(".", 1)[-1].lower())
