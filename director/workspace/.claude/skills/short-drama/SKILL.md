@@ -13,7 +13,7 @@ If the user names a style, that decides. Otherwise choose yourself and say which
 One situation with one clear rule, 2-3 characters who want opposite things, 1-2 places. First three seconds: a conflict or something that cannot be true. A turn in the middle, an ending with weight. Dialogue short, spoken, each voice different; subtext instead of explanation; silence is allowed. 60 s is about 10-14 shots and at most 160 Chinese characters.
 If it plays in a real period or place, research it as in `short-video` stage 1: clothes, rooms, objects, manners.
 Not: gore, sexual content, discrimination, real people, brands, rebirth-revenge or domineering-boss clichés.
-**Gate 1**: read it aloud in your head as an editor: does every line change something? Rewrite once. Show logline, characters and script to the user; ask for approval.
+**Gate 1**: read it aloud in your head as an editor: does every line change something? Rewrite once. Send logline, characters and the complete script to the user as text; ask for approval.
 
 ## 2 Casting and sets
 (Realistic people: casting, sets, scenes as in their skill, gates as here; everything about drama.py below is for stylised figures.)

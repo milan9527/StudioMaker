@@ -26,7 +26,7 @@ TOOLS = ["Bash", "Read", "Write", "Edit", "Glob", "Grep", "WebFetch", "Skill", "
 NUDGE = "继续。片子还没有发布：完成剩下的步骤、检查，然后用 publish 交片。如果有绕不过去的障碍，用 AskUserQuestion 说明。"
 MAX_NUDGES = 6
 STEP = {"Bash": "description", "Read": "file_path", "Write": "file_path", "Edit": "file_path", "WebFetch": "url", "Skill": "skill", "Agent": "description", "Task": "description"}
-_director = None
+_director, _opening = None, asyncio.Lock()
 
 
 def shrink(path: str) -> str | None:
@@ -204,8 +204,9 @@ async def invoke(request: dict):
     op, id = request.get("op"), request.get("project", "")
     if not id.startswith("p-") or not id.replace("-", "").isalnum():
         return {"error": "bad project"}
-    if _director is None:
-        _director = await asyncio.to_thread(Director, id)
+    async with _opening:          # requests that arrive together during the start must share one director
+        if _director is None:
+            _director = await asyncio.to_thread(Director, id)
     d = _director
     if d.project.id != id:
         return {"error": "this session belongs to another project"}

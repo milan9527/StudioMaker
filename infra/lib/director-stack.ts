@@ -118,15 +118,18 @@ export class DirectorStack extends cdk.Stack {
     director.node.addDependency(role, ...mounts);
 
     // ---------- API ----------
-    const handler = new lambda.Function(this, 'Api', {
-      runtime: lambda.Runtime.PYTHON_3_13, architecture: lambda.Architecture.ARM_64, handler: 'handler.main', code: lambda.Code.fromAsset(path.join(__dirname, '../../director/api')),
-      memorySize: 512, timeout: cdk.Duration.seconds(29), logRetention: logs.RetentionDays.ONE_MONTH,
-      environment: { TABLE: table.tableName, RUNTIME: director.attrAgentRuntimeArn, MEDIA_BUCKET: mediaBucket },
-    });
-    table.grantReadWriteData(handler);
-    handler.addToRolePolicy(new iam.PolicyStatement({ actions: ['bedrock-agentcore:InvokeAgentRuntime', 'bedrock-agentcore:StopRuntimeSession'], resources: [director.attrAgentRuntimeArn, `${director.attrAgentRuntimeArn}/*`] }));
+    const code = { runtime: lambda.Runtime.PYTHON_3_13, architecture: lambda.Architecture.ARM_64, code: lambda.Code.fromAsset(path.join(__dirname, '../../director/api')), memorySize: 512, logRetention: logs.RetentionDays.ONE_MONTH };
+    const environment = { TABLE: table.tableName, RUNTIME: director.attrAgentRuntimeArn, MEDIA_BUCKET: mediaBucket };
+    // talks to the sessions: starting one takes longer than the page's request may last
+    const messenger = new lambda.Function(this, 'Session', { ...code, handler: 'handler.session', timeout: cdk.Duration.minutes(8), retryAttempts: 0, environment });
+    const handler = new lambda.Function(this, 'Api', { ...code, handler: 'handler.main', timeout: cdk.Duration.seconds(29), environment: { ...environment, SESSION: messenger.functionName } });
+    messenger.grantInvoke(handler);
+    for (const f of [messenger, handler]) {
+      table.grantReadWriteData(f);
+      f.addToRolePolicy(new iam.PolicyStatement({ actions: ['bedrock-agentcore:InvokeAgentRuntime', 'bedrock-agentcore:StopRuntimeSession'], resources: [director.attrAgentRuntimeArn, `${director.attrAgentRuntimeArn}/*`] }));
+    }
     handler.addToRolePolicy(new iam.PolicyStatement({ actions: ['s3:PutObject'], resources: [`${bucket}/media/director/*`] })); // reference pictures of the user
-    new events.Rule(this, 'Watch', { schedule: events.Schedule.rate(cdk.Duration.minutes(5)), targets: [new targets.LambdaFunction(handler)] }); // resumes projects whose session ended
+    new events.Rule(this, 'Watch', { schedule: events.Schedule.rate(cdk.Duration.minutes(5)), targets: [new targets.LambdaFunction(messenger)] }); // resumes projects whose session ended
     const api = new apigw.CfnApi(this, 'Http', { name: 'studiomaker-director', protocolType: 'HTTP',
       corsConfiguration: { allowOrigins: [siteUrl], allowHeaders: ['authorization', 'content-type'], allowMethods: ['GET', 'POST'], maxAge: 3600 } });
     const authorizer = new apigw.CfnAuthorizer(this, 'Users', { apiId: api.ref, name: 'cognito', authorizerType: 'JWT', identitySource: ['$request.header.Authorization'],

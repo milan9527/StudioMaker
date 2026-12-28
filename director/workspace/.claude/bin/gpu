@@ -3,6 +3,7 @@
 
   gpu up NAME [NAME ...]           start machines (about 1-2 min each, in parallel)
   gpu up --detach NAME ..          the same without waiting: write scripts meanwhile, then 'gpu wait NAME ..'. GPU types are sold out at times and it may take 5-10 minutes
+  gpu up --l40s NAME ..            only machines with 48 GB of GPU memory: needed for 'real.sh model' (the others have 24-32 GB); combines with --detach
   gpu run NAME 'COMMAND'           run a shell command there in the project folder and print its output; blocks until it ends (up to 50 min)
   gpu farm JOBS.txt NAME [NAME ..] every line of JOBS.txt is a command; the machines take the next one whenever they are free; failed lines are tried once more
   gpu ls | gpu down NAME.. | gpu down --all
@@ -42,7 +43,11 @@ mkdir -p $P $T; O=nfsvers=4.1,rsize=1048576,wsize=1048576,hard,timeo=600,retrans
 for ip in %(ips)s; do timeout 40 mount -t nfs4 -o $O $ip:/director/projects/%(id)s $P && timeout 40 mount -t nfs4 -o %(ro)s$O $ip:/director/tools $T && break; umount $P 2>/dev/null || true; done; mountpoint -q $P && mountpoint -q $T
 mkdir -p /tmp/w /lab; chmod 1777 /tmp/w; ln -sfn /tmp/w/tr /tr; ln -sfn /tmp/w/weights /lab/hf
 id p$U >/dev/null 2>&1 || useradd -m -u $U -s /bin/bash p$U; fi; nvidia-smi --query-gpu=name,memory.total --format=csv,noheader"""
-def up(n):
+def mount(pool, s):
+    c, o = raw(pool, s, SETUP % dict(uid=INFO["uid"], home=HOME, id=INFO["id"], ips=os.environ["EFS_IPS"].replace(",", " "), ro="" if os.environ.get("GPU_TOOLS_RW") else "ro,"), 600, False)
+    if c: raise RuntimeError("setup: " + o[-600:])
+    return o
+def up(n, only=()):
     if (BOX / n).exists():
         s = state(n)
         try:
@@ -51,20 +56,22 @@ def up(n):
         (BOX / n).unlink()
     end = time.time() + 2400
     while time.time() < end:
-        for pool in POOLS:
+        for pool in only or POOLS:
             s = f"dirgpu-{INFO['id'][:14]}-{n[:12]}-{uuid.uuid4().hex}"
             try:
                 rt.invoke_agent_runtime(agentRuntimeArn=POOLS[pool][0], runtimeSessionId=s, contentType="application/json", accept="application/json", payload=b'{"op":"status"}')["response"].read()
-                c, o = raw(pool, s, SETUP % dict(uid=INFO["uid"], home=HOME, id=INFO["id"], ips=os.environ["EFS_IPS"].replace(",", " "), ro="" if os.environ.get("GPU_TOOLS_RW") else "ro,"), 600, False)
-                if c: raise RuntimeError("setup: " + o[-600:])
+                o = mount(pool, s)
                 (BOX / n).write_text(json.dumps({"pool": pool, "session": s})); return print(n, "up:", o.strip().splitlines()[-1], flush=True)
             except Exception as e: print(n, pool, str(e)[:700], file=sys.stderr, flush=True); release(pool, s)
         time.sleep(20)
     raise SystemExit(f"{n}: no GPU available")
 def run(n, cmd, echo=True):
     s = state(n); user = "" if os.environ.get("GPU_ROOT") else f"exec setpriv --reuid={INFO['uid']} --regid={INFO['uid']} --clear-groups "
-    script = f"cd {HOME}; export HOME=/tmp/h{INFO['uid']} PROJECT={HOME} PH=/mnt/work/tools/ph TOOLS=/mnt/work/tools PYTHONPATH={HOME}/.claude/lib NVIDIA_VISIBLE_DEVICES=all LD_LIBRARY_PATH=/usr/lib64 PATH=/opt/blender:/usr/local/bin:/usr/bin:/bin; mkdir -p $HOME; chown {INFO['uid']} $HOME\n{user}bash -c \"$(echo {base64.b64encode(cmd.encode()).decode()} | base64 -d)\""
-    return raw(s["pool"], s["session"], script, 3000, echo)
+    script = f"mountpoint -q {HOME} || exit 97\ncd {HOME}; export HOME=/tmp/h{INFO['uid']} PROJECT={HOME} PH=/mnt/work/tools/ph TOOLS=/mnt/work/tools PYTHONPATH={HOME}/.claude/lib NVIDIA_VISIBLE_DEVICES=all LD_LIBRARY_PATH=/usr/lib64 PATH=/opt/blender:/usr/local/bin:/usr/bin:/bin; mkdir -p $HOME; chown {INFO['uid']} $HOME\n{user}bash -c \"$(echo {base64.b64encode(cmd.encode()).decode()} | base64 -d)\""
+    c, o = raw(s["pool"], s["session"], script, 3000, echo)
+    if c == 97 and not o.strip():          # after 20 idle minutes the machine was recycled: same name, empty disk, nothing mounted
+        print(n, "was recycled, mounting the project again", file=sys.stderr, flush=True); mount(s["pool"], s["session"]); c, o = raw(s["pool"], s["session"], script, 3000, echo)
+    return c, o
 def farm(file, ns):
     jobs = queue.Queue(); L = [l.strip() for l in open(file) if l.strip() and not l.startswith("#")]; [jobs.put((l, 0)) for l in L]; bad = []; done = [0]; lock = threading.Lock()
     def worker(n):
@@ -86,10 +93,11 @@ def farm(file, ns):
     if bad or not jobs.empty(): print("NOT DONE:", *bad, sep="\n  "); return 1
     return 0
 def main(a):
+    only = ("g6e",) if "--l40s" in a else (); a = [x for x in a if x != "--l40s"]
     if not a or a[0] not in ("up", "wait", "run", "farm", "ls", "down"): print(__doc__); return 0
     if a[:2] == ["up", "--detach"]:
         import subprocess
-        for n in a[2:]: subprocess.Popen([sys.executable, __file__, "up", n], stdout=open(HOME / f"work/gpu-{n}.log", "w"), stderr=subprocess.STDOUT, start_new_session=True)
+        for n in a[2:]: subprocess.Popen([sys.executable, __file__, "up", *(["--l40s"] if only else []), n], stdout=open(HOME / f"work/gpu-{n}.log", "w"), stderr=subprocess.STDOUT, start_new_session=True)
         print("starting", *a[2:])
     elif a[0] == "wait":
         end = time.time() + 2500
@@ -97,7 +105,7 @@ def main(a):
         for n in a[1:]: print((HOME / f"work/gpu-{n}.log").read_text().strip()[-300:] if (BOX / n).exists() else f"{n}: not up")
         return 0 if all((BOX / n).exists() for n in a[1:]) else 1
     elif a[0] == "up":
-        with cf.ThreadPoolExecutor(12) as x: list(x.map(up, a[1:]))
+        with cf.ThreadPoolExecutor(12) as x: list(x.map(lambda n: up(n, only), a[1:]))
     elif a[0] == "run": return run(a[1], a[2])[0]
     elif a[0] == "farm": return farm(a[1], a[2:])
     elif a[0] == "ls": [print(n, state(n)["pool"]) for n in names()]

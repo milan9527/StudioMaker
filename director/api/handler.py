@@ -1,4 +1,7 @@
-"""The page's API: who may see which project, and messages to its runtime session. Also called every five minutes to continue projects whose session has ended."""
+"""The page's API: who may see which project, and messages to its runtime session.
+
+A new session needs half a minute to start, longer than a page may wait. So the API answers at once and hands the message to a second function (same code,
+entry `session`), which also runs every five minutes to continue projects whose session has ended."""
 import base64
 import json
 import os
@@ -9,9 +12,11 @@ from decimal import Decimal
 import boto3
 from boto3.dynamodb.conditions import Attr, Key
 from botocore.config import Config
+from botocore.exceptions import ReadTimeoutError
 
 table = boto3.resource("dynamodb").Table(os.environ["TABLE"])
-runtime = boto3.client("bedrock-agentcore", config=Config(read_timeout=25, connect_timeout=5, retries={"total_max_attempts": 2}))
+runtime = boto3.client("bedrock-agentcore", config=Config(read_timeout=120, connect_timeout=5, retries={"total_max_attempts": 1}))
+functions = boto3.client("lambda")
 s3 = boto3.client("s3")
 MAX_ACTIVE = 3
 STALE = 420          # seconds without a sign of life while working
@@ -33,6 +38,29 @@ def call(project, op, **data):
     return json.loads(r["response"].read())
 
 
+def hand_over(project, op, **data):
+    """The project counts as working from now on, so that the page does not show an answered question again."""
+    table.update_item(Key={"pk": project, "sk": "meta"}, UpdateExpression="SET #s = :w, heartbeat = :t, questions = :n", ExpressionAttributeNames={"#s": "status"},
+                      ExpressionAttributeValues={":w": "working", ":t": Decimal(str(round(time.time(), 3))), ":n": None})
+    functions.invoke(FunctionName=os.environ["SESSION"], InvocationType="Event", Payload=json.dumps({"project": project, "op": op, "data": data}).encode())
+
+
+def session(event, context):
+    if event.get("source") == "aws.events":
+        return watch()
+    project, op, data = event["project"], event["op"], event["data"]
+    for attempt in range(3):
+        try:
+            return print(project, op, call(project, op, **data))
+        except Exception as e:
+            print("failed", project, op, repr(e)[:500])
+            if isinstance(e, ReadTimeoutError) and op not in ("start", "resume"):          # it may have arrived: words must not be delivered twice
+                return
+            time.sleep(5 * (attempt + 1))
+    log(project, "error", text="没有连上导演，请再发一条消息试试。")
+    table.update_item(Key={"pk": project, "sk": "meta"}, UpdateExpression="SET #s = :w", ExpressionAttributeNames={"#s": "status"}, ExpressionAttributeValues={":w": "waiting"})
+
+
 def log(project, kind, **data):
     """The user's own words, written before the runtime sees them. Its numbers go on from here."""
     last = table.query(KeyConditionExpression=Key("pk").eq(project) & Key("sk").begins_with("e#"), ScanIndexForward=False, Limit=1)["Items"]
@@ -42,12 +70,13 @@ def log(project, kind, **data):
 
 def watch():
     for meta in table.scan(FilterExpression=Attr("sk").eq("meta") & Attr("status").eq("working") & Attr("heartbeat").lt(Decimal(str(time.time() - STALE))))["Items"]:
-        print("resume", meta["pk"], call(meta["pk"], "resume"))
+        try:
+            print("resume", meta["pk"], call(meta["pk"], "resume"))
+        except Exception as e:          # the others must still get their turn
+            print("failed", meta["pk"], repr(e)[:500])
 
 
 def main(event, context):
-    if event.get("source") == "aws.events":
-        return watch()
     owner = event["requestContext"]["authorizer"]["jwt"]["claims"]["sub"]
     method, path = event["requestContext"]["http"]["method"], event["rawPath"].strip("/").split("/")
     query, body = event.get("queryStringParameters") or {}, json.loads(event.get("body") or "{}")
@@ -64,7 +93,7 @@ def main(event, context):
         table.put_item(Item={"pk": id, "sk": "meta", "owner": owner, "created": Decimal(str(round(time.time(), 3))), "title": text[:40], "status": "working", "heartbeat": Decimal(str(round(time.time(), 3))),
                              "mode": "drama" if body.get("mode") == "drama" else "video", "auto": bool(body.get("auto"))})
         log(id, "user", text=text)
-        call(id, "start", text=text)
+        hand_over(id, "start", text=text)
         return reply({"id": id}, 201)
     if len(path) < 2 or path[0] != "projects":
         return reply({"error": "not found"}, 404)
@@ -95,10 +124,12 @@ def main(event, context):
     if action == "message":
         text = str(body.get("text") or "")[:6000]
         log(id, "user", text=text)
-        return reply(call(id, "message", text=text))
+        hand_over(id, "message", text=text)
+        return reply({"status": "working"})
     if action == "answer":
         log(id, "answer", answers=body.get("answers") or {}, text=str(body.get("text") or ""))
-        return reply(call(id, "answer", answers=body.get("answers"), text=body.get("text")))
+        hand_over(id, "answer", answers=body.get("answers"), text=body.get("text"))
+        return reply({"status": "working"})
     if action == "stop":
         return reply(call(id, "stop"))
     return reply({"error": "not found"}, 404)

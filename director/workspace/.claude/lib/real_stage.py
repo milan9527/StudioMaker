@@ -21,11 +21,18 @@ for p in C["people"]:
     g = dict(__name__="person", D=f"{D0}/{p['id']}", TAKE=f"{D0}/{p['id']}", FPS=FPS, s=s, PLACE=p["place"], FLOOR=FLOOR, cam=cam); exec(code, g); WHO[p["id"]] = g; q = C.get("light", {}).get(p["id"], {})
     for l in [*g["KEY"], g["SOFT"], *g["RIM"]]: l.data.energy *= q.get("light_gain", 1.); l.data.color = [x * y for x, y in zip(l.data.color, q.get("light_tint", (1, 1, 1)))]
     print("built", p["id"], flush=True)
+LIVE = {"bpy": bpy, "math": math, "Vector": Vector}
+if C.get("live"): exec(open(C["live"]).read(), LIVE)          # defines live(i): what moves in the set at frame i (rain, flames, curtains)
+for o in s.objects:
+    if o.name in C.get("hide", []) or o.name.split(".")[0] in C.get("hide", []): o.hide_render = True
+if C.get("extra"): exec(open(C["extra"]).read())          # corrections of the people themselves, with everything of this file in reach (WHO, s, cam); may define after_pose(i)
 N = C["frames"]; ease = lambda u: u * u * (3 - 2 * u)
 def frame(i):
     t = i / FPS; k = max(j for j, x in enumerate(C["shots"]) if x["t"] <= t + 1e-6); S = C["shots"][k]; e = C["shots"][k + 1]["t"] if k + 1 < len(C["shots"]) else N / FPS; u = ease(min(max((t - S["t"]) / (e - S["t"]), 0), 1)); mix = lambda key: Vector(S[key]).lerp(Vector(S.get(key + "2", S[key])), u)
     p, q = mix("from"), mix("to"); d = (q - p).normalized(); cam.location = p; cam.rotation_euler = d.to_track_quat("-Z", "Y").to_euler(); cam.data.lens = S["lens"]; cam.data.dof.aperture_fstop = S.get("fstop", 2.8); bpy.context.view_layer.update()
     for g in WHO.values(): g["pose"](min(i, g["n"] - 1))
+    if "live" in LIVE: LIVE["live"](i)
+    if "after_pose" in globals(): after_pose(i)
     f = WHO[S["focus"]]["eyes"]() if S.get("focus") in WHO else q; cam.data.dof.focus_distance = max((f - p).dot(d), .2)
 for i in [int(float(x) * FPS) for x in MODE[7:].split(",")] if MODE.startswith("stills") else range(*map(int, MODE[5:].split("-"))):
     if i < N: frame(i); s.render.filepath = f"{O}/f{i:04d}.png"; bpy.ops.render.render(write_still=True); print("FRAME", i, flush=True)
