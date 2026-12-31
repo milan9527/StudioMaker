@@ -126,3 +126,18 @@ export function createFeed({ box, answer, model, problem, choose = () => {}, boa
     add: (events, status) => events.forEach((e, i) => draw(e, (e.kind === "ask" || e.kind === "sources") && !e.auto && status === "asking" && !events.slice(i + 1).some((x) => x.kind === "answer"))),
   };
 }
+
+/** Asks the API of the director. An answer that breaks off on the way is no answer: questions are asked again, orders are not, because they may have arrived. */
+export async function request(url, body, token) {
+  for (let tries = 0; ; tries++) {
+    let r, data, broken;
+    try {
+      r = await fetch(url, { method: body ? "POST" : "GET", headers: { Authorization: `Bearer ${await token()}`, ...(body && { "Content-Type": "application/json" }) }, body: body && JSON.stringify(body), signal: AbortSignal.timeout(30000) });
+      data = await r.json().catch((e) => { if (r.ok) throw e; return {}; });
+    } catch { broken = true; }
+    if (!broken && r.ok) return data;
+    if (!body && tries < 2 && (broken || r.status >= 500)) { await new Promise((done) => setTimeout(done, 700 * (tries + 1))); continue; }
+    if (broken) throw Object.assign(new Error(body ? "网络断了一下，没有收到回应。请先看看是否已经生效，没有再试一次" : "网络断了一下，正在重新连接"), { broken });
+    throw Object.assign(new Error(data.error || "没有成功，请稍后重试"), { broken: r.status >= 500 });
+  }
+}

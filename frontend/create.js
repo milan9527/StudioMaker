@@ -1,6 +1,6 @@
 // 自由创作: a conversation with the creation agent, everything it makes on the stage beside it. The API keeps what lasts (events); the live line (WebSocket) brings words while they are written.
 import { createBoard } from "/board.js";
-import { make, media, question, sources, upload } from "/conversation.js";
+import { make, media, question, request, sources, upload } from "/conversation.js";
 import { markdown } from "/skills.js";
 import { createKit } from "/create-kit.js";
 import { createStage } from "/create-stage.js";
@@ -20,12 +20,7 @@ async function token() {
   localStorage.setItem(KEY, JSON.stringify({ ...t, ...n, expires_at: Date.now() + n.expires_in * 1000 }));
   return n.access_token;
 }
-async function api(path, body) {
-  const r = await fetch(`${BASE}/${path}`, { method: body ? "POST" : "GET", headers: { Authorization: `Bearer ${await token()}`, ...(body && { "Content-Type": "application/json" }) }, body: body && JSON.stringify(body), signal: AbortSignal.timeout(30000) });
-  const data = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(data.error || "没有成功，请重试");
-  return data;
-}
+const api = (path, body) => request(`${BASE}/${path}`, body, token);
 const problem = (text) => { $("problem").textContent = text || ""; };
 
 // ---------------------------------------------------------------- state
@@ -79,9 +74,14 @@ async function catchUp() {
   try {
     const { meta, events } = await api(`projects/${p.id}?after=${p.after}`);
     if (p !== P) return;
+    if (p.lost) { p.lost = false; problem(""); }
     p.meta = meta; add(events); state();
     if (events.length >= 600) return catchUp();
-  } catch (e) { if (p === P) problem(e.message); }
+  } catch (e) {
+    if (p !== P) return;
+    problem(e.message);
+    if (e.broken) { p.lost = true; clearTimeout(p.again); p.again = setTimeout(() => { if (p === P) catchUp(); }, 5000); }
+  }
 }
 setInterval(() => { if (P && active() && !P.socket && !document.hidden) { catchUp(); listen(); } }, 6000);
 

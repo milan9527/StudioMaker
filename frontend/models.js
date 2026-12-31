@@ -1,5 +1,5 @@
 // The model library (buildings, scenes, props, creatures) and the workbench, where a model is made in a conversation. Talks to the API of the director.
-import { STATES, createFeed, make, upload } from "/conversation.js";
+import { STATES, createFeed, make, request, upload } from "/conversation.js";
 
 export const KINDS = { building: "建筑", scene: "场景", prop: "道具", nature: "动植物", sculpture: "雕塑" };
 const NAMES = { ...KINDS, person: "人物" };          // people are made on the other half of the library
@@ -12,10 +12,7 @@ export function createModelStudio({ esc, toast, token }) {
 
   async function api(path, body) {
     if (!await available()) throw new Error("建模服务暂时连不上，请稍后重试");
-    const r = await fetch(`${M.base}/${path}`, { method: body ? "POST" : "GET", headers: { Authorization: `Bearer ${await token()}`, ...(body && { "Content-Type": "application/json" }) }, body: body && JSON.stringify(body), signal: AbortSignal.timeout(30000) });
-    const data = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(data.error || "请求失败，请稍后重试");
-    return data;
+    return request(`${M.base}/${path}`, body, token);
   }
   /** Where the director's API is; false on sites without it. */
   async function available() {

@@ -1,6 +1,6 @@
 // The director page: start a project, follow it, answer questions, talk to it. Uses the sign-in of the studio.
 import { createBoard } from "/board.js";
-import { STATES, createFeed, make, upload } from "/conversation.js";
+import { STATES, createFeed, make, request, upload } from "/conversation.js";
 
 const $ = (id) => document.getElementById(id);
 const KEY = "studiomaker_tokens";
@@ -18,12 +18,7 @@ async function token() {
   localStorage.setItem(KEY, JSON.stringify({ ...t, ...n, expires_at: Date.now() + n.expires_in * 1000 }));
   return n.access_token;
 }
-async function api(path, body) {
-  const r = await fetch(`${BASE}/${path}`, { method: body ? "POST" : "GET", headers: { Authorization: `Bearer ${await token()}`, ...(body && { "Content-Type": "application/json" }) }, body: body && JSON.stringify(body), signal: AbortSignal.timeout(30000) });
-  const data = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(data.error || "请求失败，请稍后重试");
-  return data;
-}
+const api = (path, body) => request(`${BASE}/${path}`, body, token);
 
 let current = null, after = 0, timer = null, generation = 0;
 const feed = createFeed({ box: $("feed"), problem: (t) => { $("status").textContent = t; }, answer: (answers) => send("answer", { answers }), choose: (sources, text) => send("answer", { sources, text }), model: savedModel,
