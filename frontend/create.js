@@ -286,9 +286,9 @@ async function ideas() {
   const flows = await kit.ways();
   $("ideas").replaceChildren(make("h2", { textContent: "也可以按一个现成的流程来做" }), ...flows.map((f) => { const b = make("button", { type: "button", onclick: async () => { if ((draft.flow?.id || draft.flow?.name) === (f.id || f.name)) draft.flow = draft.team = null; else if (f.roles?.length) { const c = await kit.flows(f, null); if (c) { draft.flow = c.flow; draft.team = c.team; } } else { draft.flow = f; draft.team = null; } chips(); $("words").focus(); } }, make("b", { textContent: f.title }), make("span", { textContent: f.summary })); b.dataset.id = f.id || f.name; b.setAttribute("aria-pressed", "false"); return b; }));
 }
+const wanted = new URLSearchParams(location.search);          // brought along from 经验库 or 模型库; open() tidies the address
 await open(location.hash.slice(1) || null);
 ideas().catch(() => {});
-const wanted = new URLSearchParams(location.search);
 if (!P && wanted.get("flow")) kit.ways().then((all) => { const f = all.find((x) => x.name === wanted.get("flow")); if (f) { draft.flow = f; chips(); } });
 if (!P && wanted.get("skill")) fetch("/skills.json").then((r) => r.json()).then(({ skills }) => { const s = skills.find((x) => x.name === wanted.get("skill")); if (!s) return; if (s.flow) return kit.ways().then((all) => { draft.flow = all.find((f) => f.name === s.name); chips(); }); $("words").value = `（用经验「${s.title}」${s.name}）\n`; grow(); $("words").focus(); }).catch(() => {});
 if (!P && wanted.get("models")) api("models").then(({ own, public: open }) => { draft.models = [...own, ...open].filter((m, i, a) => wanted.get("models").split(",").includes(m.pk) && a.findIndex((x) => x.pk === m.pk) === i).map((m) => ({ id: m.pk, title: m.title })); chips(); }).catch(() => {});
