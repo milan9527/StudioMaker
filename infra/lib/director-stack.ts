@@ -13,7 +13,7 @@ import * as lambda from 'aws-cdk-lib/aws-lambda';
 import * as logs from 'aws-cdk-lib/aws-logs';
 import { Construct } from 'constructs';
 
-const POOLS = ['g6e', 'g7', 'g5', 'g6'];
+const POOLS: Record<string, string[]> = { g6e: ['g6e.2xlarge', 'g6e.4xlarge'], g7: ['g7.2xlarge', 'g7e.2xlarge'], g5: ['g5.2xlarge', 'g5.4xlarge'], g6: ['g6.2xlarge', 'g6.4xlarge'] }; // tried in this order
 
 /**
  * The director: an agent (Claude Agent SDK) that researches, models, films and cuts a video on its own and talks with the user meanwhile.
@@ -39,7 +39,7 @@ export class DirectorStack extends cdk.Stack {
     const userPoolId = parameter('UserPoolId');
     const clientId = parameter('UserPoolClientId');
     const siteUrl = parameter('SiteUrl');
-    const capacities = Object.fromEntries(POOLS.map((pool) => [pool, parameter(`Capacity${pool}`)]));
+    const renderSubnetIds = list('RenderSubnetIds', 'List<AWS::EC2::Subnet::Id>'); // the zones of the main stack's GPUs: types run out zone by zone
     const ttsRuntimes = `arn:aws:bedrock-agentcore:${this.region}:${this.account}:runtime/studiomaker_tts_*`;
 
     // ---------- Project storage ----------
@@ -76,16 +76,30 @@ export class DirectorStack extends cdk.Stack {
       new iam.PolicyStatement({ actions: ['ecr:BatchGetImage', 'ecr:GetDownloadUrlForLayer', 'ecr:BatchCheckLayerAvailability'], resources: [`arn:aws:ecr:${this.region}:${this.account}:repository/cdk-hnb659fds-container-assets-${this.account}-${this.region}`] })];
     const gpuRole = new iam.Role(this, 'GpuRole', { assumedBy: agentCore }); // the GPU container itself needs no AWS service
     [...logging, ...pull].forEach((s) => gpuRole.addToPolicy(s));
-    const gpus = POOLS.map((pool) => {
+    // Machines of their own, with a larger disk than those of the main stack: models for pictures, sculptures and people (15-31 GB each) lie on it side by side.
+    // A change of the disk replaces the provider and needs another name, because the old one goes last.
+    const operatorRole = new iam.Role(this, 'GpuOperatorRole', { assumedBy: agentCore, managedPolicies: [iam.ManagedPolicy.fromAwsManagedPolicyName('BedrockAgentCoreRuntimeInstancesOperatorRolePolicy')] });
+    const gpus = Object.entries(POOLS).map(([pool, allowedInstanceTypes]) => {
+      const capacity = new agentcore.CfnCapacityProvider(this, `Capacity-${pool}`, {
+        name: `studiomaker_director_${pool}_200`, permissionsConfiguration: { capacityProviderOperatorRoleArn: operatorRole.roleArn },
+        computeConfiguration: { ec2Configuration: {
+          launchTemplateSource: { launchParameters: { operatingSystem: 'LINUX_X86_64', instanceRequirements: { allowedInstanceTypes } } },
+          vpcConfiguration: { subnets: renderSubnetIds, securityGroups: [renderGroupId] },
+          rootVolume: { volumeType: 'gp3', freeSpaceGiB: 200, throughput: 500, iops: 6000, encrypted: true },
+          lifecycleConfiguration: { idleInstanceTimeout: 900, maxLifetime: 28800 },
+        } },
+      });
+      capacity.node.addDependency(operatorRole);
+      const capacityArn = agentcore.CfnCapacityProvider.arnForCapacityProvider(capacity);
       const runtime = new agentcore.CfnRuntime(this, `Gpu-${pool}`, {
         agentRuntimeName: `studiomaker_director_gpu_${pool}`, roleArn: gpuRole.roleArn, protocolConfiguration: 'HTTP',
         agentRuntimeArtifact: { containerConfiguration: { containerUri: renderImage } },
-        capacityProviderConfiguration: { capacityProviderArn: capacities[pool] },
+        capacityProviderConfiguration: { capacityProviderArn: capacityArn },
         lifecycleConfiguration: { idleRuntimeSessionTimeout: 1200, maxLifetime: 28800 },
       });
       runtime.addPropertyOverride('CapacityProviderConfiguration.OperatingSystemConfiguration', { Linux: { PrivilegeMode: 'PRIVILEGED' } });
       runtime.node.addDependency(gpuRole);
-      return `${pool}=${runtime.attrAgentRuntimeArn}=${capacities[pool]}`;
+      return `${pool}=${runtime.attrAgentRuntimeArn}=${capacityArn}`;
     });
 
     // ---------- The director ----------
@@ -101,7 +115,7 @@ export class DirectorStack extends cdk.Stack {
       new iam.PolicyStatement({ actions: ['bedrock-agentcore:InvokeWebSearch'], resources: [`arn:aws:bedrock-agentcore:${this.region}:aws:tool/web-search.v1`] }),
       new iam.PolicyStatement({ actions: ['bedrock-agentcore:InvokeAgentRuntime', 'bedrock-agentcore:InvokeAgentRuntimeCommand'],
         resources: [`arn:aws:bedrock-agentcore:${this.region}:${this.account}:runtime/studiomaker_director_gpu_*`, ttsRuntimes] }),
-      new iam.PolicyStatement({ actions: ['bedrock-agentcore:DeleteCapacityProviderSession'], resources: [`arn:aws:bedrock-agentcore:${this.region}:${this.account}:capacity-provider/studiomaker_render_*`] }),
+      new iam.PolicyStatement({ actions: ['bedrock-agentcore:DeleteCapacityProviderSession'], resources: [`arn:aws:bedrock-agentcore:${this.region}:${this.account}:capacity-provider/studiomaker_render_*`, `arn:aws:bedrock-agentcore:${this.region}:${this.account}:capacity-provider/studiomaker_director_*`] }),
       new iam.PolicyStatement({ actions: ['s3:GetObject', 's3:PutObject'], resources: [`${bucket}/media/director/${session}/*`, `${bucket}/work/director/${session}/*`] }),
       new iam.PolicyStatement({ actions: ['s3:GetObject'], resources: [`${bucket}/director-assets/*`, `${bucket}/media/models/*`] }), // library models: their random ids are only told to projects that may use them
       new iam.PolicyStatement({ actions: ['dynamodb:PutItem', 'dynamodb:GetItem', 'dynamodb:UpdateItem', 'dynamodb:Query'], resources: [table.tableArn],

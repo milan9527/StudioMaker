@@ -10,6 +10,7 @@ for p in g6 g5 g7 g6e; do
   c=$(tr '\t' '\n' <<< "$CAPS" | grep "render_$p-"); t=$(ids AWS::BedrockAgentCore::Runtime TtsRuntime$p | tr '\t' '\n' | grep "tts_$p-")
   TTS="$TTS,arn:aws:bedrock-agentcore:$R:$A:runtime/$t=${c##*/}"; declare "C_$p=$c"
 done
+ZONES=$(echo $(ids AWS::EC2::Subnet VpcprivateSubnet) $(ids AWS::EC2::Subnet RenderSubnet) | tr ' ' ',')
 r=$(ids AWS::BedrockAgentCore::Runtime RenderRuntimeg6e | tr '\t' '\n' | grep g6e-)
 IMAGE=$(aws bedrock-agentcore-control get-agent-runtime --region $R --agent-runtime-id "$r" --query agentRuntimeArtifact.containerConfiguration.containerUri --output text)
 DOMAIN=$(aws cloudfront get-distribution --id "$(ids AWS::CloudFront::Distribution Distribution)" --query Distribution.DomainName --output text)
@@ -17,8 +18,7 @@ npx cdk deploy StudioMaker-Director --exclusively --require-approval never \
   --parameters VpcId=$(ids AWS::EC2::VPC Vpc) --parameters SubnetIds="$(ids AWS::EC2::Subnet VpcprivateSubnet1),$(ids AWS::EC2::Subnet VpcprivateSubnet2)" \
   --parameters RenderSecurityGroupId=$(ids AWS::EC2::SecurityGroup RenderSecurityGroup) --parameters MediaBucket=$(ids AWS::S3::Bucket MediaBucket) --parameters SeriesTable=$(ids AWS::DynamoDB::GlobalTable SeriesTable) \
   --parameters RenderImageUri=$IMAGE --parameters TtsPools="${TTS#,}" --parameters SiteUrl=https://$DOMAIN \
-  --parameters UserPoolId=$(ids AWS::Cognito::UserPool UserPool) --parameters UserPoolClientId=$(ids AWS::Cognito::UserPoolClient UserPool) \
-  --parameters Capacityg6e=$C_g6e --parameters Capacityg7=$C_g7 --parameters Capacityg5=$C_g5 --parameters Capacityg6=$C_g6 "$@"
+  --parameters UserPoolId=$(ids AWS::Cognito::UserPool UserPool) --parameters UserPoolClientId=$(ids AWS::Cognito::UserPoolClient UserPool) --parameters RenderSubnetIds=$ZONES "$@"
 # the page (part of the frontend of the main stack; put there now without deploying that stack)
 API=$(aws cloudformation describe-stacks --region $R --stack-name StudioMaker-Director --query "Stacks[0].Outputs[?OutputKey=='ApiUrl'].OutputValue | [0]" --output text)
 SITE=$(ids AWS::S3::Bucket SiteBucket)
