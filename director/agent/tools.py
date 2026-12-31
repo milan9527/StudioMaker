@@ -5,6 +5,8 @@ import json
 import mimetypes
 import os
 import re
+import tarfile
+import tempfile
 import time
 import urllib.error
 import urllib.parse
@@ -264,4 +266,32 @@ def server(project, home: Path):
         project.set(title=a["title"], video=video, thumbnail=thumb, published=time.time())
         return _text("published")
 
-    return create_sdk_mcp_server("studio", tools=[web_search, duckduckgo, commons_images, search_archives, propose_sources, save_reference, show_user, save_model, show_board, publish])
+    @tool("save_reusable", "Offer the user a way of working from this project for their toolbox, where every later project can use it. First write .claude/skills/NAME/SKILL.md (skill make-reusable) with all scripts and files it needs beside it. "
+          "flow: the whole way from idea to film; skill: how to do one thing; template: a flow together with the scenes, styles, sounds of this film, to be filled with new content.",
+          {"type": "object", "properties": {"name": {"type": "string", "description": "folder in .claude/skills"}, "type": {"type": "string", "enum": ["flow", "skill", "template"]}, "title": {"type": "string", "description": "in the user's language, up to 20 characters"},
+           "summary": {"type": "string", "description": "in the user's language, one or two sentences: what it is good for and what one has to give it"}}, "required": ["name", "type", "title", "summary"]})
+    async def save_reusable(a):
+        name = a["name"]
+        folder = home / ".claude/skills" / name
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_\-]{0,47}", name) or not (folder / "SKILL.md").is_file():
+            return _fail("no .claude/skills/NAME/SKILL.md (latin letters, digits, - and _)")
+        files = [f for f in sorted(folder.rglob("*")) if f.is_file() and not f.is_symlink() and "__pycache__" not in f.parts]
+        size = sum(f.stat().st_size for f in files)
+        if size > 200_000_000 or len(files) > 600:
+            return _fail(f"{size // 2**20} MB in {len(files)} files: at most 200 MB and 600 files. Leave out what can be made again")
+        body = (folder / "SKILL.md").read_text()
+        if len(body) > 60_000 or not re.match(r"---\nname: " + re.escape(name) + r"\ndescription: .+", body):
+            return _fail("SKILL.md must begin with ---, name: NAME, description: ... and have at most 60000 characters")
+        with tempfile.NamedTemporaryFile(suffix=".tgz") as t:
+            def pack():
+                with tarfile.open(t.name, "w:gz") as archive:
+                    for f in files:
+                        archive.add(f, str(f.relative_to(folder)))
+                key = f"work/director/{project.id}/kit-{int(time.time() * 1000)}.tgz"
+                _s3.upload_file(t.name, BUCKET, key)
+                return key
+            key = await asyncio.to_thread(pack)
+        project.event("kit", name=name, type=a["type"], title=a["title"][:40], summary=a["summary"][:400], body=body, pack=key, size=size, files=[{"path": str(f.relative_to(folder)), "size": f.stat().st_size} for f in files][:200])
+        return _text("offered; the user puts it into the toolbox with one click")
+
+    return create_sdk_mcp_server("studio", tools=[web_search, duckduckgo, commons_images, search_archives, propose_sources, save_reference, show_user, save_model, show_board, publish, *([save_reusable] if project.meta.get("mode") == "free" else [])])

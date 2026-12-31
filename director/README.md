@@ -13,6 +13,20 @@
 | GPU 工具 | `director/tools/` | 图像、雕塑粗坯、写实人物（`real.sh`）、素材，装在 EFS 上 |
 | 基础设施 | `infra/lib/director-stack.ts` | 独立的栈，只引用主栈的网络、GPU 容量池、用户池和媒体桶 |
 
+## 自由创作
+
+像用 Claude Code 一样和智能体对话来做视频、短剧和任何画面。页面 `frontend/create.html`，项目 `mode: "free"`，跑在单独的 AgentCore Runtime `studiomaker_creator` 上（和导演共用镜像、EFS、GPU 和数据表）。
+
+| 部分 | 位置 | 说明 |
+|---|---|---|
+| 智能体 | `agent/creator.py`、`agent/prompt-free.md` | 继承 `server.py` 的 `Director`。没有固定阶段；长任务放到后台，所以渲染时也能对话；可以中断、插话、续聊 |
+| 实时线路 | `agent/live.py`，运行时的 `/ws` | 逐字输出、每一步的命令和结果、新文件的小图、渲染帧数。API 检查归属后签发一次性地址，浏览器直连；断了就回到轮询 API |
+| 工具箱 | `api/kit.py` | 用户自己的流程、技能、模版（都是 Claude Code 技能格式）和外接工具（MCP）。文件存在 `kit/`（不对外），用到项目时复制进该会话的目录 |
+| 流程和团队 | `workspace/.claude/skills/*` | 流程就是 skill。文件夹里有 `agents/*.md` 的流程带一个团队，页面上可以勾选角色，每个角色是一个子代理（见 `team-production`） |
+| 复用 | 工具 `save_reusable`，skill `make-reusable` | 把做成的一次整理成流程、技能或模版，用户点一下就进工具箱 |
+
+本地开发：智能体、API 和页面都能在一台机器上连着真的模型跑，只把表和桶换成本地文件；离线测试在 `backend/tests/test_creator.py`、`test_free.py`。
+
 ## 模型库和工作台
 
 - 建模项目（`mode: "model"`）和拍片项目用同一套 API、会话和 GPU，换一份提示（`agent/prompt-model.md`）和流程（skill `model-bench`）。页面在主站：`frontend/models.js`、`viewer.js`、`conversation.js`（和导演页面共用）。

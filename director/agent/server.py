@@ -1,6 +1,7 @@
 """The director's runtime: one microVM per project. Keeps an agent session alive, passes messages between it and the user, and picks up where it stopped.
 
 POST /invocations {"op": "start" | "message" | "answer" | "resume" | "stop" | "status", "project": id, ...} returns at once; everything that happens goes to DynamoDB as events.
+Projects in mode "free" are led by creator.py and have a live line to the page as well (/ws, live.py).
 /ping says HealthyBusy while the agent works, so the session lives; while it waits for the user the session may end, and the next message continues the project from EFS.
 """
 import asyncio
@@ -17,7 +18,7 @@ import uuid
 from pathlib import Path
 
 from claude_agent_sdk import (AssistantMessage, ClaudeAgentOptions, ClaudeSDKClient, HookMatcher, PermissionResultAllow, PermissionResultDeny, ResultMessage, TextBlock, ToolUseBlock)
-from fastapi import FastAPI
+from fastapi import FastAPI, WebSocket
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("director")
@@ -196,7 +197,7 @@ class Director:
     async def _beat(self):
         while True:
             await asyncio.sleep(60)
-            if self.busy:
+            if self.busy or getattr(self, "tasks", None):
                 await asyncio.to_thread(self.project.set, heartbeat=time.time())
 
     async def _handle(self, message) -> None:
@@ -208,25 +209,37 @@ class Director:
                 elif isinstance(block, ToolUseBlock) and block.name != "AskUserQuestion":
                     detail = str(block.input.get(STEP.get(block.name, ""), "") or block.input.get("query") or block.input.get("name") or "")
                     self.project.event("step", tool=block.name.split("__")[-1], text=detail.replace(str(self.home) + "/", "")[:240], sub=bool(message.parent_tool_use_id))
+        self._session(message)
+        if isinstance(message, ResultMessage):
+            await self._result(message)
+
+    def _session(self, message) -> None:
         session = getattr(message, "session_id", None) or (getattr(message, "data", None) or {}).get("session_id")
         if session and session != self.project.meta.get("session"):
             before = {"cost_before": self.project.meta.get("cost") or 0} if self.project.meta.get("session") else {}          # another conversation counts from zero again
             self.project.set(session=session, **before)
-        if isinstance(message, ResultMessage):
-            done = bool(self.project.meta.get("published"))
-            cost = round((self.project.meta.get("cost_before") or 0) + (message.total_cost_usd or 0), 2)          # the total of a conversation goes on when it is resumed
-            self.project.set(cost=cost)
-            if message.is_error:
-                self.project.event("error", text=str(message.result)[:600])
-            if not done and self.project.meta.get("auto") and self.nudges < MAX_NUDGES:
-                self.nudges += 1
-                await asyncio.sleep(20 if message.is_error else 1)
-                await self.client.query(NUDGE)
-                return
+
+    async def _result(self, message) -> None:
+        done = bool(self.project.meta.get("published"))
+        cost = round((self.project.meta.get("cost_before") or 0) + (message.total_cost_usd or 0), 2)          # the total of a conversation goes on when it is resumed
+        self.project.set(cost=cost)
+        if message.is_error:
+            self.project.event("error", text=str(message.result)[:600])
+        if not done and self.project.meta.get("auto") and self.nudges < MAX_NUDGES:
+            self.nudges += 1
+            await asyncio.sleep(20 if message.is_error else 1)
+            await self.client.query(NUDGE)
+            return
+        self.busy = False
+        self.project.set(status="done" if done else "waiting")
+        if done:
+            await asyncio.to_thread(subprocess.run, ["gpu", "down", "--all"], cwd=self.home, env={**os.environ, "PROJECT": str(self.home), "PATH": f"{self.home}/.claude/bin:/usr/local/bin:/usr/bin:/bin"}, capture_output=True)
+
+    async def stop(self) -> None:
+        if self.client:
+            await self.client.interrupt()
             self.busy = False
-            self.project.set(status="done" if done else "waiting")
-            if done:
-                await asyncio.to_thread(subprocess.run, ["gpu", "down", "--all"], cwd=self.home, env={**os.environ, "PROJECT": str(self.home), "PATH": f"{self.home}/.claude/bin:/usr/local/bin:/usr/bin:/bin"}, capture_output=True)
+            self.project.set(status="waiting")
 
     async def send(self, text: str) -> None:
         self.nudges = 0
@@ -242,21 +255,43 @@ class Director:
 
 @app.get("/ping")
 async def ping():
-    return {"status": "HealthyBusy" if _director and _director.busy else "Healthy"}
+    return {"status": "HealthyBusy" if _director and (_director.busy or getattr(_director, "tasks", None)) else "Healthy"}
+
+
+async def open_director(id: str):
+    """The one director of this session. Requests that arrive together during the start must share it."""
+    global _director
+    if not id.startswith("p-") or not id.replace("-", "").isalnum():
+        return None
+    async with _opening:
+        if _director is None:
+            from store import Project
+            free = (await asyncio.to_thread(Project, id)).meta.get("mode") == "free"
+            from creator import Creator
+            _director = await asyncio.to_thread(Creator if free else Director, id)
+            if free:
+                from live import Line
+                _director.line = Line(_director)
+    return _director if _director.project.id == id else None
+
+
+@app.websocket("/ws")
+async def live(socket: WebSocket):
+    """The page's live line. Who may open it is decided by the API, which signs the address for one session."""
+    await socket.accept()
+    d = await open_director(socket.headers.get("x-amzn-bedrock-agentcore-runtime-session-id") or os.environ.get("LOCAL_PROJECT", ""))
+    if d is None or not getattr(d, "line", None):
+        return await socket.close(1008)
+    await d.line.serve(socket)
 
 
 @app.post("/invocations")
 async def invoke(request: dict):
-    global _director
-    op, id = request.get("op"), request.get("project", "")
-    if not id.startswith("p-") or not id.replace("-", "").isalnum():
-        return {"error": "bad project"}
-    async with _opening:          # requests that arrive together during the start must share one director
-        if _director is None:
-            _director = await asyncio.to_thread(Director, id)
-    d = _director
-    if d.project.id != id:
-        return {"error": "this session belongs to another project"}
+    op, d = request.get("op"), await open_director(str(request.get("project") or ""))
+    if d is None:
+        return {"error": "no such project in this session"}
+    if hasattr(d, "refresh") and request.get("refresh"):
+        await d.refresh()
     if op == "start":
         if not d.client and not d.loop:
             d.loop = asyncio.create_task(d.run(request["text"]))
@@ -271,8 +306,6 @@ async def invoke(request: dict):
     elif op == "resume":
         if not d.client and (d.loop is None or d.loop.done()):
             d.loop = asyncio.create_task(d.run("（运行环境重启过，文件都还在。请从停下的地方继续。GPU 会话已经结束，需要时重新启动。）"))
-    elif op == "stop" and d.client:
-        await d.client.interrupt()
-        d.busy = False
-        d.project.set(status="waiting")
+    elif op == "stop":
+        await d.stop()
     return {"busy": d.busy, "status": d.project.meta.get("status")}

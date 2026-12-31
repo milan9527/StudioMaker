@@ -39,7 +39,7 @@ export function createSkillLibrary({ esc }) {
     if (!name) return home();
     if (!s) { location.hash = "#/skills"; return; }
     $("skillTitle").textContent = s.title; $("skillSummary").textContent = s.summary;
-    $("skillUse").href = `/director.html?skill=${encodeURIComponent(s.name)}`;
+    $("skillUse").href = `/create.html?skill=${encodeURIComponent(s.name)}`;
     $("skillInfo").textContent = [s.group, s.from && `来自《${s.from.replaceAll("、", "》《")}》`, s.tools.length && `附带脚本 ${s.tools.join("、")}`].filter(Boolean).join(" · ");
     $("skillBody").innerHTML = (s.cover ? `<img class="skill-cover" src="${esc(s.cover)}" alt="">` : "") + markdown(s.body, esc);
     $("view-skills").scrollTop = 0;

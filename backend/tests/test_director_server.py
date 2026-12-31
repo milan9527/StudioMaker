@@ -13,7 +13,7 @@ from unittest.mock import patch
 
 AGENT = str(Path(__file__).parents[2] / "director/agent")
 sdk = types.ModuleType("claude_agent_sdk")          # not installed here
-for name in "AssistantMessage ClaudeAgentOptions ClaudeSDKClient HookMatcher PermissionResultAllow PermissionResultDeny ResultMessage TextBlock ToolUseBlock".split():
+for name in "AssistantMessage ClaudeAgentOptions ClaudeSDKClient HookMatcher PermissionResultAllow PermissionResultDeny ResultMessage TextBlock ToolUseBlock AgentDefinition StreamEvent SystemMessage ToolResultBlock UserMessage".split():
     setattr(sdk, name, type(name, (), {}))
 with patch.dict(sys.modules, {"claude_agent_sdk": sdk}), patch.object(sys, "path", [AGENT, *sys.path]):
     server = importlib.import_module("server")

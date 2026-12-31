@@ -167,7 +167,7 @@ export function createModelStudio({ esc, toast, token }) {
     $("modelCreate").onclick = create;
     $("modelAttach").onclick = () => $("modelFile").click();
     $("modelFile").onchange = () => { M.files = [...M.files, ...$("modelFile").files].slice(0, 12); $("modelFile").value = ""; renderHome(); };
-    $("modelUse").onclick = () => { location.href = `/director.html?models=${encodeURIComponent(M.view.pk)}`; };
+    $("modelUse").onclick = () => { location.href = `/create.html?models=${encodeURIComponent(M.view.pk)}`; };
     $("modelChange").onclick = () => { M.from = M.view; M.kind = M.view.kind; location.hash = "#/models"; setTimeout(() => $("modelWish").focus(), 300); };
     $("modelRename").onclick = () => { const title = prompt("新的名字", M.view.title)?.trim(); if (title) change({ title }, "已改名"); };
     $("modelShare").onclick = () => { if (M.view.public || confirm("公开后，所有用户都能在作品里使用这个模型。确定公开吗？")) change({ public: !M.view.public }, M.view.public ? "已改为仅自己可用" : "已公开"); };

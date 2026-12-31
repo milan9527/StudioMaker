@@ -6,6 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SKILLS, OUT, COVERS = ROOT / "director/workspace/.claude/skills", ROOT / "frontend/skills.json", ROOT / "frontend/skills"
+FLOWS = ["short-video", "short-drama", "guofeng-drama", "team-production"]          # whole ways from idea to film: offered on the page 自由创作 (also in director/api/kit.py)
 GROUPS = ["流程", "人物", "场景", "声音与剪辑", "检查"]
 # skills written before this page existed: title, group, one sentence
 OLDER = {
@@ -30,6 +31,10 @@ def read(folder):
     tools = sorted({t for t in re.findall(r"\.claude/lib/(\w+\.py)", body) if (SKILLS.parent / "lib" / t).exists()})
     item = {"name": name, "title": meta.get("title") or old[0] or name, "group": meta.get("group") or old[1] or "流程", "from": meta.get("from", ""),
             "summary": meta.get("summary") or old[2] or field("description"), "tools": tools, "body": body.strip()}
+    if name in FLOWS:
+        item["flow"] = True
+        head_of = lambda f: dict(re.findall(r"^(\w+): (.*)$", f.read_text().split("---")[1], re.M))
+        item["roles"] = [{"name": f.stem, "title": h["title"], "description": h["description"]} for f in sorted(folder.glob("agents/*.md"), key=lambda f: "writer director storyboard voice producer reviewer".find(f.stem)) if (h := head_of(f))]
     if (COVERS / f"{name}.jpg").exists():
         item["cover"] = f"/skills/{name}.jpg"
     assert item["group"] in GROUPS, item["group"]

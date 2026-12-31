@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>自由创作 · StudioMaker</title>
+<link rel="stylesheet" href="/app.css">
+<link rel="stylesheet" href="/feed.css">
+<link rel="stylesheet" href="/create.css">
+</head>
+<body>
+<div class="studio" id="studio">
+  <nav class="side" aria-label="我的创作">
+    <a class="home" href="/">返回工作室</a>
+    <button class="new" id="new" type="button">新的创作</button>
+    <div id="projects" class="projects"></div>
+    <a class="older hidden" id="older" href="/director.html">以前的导演项目</a>
+    <button class="kit-open" id="kitOpen" type="button">我的工具箱</button>
+  </nav>
+
+  <main class="talk" id="talk">
+    <header class="top hidden" id="top">
+      <button type="button" class="menu" id="menu" aria-label="创作列表">☰</button>
+      <input id="title" aria-label="名称" maxlength="40">
+      <span id="way" class="way"></span>
+      <span class="fc-grow"></span>
+      <span class="cost num" id="cost" title="到现在用掉的模型费用，不含 GPU"></span>
+      <button type="button" class="stage-open" id="stageOpen">看画面</button>
+    </header>
+    <section class="hello" id="hello">
+      <h1>想做什么，直接说</h1>
+      <p>短片、短剧、动画、海报、一个角色、一个镜头都行。它边做边给你看，你随时可以插话、改主意、换做法。</p>
+    </section>
+    <div class="fc-feed hidden" id="feed"></div>
+    <div class="now hidden" id="now" role="status"></div>
+    <form class="fc-composer" id="composer">
+      <div class="fc-chips" id="chips"></div>
+      <textarea id="words" rows="1" maxlength="12000" placeholder="例如：做一支 30 秒的水墨动画，一只鹤飞过雪山" aria-label="对创作助手说"></textarea>
+      <div class="tools">
+        <button type="button" id="addFile" title="图片、视频、声音、文档">传文件</button>
+        <button type="button" id="addFlow">选流程</button>
+        <button type="button" id="addMaterial">选素材</button>
+        <button type="button" id="addKit">加技能和工具</button>
+        <span class="fc-grow"></span>
+        <label class="auto" id="autoRow" title="它自己决定所有问题，一直做到完成"><input type="checkbox" id="auto"> 中途不问我</label>
+        <button type="button" class="stop hidden" id="stop">停下</button>
+        <button class="send" id="send">开始</button>
+      </div>
+      <input type="file" id="file" class="hidden" multiple accept="image/*,video/mp4,video/webm,video/quicktime,audio/*,.pdf,.txt,.md">
+      <p class="problem" id="problem" role="alert"></p>
+    </form>
+    <section class="ideas" id="ideas"></section>
+  </main>
+
+  <aside class="fc-stage hidden" id="stage" aria-label="画面">
+    <div class="stage-top">
+      <div class="fc-tabs" role="tablist"><button role="tab" data-tab="view" aria-selected="true">画面</button><button role="tab" data-tab="board" class="hidden">镜头板</button><button role="tab" data-tab="plan">进度</button><button role="tab" data-tab="files">文件</button></div>
+      <button type="button" class="stage-close" id="stageClose" aria-label="收起画面">收起</button>
+    </div>
+    <div class="pane" data-pane="view">
+      <div class="screen" id="screen"></div>
+      <div class="screen-bar" id="screenBar"></div>
+      <div class="strip" id="strip" aria-label="做出来的东西，新的在前"></div>
+    </div>
+    <div class="pane hidden board" data-pane="board" id="board"></div>
+    <div class="pane hidden" data-pane="plan"><div id="plan"></div></div>
+    <div class="pane hidden" data-pane="files"><div id="files"></div></div>
+  </aside>
+</div>
+<dialog id="sheet" class="sheet"></dialog>
+<script type="module" src="/create.js"></script>
+</body>
+</html>

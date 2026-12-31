@@ -11,6 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
 
 import boto3
+import kit
 from boto3.dynamodb.conditions import Attr, Key
 from botocore.config import Config
 from botocore.exceptions import ReadTimeoutError
@@ -22,7 +23,7 @@ functions = boto3.client("lambda")
 s3 = boto3.client("s3")
 MAX_ACTIVE = 3
 STALE = 420          # seconds without a sign of life while working
-MODES = ("video", "drama", "model")
+MODES = ("video", "drama", "model", "free")          # free: the creation agent (agent/creator.py), a runtime of its own
 DEPTHS = {"none": "不搜集资料，只在必要时核对事实", "quick": "快速，约 10 分钟", "full": "全面，不赶时间"}
 RESEARCH = {"history": "史料", "knowledge": "知识", "picture": "图片", "film": "视频"}
 UPLOADS = {"pdf": "application/pdf", "txt": "text/plain", "md": "text/plain", "mp4": "video/mp4", "mov": "video/quicktime", "webm": "video/webm", "mp3": "audio/mpeg", "wav": "audio/wav", "m4a": "audio/mp4", "jpg": "image/jpeg", "jpeg": "image/jpeg", "png": "image/png", "webp": "image/webp"}
@@ -42,8 +43,13 @@ def reply(body, status=200):
     return {"statusCode": status, "headers": {"content-type": "application/json"}, "body": json.dumps(body, default=number, ensure_ascii=False)}
 
 
+def runtime_of(meta):
+    return os.environ["RUNTIME_FREE" if meta.get("mode") == "free" else "RUNTIME"]
+
+
 def call(project, op, **data):
-    r = runtime.invoke_agent_runtime(agentRuntimeArn=os.environ["RUNTIME"], runtimeSessionId=project, contentType="application/json", accept="application/json",
+    meta = table.get_item(Key={"pk": project, "sk": "meta"}, ProjectionExpression="#m", ExpressionAttributeNames={"#m": "mode"}).get("Item") or {}
+    r = runtime.invoke_agent_runtime(agentRuntimeArn=runtime_of(meta), runtimeSessionId=project, contentType="application/json", accept="application/json",
                                      payload=json.dumps({"op": op, "project": project, **data}).encode())
     return json.loads(r["response"].read())
 
@@ -180,6 +186,8 @@ def edits(body):
 def begin(project, text, models, files, settings=None):
     log(project, "user", text=text, files=files, **({"links": settings["links"]} if settings and settings.get("links") else {}))
     text += spoken_wishes(settings or {})
+    if picked_kit := [i for i in (settings or {}).get("kit") or [] if not (settings.get("flow") or {}).get("id") == i["id"]]:
+        text += f"\n\n（用户从工具箱选了：\n{kit.spoken(picked_kit)}）"
     if models:
         text += f"\n\n（用户从模型库选了这些模型，请直接使用，用 library 命令取：\n{named(models)}）"
     if files:
@@ -287,12 +295,36 @@ def main(event, context):
     owner = event["requestContext"]["authorizer"]["jwt"]["claims"]["sub"]
     method, path = event["requestContext"]["http"]["method"], event["rawPath"].strip("/").split("/")
     query, body = event.get("queryStringParameters") or {}, json.loads(event.get("body") or "{}")
+    box = kit.Kit(table, s3, owner)
+    try:
+        return route(owner, method, path, query, body, box)
+    except kit.Wrong as e:
+        return reply({"error": str(e)}, 400)
+
+
+def toolbox(method, path, body, box):
+    if len(path) == 1:
+        return reply(box.list()) if method == "GET" else reply(box.create(body), 201)
+    if path[1] == "import":
+        return reply(box.bring(body), 201)
+    item = box.get(path[1])
+    if not item:
+        return reply({"error": "没有找到"}, 404)
+    if path[2:] == ["delete"]:
+        table.delete_item(Key={"pk": item["pk"], "sk": "meta"})
+        return reply({"deleted": True})
+    return reply(box.detail(item) if method == "GET" else box.change(item, body))
+
+
+def route(owner, method, path, query, body, box):
+    if path[0] == "kit":
+        return toolbox(method, path, body, box)
     if path[0] == "models":
         return library(method, path, owner, body)
     if path == ["projects"]:
         mine = table.query(IndexName="by_owner", KeyConditionExpression=Key("owner").eq(owner), ScanIndexForward=False, Limit=50)["Items"]
         if method == "GET":
-            return reply([{k: m.get(k) for k in ("pk", "title", "status", "mode", "kind", "created", "thumbnail", "video")} for m in mine if m.get("status") != "draft"])
+            return reply([{k: m.get(k) for k in ("pk", "title", "status", "mode", "kind", "created", "updated", "thumbnail", "video", "flow", "tasks")} for m in mine if m.get("status") != "draft" and not m.get("hidden")])
         text = str(body.get("text") or "").strip()[:6000]
         if not text:
             return reply({"error": "请先写下要求"}, 400)
@@ -300,6 +332,13 @@ def main(event, context):
             return reply({"error": f"最多同时进行 {MAX_ACTIVE} 个项目"}, 429)
         id = f"p-{uuid.uuid4().hex}-{uuid.uuid4().hex[:8]}"
         chosen, settings = give(id, owner, body.get("models") or []), wishes(body)
+        added = box.give(id, body.get("kit") or []) if body.get("mode") == "free" else []
+        if body.get("mode") == "free":
+            way = kit.flow(box, body.get("flow"))
+            if way and way.get("id") and all(i["pk"] != way["id"] for i in added):
+                added += box.give(id, [way["id"]])
+            team = [str(r)[:40] for r in body["team"]][:20] if way and isinstance(body.get("team"), list) else None
+            settings |= {"flow": way, "team": team, "kit": [{"id": i["pk"], "title": i["title"], "type": i["type"], "name": i["name"]} for i in added]}
         kind = body.get("kind") if body.get("kind") in KINDS else None
         table.put_item(Item={"pk": id, "sk": "meta", "owner": owner, "created": Decimal(str(round(time.time(), 3))), "title": str(body.get("title") or text)[:40], "status": "draft", "heartbeat": Decimal(str(round(time.time(), 3))),
                              "mode": body["mode"] if body.get("mode") in MODES else "video", "auto": bool(body.get("auto")), "kind": kind, "text": text, "models": [{"id": m["pk"], "title": m["title"]} for m in chosen], **settings})
@@ -323,6 +362,10 @@ def main(event, context):
                 break
         for i in items:
             i.pop("pk")
+        if action == "live":
+            return reply({"url": kit.line(runtime_of(meta), id)}) if meta.get("mode") == "free" and meta.get("status") != "draft" else reply({"error": "not found"}, 404)
+        if action == "material":
+            return reply(kit.material(sorted(items, key=lambda i: i["at"])))
         return reply({"meta": {k: v for k, v in meta.items() if k not in ("owner", "session", "sk", "folder", "board_files")}, "events": sorted(items, key=lambda i: i["at"])[:600]})
     if action == "upload_link":          # large files go straight to the bucket
         name = "".join(c for c in str(body.get("name", "file")) if c.isalnum() or c in "._-")[-80:]
@@ -340,6 +383,12 @@ def main(event, context):
             return reply({"error": "文件太大，请压缩到 4 MB 以内"}, 413)
         s3.put_object(Bucket=os.environ["MEDIA_BUCKET"], Key=key, Body=data, ContentType="application/pdf" if name.lower().endswith(".pdf") else "image/jpeg")
         return reply({"path": "/" + key})
+    if action == "borrow":
+        return reply({"files": kit.borrowed(table, s3, owner, id, body.get("links") or [])})
+    if action in ("rename", "hide"):
+        title = " ".join(str(body.get("title") or "").split())[:40]
+        table.update_item(Key={"pk": id, "sk": "meta"}, UpdateExpression="SET #k = :v", ExpressionAttributeNames={"#k": "hidden" if action == "hide" else "title"}, ExpressionAttributeValues={":v": True if action == "hide" else title or meta["title"]})
+        return reply({"done": True})
     if action == "start" and meta.get("status") == "draft":
         prefix = f"/media/director/{id}/user/"
         begin(id, meta["text"], [{"pk": m["id"], "title": m["title"]} for m in meta.get("models") or []], [f for f in body.get("files") or [] if str(f).startswith(prefix)][:20], meta)
@@ -348,6 +397,24 @@ def main(event, context):
         return reply({"error": "这个项目还没有开始"}, 409)
     if action == "keep":
         return keep(id, meta, body)
+    if action == "keep_kit":
+        e = table.get_item(Key={"pk": id, "sk": f"e#{int(body.get('n') or 0):08d}"}).get("Item")
+        return reply(box.keep(id, e), 201) if e and e.get("kind") == "kit" else reply({"error": "没有找到"}, 404)
+    if action == "add" and meta.get("mode") == "free":
+        added, models, way = box.give(id, body.get("kit") or []), give(id, owner, body.get("models") or []) if body.get("models") else [], kit.flow(box, body.get("flow"))
+        if way:
+            if way.get("id") and all(i["pk"] != way["id"] for i in added):
+                added += box.give(id, [way["id"]])
+            team = [str(r)[:40] for r in body["team"]][:20] if isinstance(body.get("team"), list) else None
+            table.update_item(Key={"pk": id, "sk": "meta"}, UpdateExpression="SET flow = :f, team = :t", ExpressionAttributeValues={":f": way, ":t": team})
+        if not (added or models or way):
+            return reply({"error": "还没有选"}, 400)
+        words = [f"改用流程「{way['title']}」" if way else "", "加入" + "、".join(f"「{i['title']}」" for i in [*(a for a in added if not way or a["pk"] != way.get("id")), *models]) if (models or [a for a in added if not way or a["pk"] != way.get("id")]) else ""]
+        text = "；".join(w for w in words if w) + (f"\n{str(body['text']).strip()[:4000]}" if str(body.get("text") or "").strip() else "")
+        log(id, "user", text=text)
+        tail = "\n\n（用户从工具箱和素材库加入：\n" + "\n".join(x for x in (f"- 流程「{way['title']}」：先读 .claude/skills/{way['name']}/SKILL.md，之后按它做" if way else "", kit.spoken([a for a in added if not way or a["pk"] != way.get("id")]), "模型和人物，用 library 命令取：\n" + named(models) if models else "") if x) + "）"
+        hand_over(id, "message", text=text + tail, refresh=True)
+        return reply({"status": "working"})
     if action == "use":
         chosen = give(id, owner, body.get("models") or [])
         if not chosen:
@@ -367,8 +434,13 @@ def main(event, context):
         hand_over(id, "message", text="[逐镜修改] 用户在镜头板上改的，照数据执行，见 skill board：\n" + json.dumps(data, ensure_ascii=False))
         return reply({"status": "working"})
     if action == "message":
-        text = str(body.get("text") or "")[:6000]
-        log(id, "user", text=text)
+        text = str(body.get("text") or "")[:12000]
+        files = [f for f in body.get("files") or [] if str(f).startswith(f"/media/director/{id}/user/")][:20]
+        if not text.strip() and not files:
+            return reply({"error": "先写点什么"}, 400)
+        log(id, "user", text=text, **({"files": files} if files else {}))
+        if files:
+            text += "\n\n（用户给了文件，用 uploads 命令取回：\n" + "\n".join(files) + "）"
         hand_over(id, "message", text=text)
         return reply({"status": "working"})
     if action == "answer":

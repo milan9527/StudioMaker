@@ -110,35 +110,45 @@ export class DirectorStack extends cdk.Stack {
       new iam.PolicyStatement({ actions: ['elasticfilesystem:ClientMount', 'elasticfilesystem:ClientWrite'], resources: [files.attrArn],
         conditions: { StringEquals: { 'elasticfilesystem:AccessPointArn': access.attrArn } } }),
     ].forEach((s) => role.addToPolicy(s));
-    const director = new agentcore.CfnRuntime(this, 'Director', {
-      agentRuntimeName: 'studiomaker_director', roleArn: role.roleArn, protocolConfiguration: 'HTTP', platformVersion: 'V2',
-      agentRuntimeArtifact: { containerConfiguration: { containerUri: image.imageUri } },
-      networkConfiguration: { networkMode: 'VPC', networkModeConfig: { subnets: subnetIds, securityGroups: [directorGroup.attrGroupId] } },
-      filesystemConfigurations: [{ efsAccessPoint: { accessPointArn: access.attrArn, mountPath: '/mnt/work' } }],
-      lifecycleConfiguration: { idleRuntimeSessionTimeout: 3600, maxLifetime: 28800 }, // while it waits for the user it may go; the project continues from EFS
-      environmentVariables: {
-        TABLE: table.tableName, MEDIA_BUCKET: mediaBucket, GPU_RUNTIMES: gpus.join(','), TTS_POOLS: ttsPools, AWS_REGION: this.region,
-        EFS_IPS: cdk.Fn.join(',', mounts.map((m) => m.attrIpAddress)), MODEL: 'us.anthropic.claude-opus-5-6', SMALL_MODEL: 'us.anthropic.claude-sonnet-5-6',
-      },
-    });
-    director.addPropertyOverride('ResourceConfigurations', [{ MinimumMemoryInMiB: 8192 }]); // 2 vCPU, bursts to four times that
-    director.node.addDependency(role, ...mounts);
+    // Two agents, one image: the director works through fixed stages, the creator (mode "free", director/agent/creator.py) talks with the user and has a live line to the page.
+    const agent = (id: string, agentRuntimeName: string) => {
+      const runtime = new agentcore.CfnRuntime(this, id, {
+        agentRuntimeName, roleArn: role.roleArn, protocolConfiguration: 'HTTP', platformVersion: 'V2',
+        agentRuntimeArtifact: { containerConfiguration: { containerUri: image.imageUri } },
+        networkConfiguration: { networkMode: 'VPC', networkModeConfig: { subnets: subnetIds, securityGroups: [directorGroup.attrGroupId] } },
+        filesystemConfigurations: [{ efsAccessPoint: { accessPointArn: access.attrArn, mountPath: '/mnt/work' } }],
+        lifecycleConfiguration: { idleRuntimeSessionTimeout: 3600, maxLifetime: 28800 }, // while it waits for the user it may go; the project continues from EFS
+        environmentVariables: {
+          TABLE: table.tableName, MEDIA_BUCKET: mediaBucket, GPU_RUNTIMES: gpus.join(','), TTS_POOLS: ttsPools, AWS_REGION: this.region,
+          EFS_IPS: cdk.Fn.join(',', mounts.map((m) => m.attrIpAddress)), MODEL: 'us.anthropic.claude-opus-5-6', SMALL_MODEL: 'us.anthropic.claude-sonnet-5-6',
+        },
+      });
+      runtime.addPropertyOverride('ResourceConfigurations', [{ MinimumMemoryInMiB: 8192 }]); // 2 vCPU, bursts to four times that
+      runtime.node.addDependency(role, ...mounts);
+      return runtime;
+    };
+    const director = agent('Director', 'studiomaker_director');
+    const creator = agent('Creator', 'studiomaker_creator');
 
     // ---------- API ----------
     const code = { runtime: lambda.Runtime.PYTHON_3_13, architecture: lambda.Architecture.ARM_64, code: lambda.Code.fromAsset(path.join(__dirname, '../../director/api')), memorySize: 512, logRetention: logs.RetentionDays.ONE_MONTH };
-    const environment = { TABLE: table.tableName, RUNTIME: director.attrAgentRuntimeArn, MEDIA_BUCKET: mediaBucket, SERIES_TABLE: seriesTable };
+    const environment = { TABLE: table.tableName, RUNTIME: director.attrAgentRuntimeArn, RUNTIME_FREE: creator.attrAgentRuntimeArn, MEDIA_BUCKET: mediaBucket, SERIES_TABLE: seriesTable };
     // talks to the sessions: starting one takes longer than the page's request may last
     const messenger = new lambda.Function(this, 'Session', { ...code, handler: 'handler.session', timeout: cdk.Duration.minutes(8), retryAttempts: 0, environment });
     const handler = new lambda.Function(this, 'Api', { ...code, handler: 'handler.main', timeout: cdk.Duration.seconds(29), environment: { ...environment, SESSION: messenger.functionName } });
     messenger.grantInvoke(handler);
     for (const f of [messenger, handler]) {
       table.grantReadWriteData(f);
-      f.addToRolePolicy(new iam.PolicyStatement({ actions: ['bedrock-agentcore:InvokeAgentRuntime', 'bedrock-agentcore:StopRuntimeSession'], resources: [director.attrAgentRuntimeArn, `${director.attrAgentRuntimeArn}/*`] }));
+      f.addToRolePolicy(new iam.PolicyStatement({ actions: ['bedrock-agentcore:InvokeAgentRuntime', 'bedrock-agentcore:StopRuntimeSession'], resources: [director, creator].flatMap((r) => [r.attrAgentRuntimeArn, `${r.attrAgentRuntimeArn}/*`]) }));
     }
     handler.addToRolePolicy(new iam.PolicyStatement({ actions: ['s3:PutObject'], resources: [`${bucket}/media/director/*`] })); // reference pictures of the user
     handler.addToRolePolicy(new iam.PolicyStatement({ actions: ['s3:GetObject'], resources: [`${bucket}/media/director/*`, `${bucket}/media/figures/*`] })); // a project's model goes into the library, a character into a project
     handler.addToRolePolicy(new iam.PolicyStatement({ actions: ['dynamodb:GetItem', 'dynamodb:Query'], resources: [`arn:aws:dynamodb:${this.region}:${this.account}:table/${seriesTable}`] }));
     handler.addToRolePolicy(new iam.PolicyStatement({ actions: ['s3:PutObject'], resources: [`${bucket}/media/models/*`] }));
+    // the toolbox: its entries lie under kit/, copies for one project under the work folder of its session, where the agent also puts what it offers
+    handler.addToRolePolicy(new iam.PolicyStatement({ actions: ['s3:GetObject', 's3:PutObject'], resources: [`${bucket}/kit/*`, `${bucket}/work/director/*`] }));
+    // the address of the live line is signed with this function's rights
+    handler.addToRolePolicy(new iam.PolicyStatement({ actions: ['bedrock-agentcore:InvokeAgentRuntimeWithWebSocketStream'], resources: [creator.attrAgentRuntimeArn, `${creator.attrAgentRuntimeArn}/*`] }));
     new events.Rule(this, 'Watch', { schedule: events.Schedule.rate(cdk.Duration.minutes(5)), targets: [new targets.LambdaFunction(messenger)] }); // resumes projects whose session ended
     const api = new apigw.CfnApi(this, 'Http', { name: 'studiomaker-director', protocolType: 'HTTP',
       corsConfiguration: { allowOrigins: [siteUrl], allowHeaders: ['authorization', 'content-type'], allowMethods: ['GET', 'POST'], maxAge: 3600 } });
@@ -152,6 +162,7 @@ export class DirectorStack extends cdk.Stack {
     new cdk.CfnOutput(this, 'ApiUrl', { value: api.attrApiEndpoint });
     new cdk.CfnOutput(this, 'ApiFunction', { value: handler.functionName });
     new cdk.CfnOutput(this, 'RuntimeArn', { value: director.attrAgentRuntimeArn });
+    new cdk.CfnOutput(this, 'CreatorArn', { value: creator.attrAgentRuntimeArn });
     new cdk.CfnOutput(this, 'Table', { value: table.tableName });
   }
 }

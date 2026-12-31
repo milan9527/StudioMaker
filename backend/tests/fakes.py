@@ -1,5 +1,10 @@
 """DynamoDB and S3 in memory, as far as director/api uses them."""
+import sys
+from pathlib import Path
+
 from boto3.dynamodb.conditions import AttributeBase, ConditionBase
+
+sys.path.append(str(Path(__file__).parents[2] / "director/api"))          # its modules import each other by name
 
 
 def _holds(condition, item) -> bool:

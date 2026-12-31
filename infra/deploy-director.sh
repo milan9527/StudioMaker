@@ -22,7 +22,7 @@ npx cdk deploy StudioMaker-Director --exclusively --require-approval never \
 # the page (part of the frontend of the main stack; put there now without deploying that stack)
 API=$(aws cloudformation describe-stacks --region $R --stack-name StudioMaker-Director --query "Stacks[0].Outputs[?OutputKey=='ApiUrl'].OutputValue | [0]" --output text)
 SITE=$(ids AWS::S3::Bucket SiteBucket)
-for f in director.html director.js conversation.js board.js viewer.js; do aws s3 cp --region $R --cache-control no-cache ../frontend/$f s3://$SITE/$f; done
+for f in director.html director.js create.html create.css create.js create-stage.js create-kit.js feed.css skills.json conversation.js board.js viewer.js; do aws s3 cp --region $R --cache-control no-cache ../frontend/$f s3://$SITE/$f; done
 printf '{"api":"%s"}' "$API" | aws s3 cp --region $R --cache-control no-cache --content-type application/json - s3://$SITE/director.json
-aws cloudfront create-invalidation --distribution-id "$(ids AWS::CloudFront::Distribution Distribution)" --paths "/director*" "/conversation.js" "/board.js" "/viewer.js" --query Invalidation.Status --output text
+aws cloudfront create-invalidation --distribution-id "$(ids AWS::CloudFront::Distribution Distribution)" --paths "/director*" "/create*" "/feed.css" "/skills.json" "/conversation.js" "/board.js" "/viewer.js" --query Invalidation.Status --output text
 echo "https://$DOMAIN/director.html"

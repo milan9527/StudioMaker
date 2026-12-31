@@ -73,7 +73,7 @@ async function send(action, body) {
   catch (err) { $("status").textContent = err.message; return false; }
 }
 async function list() {
-  const all = (await api("projects")).filter((p) => p.mode !== "model");
+  const all = (await api("projects")).filter((p) => !["model", "free"].includes(p.mode));
   $("projects").replaceChildren(...all.map((p) => { const b = make("button", { className: "p", onclick: () => open(p.pk) }, p.title, make("small", { textContent: `${p.mode === "drama" ? "短剧" : "短视频"} · ${STATES[p.status] || ""}` })); b.setAttribute("aria-current", String(p.pk === current)); return b; }));
 }
 function open(id) {
