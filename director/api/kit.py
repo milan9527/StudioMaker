@@ -26,6 +26,9 @@ NAME = re.compile(r"[a-z0-9][a-z0-9_\-]{0,47}")
 BUILT_IN = ("short-video", "short-drama", "guofeng-drama", "team-production")          # flows every project carries
 
 
+SWITCHES = {"search": "联网搜索", "gpu": "3D 和渲染", "voice": "配音", "library": "模型库", "board": "镜头板"}          # of the studio itself, see agent/creator.py
+
+
 class Wrong(Exception):
     """A wish that cannot be fulfilled; its text is shown to the user."""
 
@@ -230,6 +233,18 @@ class Kit:
                 self.s3.copy_object(Bucket=self.bucket, Key=entry["pack"], CopySource={"Bucket": self.bucket, "Key": i["pack"]})
             self.table.put_item(Item={**entry, "pk": project, "sk": f"kit#{i['name']}", "id": i["pk"]})
         return chosen
+
+
+def switched_off(wish):
+    """What the user does without, checked: names of built-in skills and of the studio's own tools."""
+    wish = wish if isinstance(wish, dict) else {}
+    names = lambda k, ok: sorted({str(n) for n in (wish.get(k) or [])[:80] if ok(str(n))})
+    return {"skills": names("skills", NAME.fullmatch), "tools": names("tools", SWITCHES.__contains__)}
+
+
+def brief(items):
+    """What a project remembers of the entries it was given."""
+    return [{"id": i["pk"], "title": i["title"], "type": i["type"], "name": i["name"]} for i in items]
 
 
 def spoken(chosen):

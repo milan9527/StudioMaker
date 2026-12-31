@@ -2,6 +2,8 @@
 import { isAudio, isVideo, make } from "/conversation.js";
 
 const TYPES = { flow: "流程", skill: "技能", template: "模版", tool: "工具" };
+/** The studio's own tools that can be switched off (the same names in director/api/kit.py and director/agent/creator.py). */
+export const SWITCHES = { search: ["联网搜索", "搜网页、图片、史料和资料库"], gpu: ["3D 和渲染", "Blender、图片生成、雕塑和写实人物，用 GPU 机器"], voice: ["配音", "旁白和角色的声音"], library: ["模型库", "用你存过的模型和人物，把新模型存进去"], board: ["镜头板", "逐个镜头预览和修改"] };
 const EXAMPLE = { flow: "# 流程名称\n\n什么时候用：\n\n## 步骤\n1. 先……，做到……才算完成\n2. 再……\n\n## 注意\n- ", skill: "# 技能名称\n\n什么时候用：\n\n## 做法\n1. \n\n## 常见问题\n- ", template: "# 模版名称\n\n每次要给的内容：\n\n## 步骤\n1. " };
 
 export function createKit({ api, dialog, esc, token, begin }) {
@@ -60,15 +62,24 @@ export function createKit({ api, dialog, esc, token, begin }) {
     foot.append(count, button("用选中的", () => done({ models, links }), "go"));
   });
 
-  // ---------------------------------------------------------------- skills and tools for one project
-  const tools = (chosen) => sheet("加技能和工具", "工作室自带的技能助手都会，这里加你自己的", async (body, foot, done) => {
-    const list = [...chosen];
-    const draw = async () => {
-      const all = (await own()).filter((k) => ["skill", "tool"].includes(k.type)), row = (k) => make("label", { className: "fc-pick" }, make("input", { type: "checkbox", checked: list.some((x) => x.id === k.pk), onchange: (ev) => { ev.target.checked ? list.push({ id: k.pk, title: k.title, type: k.type }) : list.splice(list.findIndex((x) => x.id === k.pk), 1); } }), make("b", { textContent: `${k.title}` }), make("span", { textContent: k.type === "tool" ? `工具，${new URL(k.url).hostname}` : k.summary }));
-      body.replaceChildren(...(all.length ? all.map(row) : [make("p", { className: "fc-hint", textContent: "工具箱里还没有自己的技能和工具。" })]));
+  // ---------------------------------------------------------------- skills and tools of one project
+  /** now: { off: { skills, tools }, kit }. Resolves with the same, as the user has ticked it, and the names of the built-in skills. */
+  const tools = (now, running) => sheet("技能和工具", running ? "勾上的才会用。改动从你的下一句话起生效" : "勾上的才会用。不改就全部可用，由助手按需要挑", async (body, foot, done) => {
+    const off = { skills: new Set(now.off?.skills), tools: new Set(now.off?.tools) }, picked = new Map(now.kit.map((k) => [k.id, k])), count = make("span", { className: "fc-grow" });
+    const skills = (await builtIn()).filter((s) => !s.flow && s.name !== "board"), mineToo = (await own()).filter((k) => ["skill", "tool"].includes(k.type));
+    const tally = () => { const n = off.skills.size + off.tools.size; count.textContent = n ? `关掉了 ${n} 项` : "自带的全部可用"; };
+    const row = (title, text, on, set) => { const box = make("input", { type: "checkbox", checked: on, onchange: () => { set(box.checked); tally(); } }); return make("label", { className: "fc-pick" }, box, make("b", { textContent: title }), make("span", { textContent: text })); };
+    /** A group with its own switch for all of it. */
+    const group = (title, rows) => {
+      const every = (on) => { for (const b of list.querySelectorAll("input")) if (b.checked !== on) { b.checked = on; b.onchange(); } }, list = make("div", { className: "switches" }, ...rows);
+      return [make("h3", {}, title, make("button", { type: "button", className: "edit", textContent: "全选", onclick: () => every(true) }), make("button", { type: "button", className: "edit", textContent: "全不选", onclick: () => every(false) })), list];
     };
-    await draw();
-    foot.append(make("span", { className: "fc-grow" }), button("新建或导入", () => { done(); setTimeout(manage); }), button("加上", () => done(list), "go"));
+    const flip = (set, name) => (on) => { on ? set.delete(name) : set.add(name); };
+    body.append(...group("自带的工具", Object.entries(SWITCHES).map(([name, [title, text]]) => row(title, text, !off.tools.has(name), flip(off.tools, name)))),
+      ...group("自带的技能", skills.map((s) => row(s.title, s.summary, !off.skills.has(s.name), flip(off.skills, s.name)))),
+      ...(mineToo.length ? group("我的技能和工具", mineToo.map((k) => row(k.title, k.type === "tool" ? `外接工具，${new URL(k.url).hostname}` : k.summary, picked.has(k.pk), (on) => { on ? picked.set(k.pk, { id: k.pk, title: k.title, type: k.type, name: k.name }) : picked.delete(k.pk); }))) : [make("h3", { textContent: "我的技能和工具" }), make("p", { className: "fc-hint", textContent: "还没有。可以自己写、导入，或连接外部工具。" })]));
+    tally();
+    foot.append(button("新建或导入", () => { done(); setTimeout(manage); }), count, button("确定", () => done({ off: { skills: [...off.skills], tools: [...off.tools] }, kit: [...picked.values()], titles: Object.fromEntries(skills.map((s) => [s.name, s.title])) }), "go"));
   });
 
   // ---------------------------------------------------------------- the toolbox
@@ -77,7 +88,7 @@ export function createKit({ api, dialog, esc, token, begin }) {
       const all = await own();
       foot.replaceChildren(button("写一个", () => write()), button("从文件导入", () => bring()), button("连接工具", () => connect()), make("span", { className: "fc-grow" }), button("让助手帮我做一个", () => { done(); begin("帮我做一个可以重复使用的流程，存进工具箱。我想要的是："); }));
       body.replaceChildren(...(all.length ? Object.entries(TYPES).flatMap(([t, name]) => { const some = all.filter((k) => k.type === t); return some.length ? [make("h3", { textContent: name }), ...some.map((k) => make("div", { className: "fc-pick" }, make("i"), make("b", {}, k.title, make("button", { type: "button", className: "edit", textContent: "打开", onclick: () => detail(k.pk) })), make("span", { textContent: k.type === "tool" ? k.url : k.summary })))] : []; })
-        : [make("p", { className: "fc-hint", textContent: "还是空的。做完一个满意的作品后，对助手说“把这次的做法存成流程”，它会整理好放进来。也可以自己写、导入别人的技能（SKILL.md 或 zip），或连接外部工具。" })]), make("h3", { textContent: "工作室自带" }), make("div", { className: "fc-pick" }, make("i"), make("b", {}, `${(await builtIn()).length} 个技能和流程`, make("button", { type: "button", className: "edit", textContent: "在经验库里看", onclick: () => window.open("/#/skills", "_blank", "noopener") })), make("span", { textContent: "助手都会用，不用选。也可以让它复制一个，按你的习惯改" })));
+        : [make("p", { className: "fc-hint", textContent: "还是空的。做完一个满意的作品后，对助手说“把这次的做法存成流程”，它会整理好放进来。也可以自己写、导入别人的技能（SKILL.md 或 zip），或连接外部工具。" })]), make("h3", { textContent: "工作室自带" }), make("div", { className: "fc-pick" }, make("i"), make("b", {}, `${(await builtIn()).length} 个技能和流程`, make("button", { type: "button", className: "edit", textContent: "在经验库里看", onclick: () => window.open("/#/skills", "_blank", "noopener") })), make("span", { textContent: "每个项目可以选用哪些。也可以让助手复制一个，按你的习惯改" })));
     };
     const field = (label, input, hint) => [make("label", {}, label, input), ...(hint ? [make("p", { className: "fc-hint", textContent: hint })] : [])], say = make("span", { className: "fc-grow problem" });
     const ends = (text, save, ...more) => { say.textContent = ""; foot.replaceChildren(button("返回", home), ...more, say, button(text, async (ev) => { ev.target.disabled = true; try { await save(); forget(); await home(); } catch (e) { say.textContent = e.message; ev.target.disabled = false; } }, "go")); };

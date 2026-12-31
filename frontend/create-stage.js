@@ -91,6 +91,8 @@ export function createStage({ root, ask, mark, stopTask, esc }) {
       if (roles.length) out.push(make("h3", { textContent: "团队" }), make("ul", { className: "plan-list" }, ...roles.slice(-30).map((r) => li(`${r.title}：${r.text}`, r.seconds == null ? (meta.status === "working" ? "in_progress" : "") : "completed"))));
       const used = [...(meta.kit || []).map((k) => k.title), ...(meta.models || []).map((m) => m.title)];
       if (used.length) out.push(make("h3", { textContent: "用到的素材和工具" }), make("p", { className: "dim", textContent: used.join("、") }));
+      const off = (meta.off?.skills?.length || 0) + (meta.off?.tools?.length || 0);
+      if (off) out.push(make("p", { className: "dim", textContent: `关掉了 ${off} 项自带的技能和工具，在“技能和工具”里可以打开` }));
       $("plan").replaceChildren(...(out.length ? out : [make("p", { className: "dim", textContent: "事情多的时候，计划会列在这里" })]));
     },
   };

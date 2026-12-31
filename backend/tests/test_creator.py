@@ -147,6 +147,29 @@ class CreatorTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue((c.home / ".claude/skills/rain/SKILL.md").is_file())
         self.assertEqual(c.mcp, {"music": {"type": "http", "url": "https://m/", "headers": {"A": "b"}}})
 
+    async def test_what_is_switched_off_is_gone_and_comes_back(self):
+        own = self.root / "workspace/.claude"
+        (own / "bin").mkdir()
+        for f in ("bin/say", "bin/gpu", "skills/rain/SKILL.md"):
+            (own / f).parent.mkdir(exist_ok=True)
+            (own / f).write_text("x")
+        c = self.open(flow={"name": "team", "title": "Team"}, off={"skills": ["rain", "team"], "tools": ["voice", "search", "nonsense"]})
+        there = lambda f: (c.home / ".claude" / f).exists()
+        self.assertEqual([there(f) for f in ("bin/say", "bin/gpu", "skills/rain", "skills/team")], [False, True, False, True])          # the chosen flow stays
+        self.assertEqual(c.off, {"skills": ["rain"], "tools": ["search", "voice"]})
+        self.project.meta["off"] = {"skills": [], "tools": ["search"]}
+        self.assertTrue(c._unpack())          # the conversation has to be opened again
+        self.assertEqual([there(f) for f in ("bin/say", "skills/rain")], [True, True])
+        self.assertFalse(c._unpack())
+
+    async def test_a_skill_taken_out_of_a_project_leaves_its_folder(self):
+        c = self.open()
+        for f in (".kit/rain", ".claude/skills/rain/SKILL.md", ".claude/skills/made-here/SKILL.md"):
+            (c.home / f).parent.mkdir(parents=True, exist_ok=True)
+            (c.home / f).write_text("x")
+        c._unpack()
+        self.assertEqual([(c.home / ".claude/skills" / n).exists() for n in ("rain", "made-here")], [False, True])
+
     def test_new_files_are_seen_and_frames_only_counted(self):
         c = self.open()
         w = live.Watcher(c.home)

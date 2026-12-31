@@ -31,7 +31,7 @@ const problem = (text) => { $("problem").textContent = text || ""; };
 // ---------------------------------------------------------------- state
 const VERBS = { Bash: "执行", Read: "查看", Write: "编写", Edit: "修改", Glob: "查找", Grep: "查找", WebFetch: "读网页", web_search: "搜索", duckduckgo: "搜索", commons_images: "找图", archives: "查资料库", propose_sources: "整理资料", save_reference: "存参考", Skill: "翻手册", show_user: "给你看", save_model: "存模型", show_board: "上镜头板", publish: "交片", save_reusable: "整理流程", own: "工具", Agent: "派任务", ToolSearch: "准备" };
 let P = null;          // the open project: { id, meta, after, nodes, socket, ... }
-const fresh = () => ({ flow: null, team: null, models: [], kit: [], files: [], links: [], marks: [] });
+const fresh = () => ({ flow: null, team: null, models: [], kit: [], off: { skills: [], tools: [] }, files: [], links: [], marks: [] });
 let draft = fresh();          // what goes with the next message
 const stage = createStage({ root, ask: (m) => tell(m), mark: (path, small) => { draft.marks.push({ path, small }); chips(); $("words").focus(); }, stopTask: () => tell({ op: "stop" }), esc });
 const board = createBoard({ box: $("board"), problem, apply: async (changes) => { try { await api(`projects/${P.id}/edit`, changes); await catchUp(); listen(); return true; } catch (e) { problem(e.message); return false; } } });
@@ -215,7 +215,7 @@ async function say() {
   try {
     if (!P) {
       if (!full) throw new Error("先写一句想做什么");
-      const { id } = await api("projects", { text: full, mode: "free", auto: $("auto").checked, flow: draft.flow?.id || draft.flow?.name, team: draft.team, models: draft.models.map((m) => m.id), kit: draft.kit.map((k) => k.id), draft: true });
+      const { id } = await api("projects", { text: full, mode: "free", auto: $("auto").checked, flow: draft.flow?.id || draft.flow?.name, team: draft.team, models: draft.models.map((m) => m.id), kit: draft.kit.map((k) => k.id), off: draft.off, draft: true });
       await api(`projects/${id}/start`, { files: await gather(id) });
       clearDraft(); await open(id);
     } else {
@@ -232,9 +232,9 @@ async function say() {
 function clearDraft() { draft = fresh(); $("words").value = ""; grow(); chips(); problem(""); }
 function chips() {
   const chip = (kind, name, off, img) => make("span", {}, ...(img ? [make("img", { src: img, alt: "" })] : []), ...(kind ? [make("em", { textContent: kind })] : []), name, make("button", { type: "button", textContent: "✕", ariaLabel: `去掉${name}`, onclick: () => { off(); chips(); } }));
-  const cut = (k, i) => () => draft[k].splice(i, 1);
+  const without = draft.off.skills.length + draft.off.tools.length, cut = (k, i) => () => draft[k].splice(i, 1);
   $("chips").replaceChildren(...(draft.flow ? [chip("流程", draft.flow.title + (draft.team ? `（${draft.team.length} 个角色）` : ""), () => { draft.flow = draft.team = null; })] : []), ...draft.marks.map((m, i) => chip("说的是", m.path.split("/").pop(), cut("marks", i), m.small)), ...draft.models.map((m, i) => chip("模型", m.title, cut("models", i))),
-    ...draft.links.map((l, i) => chip("素材", l.text || "以前的作品", cut("links", i))), ...draft.kit.map((k, i) => chip({ flow: "流程", skill: "技能", template: "模版", tool: "工具" }[k.type], k.title, cut("kit", i))), ...draft.files.map((f, i) => chip("文件", f.name, cut("files", i))));
+    ...draft.links.map((l, i) => chip("素材", l.text || "以前的作品", cut("links", i))), ...draft.kit.map((k, i) => chip({ flow: "流程", skill: "技能", template: "模版", tool: "工具" }[k.type], k.title, cut("kit", i))), ...(without ? [chip("", `关掉 ${without} 项技能和工具`, () => { draft.off = { skills: [], tools: [] }; })] : []), ...draft.files.map((f, i) => chip("文件", f.name, cut("files", i))));
   for (const b of $("ideas").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.id === (draft.flow?.id || draft.flow?.name)));
 }
 const grow = () => { const w = $("words"); w.style.height = "auto"; w.style.height = `${Math.min(w.scrollHeight + 2, innerHeight * .34)}px`; };
@@ -248,7 +248,12 @@ $("addFile").onclick = () => $("file").click();
 $("file").onchange = () => { draft.files = [...draft.files, ...$("file").files].slice(0, 20); $("file").value = ""; chips(); };
 $("addFlow").onclick = async () => { const c = await kit.flows(draft.flow, draft.team); if (c) { draft.flow = c.flow; draft.team = c.team; chips(); } };
 $("addMaterial").onclick = async () => { const c = await kit.material(draft, P?.id); if (c) { draft.models = c.models; draft.links = c.links; chips(); } };
-$("addKit").onclick = async () => { const c = await kit.tools(draft.kit); if (c) { draft.kit = c; chips(); } };
+$("addKit").onclick = async () => {
+  const p = P, c = await kit.tools(p ? { off: p.meta.off, kit: (p.meta.kit || []).filter((k) => ["skill", "tool"].includes(k.type)) } : draft, !!p);
+  if (!c) return;
+  if (!p) { draft.off = c.off; draft.kit = c.kit; return chips(); }
+  try { await api(`projects/${p.id}/choose`, { off: c.off, kit: c.kit.map((k) => k.id), titles: c.titles }); if (p === P) { low = true; await catchUp(); } } catch (e) { problem(e.message); }
+};
 $("kitOpen").onclick = () => kit.manage();
 async function halt() { try { await api(`projects/${P.id}/stop`, {}); await catchUp(); } catch (e) { problem(e.message); } }
 $("stop").onclick = halt;

@@ -55,7 +55,10 @@ def call(project, op, **data):
 
 
 def hand_over(project, op, **data):
-    """The project counts as working from now on, so that the page does not show an answered question again."""
+    """The project counts as working from now on, so that the page does not show an answered question again. Changes of skills and tools go along with the next words."""
+    if op == "message" and (news := (table.get_item(Key={"pk": project, "sk": "meta"}).get("Item") or {}).get("news")):
+        data |= {"text": f"{data['text']}\n\n（用户刚调整了技能和工具，从现在起有效：{news}）", "refresh": True}
+        table.update_item(Key={"pk": project, "sk": "meta"}, UpdateExpression="SET news = :n", ExpressionAttributeValues={":n": None})
     table.update_item(Key={"pk": project, "sk": "meta"}, UpdateExpression="SET #s = :w, heartbeat = :t, questions = :n", ExpressionAttributeNames={"#s": "status"},
                       ExpressionAttributeValues={":w": "working", ":t": Decimal(str(round(time.time(), 3))), ":n": None})
     functions.invoke(FunctionName=os.environ["SESSION"], InvocationType="Event", Payload=json.dumps({"project": project, "op": op, "data": data}).encode())
@@ -302,6 +305,27 @@ def main(event, context):
         return reply({"error": str(e)}, 400)
 
 
+def choose(id, meta, body, box):
+    """The skills and tools of a running project, as the user has ticked them. It costs no turn: the agent hears of it with the user's next words."""
+    before, off = kit.switched_off(meta.get("off")), kit.switched_off(body.get("off"))
+    flow, have = (meta.get("flow") or {}).get("name"), meta.get("kit") or []
+    wanted = [str(k) for k in body.get("kit") or []]
+    dropped = [k for k in have if k["type"] in ("skill", "tool") and k["id"] not in wanted and k["name"] != flow]
+    added = box.give(id, [k for k in wanted if k not in {h["id"] for h in have}])
+    for k in dropped:
+        table.delete_item(Key={"pk": id, "sk": f"kit#{k['name']}"})
+    titles = {str(k): str(v)[:30] for k, v in (body.get("titles") or {}).items()}          # what the page calls the built-in skills
+    called = lambda now, then: [*(kit.SWITCHES[t] for t in now["tools"] if t not in then["tools"]), *(titles.get(s, s) for s in now["skills"] if s not in then["skills"])]
+    parts = [f"{word}{'、'.join(names)}" for word, names in (("关掉", called(off, before)), ("打开", called(before, off)), ("加入", [a["title"] for a in added]), ("去掉", [d["title"] for d in dropped])) if names]
+    if not parts:
+        return reply({"changed": False})
+    text, spoken = "；".join(parts), kit.spoken(added)
+    table.update_item(Key={"pk": id, "sk": "meta"}, UpdateExpression="SET #o = :o, kit = :k, news = :n", ExpressionAttributeNames={"#o": "off"},
+                      ExpressionAttributeValues={":o": off, ":k": [k for k in have if k not in dropped] + kit.brief(added), ":n": "。".join(x for x in (meta.get("news"), text + (f"\n{spoken}\n" if spoken else "")) if x)})
+    log(id, "note", text=text)
+    return reply({"changed": True})
+
+
 def toolbox(method, path, body, box):
     if len(path) == 1:
         return reply(box.list()) if method == "GET" else reply(box.create(body), 201)
@@ -338,7 +362,7 @@ def route(owner, method, path, query, body, box):
             if way and way.get("id") and all(i["pk"] != way["id"] for i in added):
                 added += box.give(id, [way["id"]])
             team = [str(r)[:40] for r in body["team"]][:20] if way and isinstance(body.get("team"), list) else None
-            settings |= {"flow": way, "team": team, "kit": [{"id": i["pk"], "title": i["title"], "type": i["type"], "name": i["name"]} for i in added]}
+            settings |= {"flow": way, "team": team, "kit": kit.brief(added), "off": kit.switched_off(body.get("off"))}
         kind = body.get("kind") if body.get("kind") in KINDS else None
         table.put_item(Item={"pk": id, "sk": "meta", "owner": owner, "created": Decimal(str(round(time.time(), 3))), "title": str(body.get("title") or text)[:40], "status": "draft", "heartbeat": Decimal(str(round(time.time(), 3))),
                              "mode": body["mode"] if body.get("mode") in MODES else "video", "auto": bool(body.get("auto")), "kind": kind, "text": text, "models": [{"id": m["pk"], "title": m["title"]} for m in chosen], **settings})
@@ -366,7 +390,7 @@ def route(owner, method, path, query, body, box):
             return reply({"url": kit.line(runtime_of(meta), id)}) if meta.get("mode") == "free" and meta.get("status") != "draft" else reply({"error": "not found"}, 404)
         if action == "material":
             return reply(kit.material(sorted(items, key=lambda i: i["at"])))
-        return reply({"meta": {k: v for k, v in meta.items() if k not in ("owner", "session", "sk", "folder", "board_files")}, "events": sorted(items, key=lambda i: i["at"])[:600]})
+        return reply({"meta": {k: v for k, v in meta.items() if k not in ("owner", "session", "sk", "folder", "board_files", "news")}, "events": sorted(items, key=lambda i: i["at"])[:600]})
     if action == "upload_link":          # large files go straight to the bucket
         name = "".join(c for c in str(body.get("name", "file")) if c.isalnum() or c in "._-")[-80:]
         kind = UPLOADS.get(name.rsplit(".", 1)[-1].lower())
@@ -400,6 +424,8 @@ def route(owner, method, path, query, body, box):
     if action == "keep_kit":
         e = table.get_item(Key={"pk": id, "sk": f"e#{int(body.get('n') or 0):08d}"}).get("Item")
         return reply(box.keep(id, e), 201) if e and e.get("kind") == "kit" else reply({"error": "没有找到"}, 404)
+    if action == "choose" and meta.get("mode") == "free":
+        return choose(id, meta, body, box)
     if action == "add" and meta.get("mode") == "free":
         added, models, way = box.give(id, body.get("kit") or []), give(id, owner, body.get("models") or []) if body.get("models") else [], kit.flow(box, body.get("flow"))
         if way:
@@ -409,6 +435,8 @@ def route(owner, method, path, query, body, box):
             table.update_item(Key={"pk": id, "sk": "meta"}, UpdateExpression="SET flow = :f, team = :t", ExpressionAttributeValues={":f": way, ":t": team})
         if not (added or models or way):
             return reply({"error": "还没有选"}, 400)
+        have = {i["name"]: i for i in [*(meta.get("kit") or []), *kit.brief(added)]}
+        table.update_item(Key={"pk": id, "sk": "meta"}, UpdateExpression="SET kit = :k", ExpressionAttributeValues={":k": list(have.values())})
         words = [f"改用流程「{way['title']}」" if way else "", "加入" + "、".join(f"「{i['title']}」" for i in [*(a for a in added if not way or a["pk"] != way.get("id")), *models]) if (models or [a for a in added if not way or a["pk"] != way.get("id")]) else ""]
         text = "；".join(w for w in words if w) + (f"\n{str(body['text']).strip()[:4000]}" if str(body.get("text") or "").strip() else "")
         log(id, "user", text=text)

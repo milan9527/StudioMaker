@@ -105,6 +105,25 @@ class FreeTests(unittest.TestCase):
         self.assertIn(".claude/skills/ink-poems/SKILL.md", self.sent[-1]["data"]["text"])
         self.assertIn((id, "kit#ink-poems"), self.table.items)
 
+    def test_skills_and_tools_are_ticked_and_unticked_and_the_agent_hears_of_it_with_the_next_words(self):
+        k = self.flow(type="skill")
+        id = self.ask("/projects", {"text": "a film", "mode": "free", "kit": [k["pk"]], "off": {"skills": ["kit3d", "../x"], "tools": ["gpu", "bash"]}})["id"]
+        meta = lambda: self.table.items[(id, "meta")]
+        self.assertEqual(meta()["off"], {"skills": ["kit3d"], "tools": ["gpu"]})
+        sent = len(self.sent)
+        self.assertTrue(self.ask(f"/projects/{id}/choose", {"off": {"skills": ["kit3d"], "tools": ["voice"]}, "kit": []})["changed"])
+        self.assertEqual((len(self.sent), meta()["kit"], (id, "kit#ink-poems") in self.table.items), (sent, [], False))
+        self.assertEqual([e["text"] for e in self.ask(f"/projects/{id}")["events"] if e["kind"] == "note"], ["关掉配音；打开3D 和渲染；去掉Ink poems"])
+        self.ask(f"/projects/{id}/message", {"text": "go on"})
+        self.assertIn("关掉配音", self.sent[-1]["data"]["text"])
+        self.assertTrue(self.sent[-1]["data"]["refresh"])
+        self.ask(f"/projects/{id}/message", {"text": "and on"})
+        self.assertEqual(self.sent[-1]["data"], {"text": "and on"})
+        self.assertFalse(self.ask(f"/projects/{id}/choose", {"off": {"skills": ["kit3d"], "tools": ["voice"]}, "kit": []})["changed"])
+        self.ask(f"/projects/{id}/choose", {"off": {}, "kit": [k["pk"]]})
+        self.assertEqual([i["name"] for i in meta()["kit"]], ["ink-poems"])
+        self.ask(f"/projects/{id}/choose", {"off": {}}, user="bob", ok=False)
+
     def test_what_the_agent_offers_is_kept_and_kept_again_as_its_new_version(self):
         id = self.ask("/projects", {"text": "a film", "mode": "free"})["id"]
         self.s3.files["work/director/x/kit-1.tgz"] = kit.packed({"SKILL.md": b"---\nname: rain\ndescription: d\n---\n# Rain\nmake it", "s/a.py": b"1"})
