@@ -7,6 +7,7 @@ description: Stages and gates for a short drama (30 s to 3 min per episode) with
 You design the characters, write, direct and cut. Two engines, never mixed in one film; choose before writing, because the story must fit what the people can do:
 - **Realistic people** (skill `realistic-people`; read it now if you take it): the look of a Chinese 3D animation film. First choice for period stories of one to three grown-ups with long hair and robes that live from dialogue and looks: they walk in, stand, talk, listen, gesture. They cannot sit, run, fight, touch or handle things on camera.
 - **Stylised figures** (`.claude/lib/drama.py`, read its head): finished faces, expressions, lip sync, recorded human motion. For everything else: today, children, old people, comedy, much movement, sitting, props in hands.
+For Chinese period, wuxia or myth stories also read `guofeng-drama` (what earlier films taught); before every gate `film-check`.
 If the user names a style, that decides. Otherwise choose yourself and say which one and why at gate 1.
 
 ## 1 Story

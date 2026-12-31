@@ -29,6 +29,7 @@ let current = null, after = 0, timer = null, generation = 0;
 const feed = createFeed({ box: $("feed"), problem: (t) => { $("status").textContent = t; }, answer: (answers) => send("answer", { answers }), choose: (sources, text) => send("answer", { sources, text }), model: savedModel,
   board: (e) => { $("board").classList.remove("hidden"); document.body.classList.add("with-board"); board.show(e); } });
 const board = createBoard({ box: $("board"), problem: (t) => { $("status").textContent = t; }, apply: (changes) => send("edit", changes) });
+const wanted = new URLSearchParams(location.search).get("skill");          // opened from the page 经验库
 let chosen = new URLSearchParams(location.search).get("models")?.split(",") || [];          // models of the library for the new film; the library page may bring some along
 
 /** A model the director has made for this film: it can go into the library. */
@@ -117,3 +118,4 @@ $("file").onchange = async () => {
   $("file").value = ""; if (paths.length) await send("message", { text: `我上传了参考文件（用 uploads 命令取回）：\n${paths.join("\n")}` });
 };
 open(location.hash.slice(1) || null);
+if (wanted && !current) fetch("/skills.json").then((r) => r.json()).then(({ skills }) => { const s = skills.find((x) => x.name === wanted); if (s && !$("idea").value) { $("idea").value = `（按经验「${s.title}」${s.name} 来做）\n`; $("idea").focus(); } }).catch(() => {});

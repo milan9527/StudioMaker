@@ -274,6 +274,12 @@ def main():
             page.locator("#btnStoryboard").click()
             expect(page.locator("#btnStoryboard")).to_be_enabled()
             assert briefs[-1]["model"] == models.ModelId.ASTRA
+            saved = json.loads((ROOT / "frontend/skills.json").read_text())["skills"]          # the page 经验库
+            page.goto(f"{page.url.split('#')[0]}#/skills")
+            expect(page.locator(".skill-card")).to_have_count(len(saved))
+            page.locator(f'.skill-card[href="#/skills/{saved[0]["name"]}"]').click()
+            expect(page.locator("#skillTitle")).to_have_text(saved[0]["title"])
+            expect(page.locator("#skillBody h3").first).to_be_visible()
             assert not errors, errors
             browser.close()
         print("PASS: empty startup with legacy automatic draft, empty refresh and Create navigation, explicit template/library opening, output panel, legacy migration, templates, automatic lifecycle, 320/390/768px layouts")

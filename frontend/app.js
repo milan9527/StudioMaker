@@ -3,6 +3,7 @@ import { templateIcon } from "/icons.js";
 import { createDramaStudio } from "/drama.js";
 import { createFigureStudio } from "/figures.js";
 import { createModelStudio } from "/models.js";
+import { createSkillLibrary } from "/skills.js";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -752,8 +753,9 @@ function openWork(job) {
 // ---------------------------------------------------------------- Routing
 const figures = createFigureStudio({ api, esc, toast, voices: () => S.voices });
 const models = createModelStudio({ esc, toast, token: accessToken });
+const skills = createSkillLibrary({ esc });
 const drama = createDramaStudio({ api, esc, toast, voices: () => S.voices, figures });
-const VIEWS = { create: ["创作", "工作空间 / 新建视频"], templates: ["模板", "探索灵感"], library: ["作品", "你的创作收藏"], drama: ["短剧", "短剧工作台"], figures: ["模型库", "建一次，到处用"], models: ["模型库", "建一次，到处用"] };
+const VIEWS = { create: ["创作", "工作空间 / 新建视频"], templates: ["模板", "探索灵感"], library: ["作品", "你的创作收藏"], drama: ["短剧", "短剧工作台"], figures: ["模型库", "建一次，到处用"], models: ["模型库", "建一次，到处用"], skills: ["经验库", "做过的，都记下来"] };
 let currentView = null;
 function route({ keepEditor = false } = {}) {
   const view = (location.hash.match(/^#\/(\w+)/) || [])[1] || "create";
@@ -768,6 +770,7 @@ function route({ keepEditor = false } = {}) {
   if (name === "drama") drama.open((location.hash.match(/^#\/drama\/([\w-]+)/) || [])[1]); else drama.close();
   if (name === "figures") figures.open((location.hash.match(/^#\/figures\/([\w-]+)/) || [])[1]); else figures.close();
   if (name === "models") models.open((location.hash.match(/^#\/models\/([\w-]+)/) || [])[1]); else models.close();
+  if (name === "skills") skills.open((location.hash.match(/^#\/skills\/([\w-]+)/) || [])[1]);
   document.querySelectorAll("[data-tab-view]").forEach((a) => a.setAttribute("aria-selected", String(a.dataset.tabView === name)));
   if (name === "create") figures.show("create", castChanged);
   if (name === "library") renderLibrary();
@@ -780,7 +783,7 @@ function castChanged() {
   $("lookField").classList.toggle("cast", figures.picked("create").length > 0);
 }
 function bindEvents() {
-  figures.bind(); figures.attach("create", castChanged); models.bind();
+  figures.bind(); figures.attach("create", castChanged); models.bind(); skills.bind();
   drama.bind();
   $("btnLogin").onclick = login;
   $("btnLogout").onclick = logout;
