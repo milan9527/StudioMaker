@@ -5,7 +5,7 @@ metadata: {title: 国风 3D 短剧流程, group: 流程, from: 借光、烛龙, 
 ---
 # 国风 3D 短剧流程
 
-技术骨架用 `short-drama`（关卡、分镜、交付）；这一篇讲怎样做到电影质感。人物细节看 `fine-people`，动作看 `living-motion`，建筑看 `carved-architecture`，神兽看 `mythic-creatures`，每一步的检查看 `film-check`。
+技术骨架用 `short-drama`（关卡、分镜、交付）；这一篇讲怎样做到电影质感。人物细节看 `fine-people`，要像真人先看 `lifelike-people`，动作看 `living-motion`，建筑看 `carved-architecture`，神兽看 `mythic-creatures`，每一步的检查看 `film-check`。
 
 ## 1 故事
 - 一个动作讲完一件事：灭灯、点灯；提灯上山叫醒一条龙。人物最多两个，地点一到两处。

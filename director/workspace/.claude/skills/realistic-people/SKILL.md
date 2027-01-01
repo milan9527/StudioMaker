@@ -48,3 +48,5 @@ One take of at most 15 s with several cameras; cut long dialogues into several s
 Learned in earlier films: near shots tight (hair knot may touch the upper edge, eyes in the upper third); `guhuaijin` opens his mouth little when he speaks softly: check his mouth on the first words; subtitles start where the voice is heard, recordings may begin with half a second of silence; about 8 s per frame with trees and snow in the set, so 6-8 machines for a minute of film.
 
 Look closely before the full render, at 100 %: lips closed when silent and open on the vowels, both eyes in the same direction and at the partner, no lashes through lids, fingers, feet on the ground, hair off the face, people as bright as the set around them.
+
+A lead whose face fills the picture and must pass for a filmed actor: read the skill `lifelike-people` (form and skin from a rebuilt portrait, posture, hands, gaze, hair; functions in `.claude/lib/lifelike.py`).
