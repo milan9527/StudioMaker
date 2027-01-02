@@ -9,8 +9,9 @@ GAP=float(sys.argv[1]) if len(sys.argv)>1 else 0.
 def frame(al,pl,right):          # axes of a hand from the way of the fingers and of the palm
     x=RG.un(np.asarray(al,float)); p=np.asarray(pl,float); p=RG.un(p-x*(p*x).sum(-1,keepdims=True)); z=np.cross(x,p); return np.stack([x,p,z],-1) if not right else np.stack([-x,-p,-z],-1)*1.
 Rl0,Rr0=R0[K["l_wrist"]],R0[K["r_wrist"]]; chk=lambda R_,r:np.round(np.linalg.det(R_),2)
-# the joined hands as one thing: middle of the right fist at c, turned by the pitch of the arms
-c=np.stack([0*t,-.365-.285*bow,1.262-.022*bow],1); tilt=fwd(.35*ANG*bow); loc=dict(l_p=np.array([.083,-.052-GAP,.010]),r_p=np.array([-.092,.014,-.004])); Lc=frame((-1,-.10,.06),(.10,1,-.02),False); Rc=frame((1,-.16,.04),(.10,1,.0),True)
+# the joined hands as one thing, after photographs of the rite: open hands, fingers together; the left palm lies on the back of the right hand, crossed; palms to himself, thumbs up
+CJ=json.load(open("clasp.json")) if os.path.exists("clasp.json") else {}; TK=CJ.get("TK",.044)+.0015; c=np.stack([0*t,-.475-.235*bow,1.372-.055*bow],1); tilt=fwd(.30*ANG*bow); dl=RG.un(np.array([-.93,-.16,.33])); dr_=RG.un(np.array([.93,-.16,.33])); pal=.079
+loc=dict(l_p=-dl*pal+np.array([0,-TK,0]),r_p=-dr_*pal+np.array([0,0,0])); Lc=frame(dl,(.05,1,.0),False); Rc=frame(dr_,(-.05,1,.0),True)
 if np.linalg.det(Rc)*np.linalg.det(Rr0)<0: Rc[:,2]*=-1
 if np.linalg.det(Lc)*np.linalg.det(Rl0)<0: Lc[:,2]*=-1
 pl=c+np.einsum("nij,j->ni",tilt,loc["l_p"]); pr=c+np.einsum("nij,j->ni",tilt,loc["r_p"]); OL,OR_=tilt@Lc,tilt@Rc
@@ -19,9 +20,9 @@ ptp=np.array([-.235,-.56,1.395]); Rp=frame((-.10,-1,.05),(.30,.0,-1),True); Rp[:
 # trunk: the hips turn and go back, the back stays straight, the head stays in the line of the back
 a=bow*ANG; br=.006*np.sin(t/24*2*np.pi/4.2); root=fwd(.60*a)@R0[K["root"]]; sp3=fwd(a+br)@R0[K["c_spine3"]]; yawp=RG.rz(-.16*point); sp3=yawp@sp3; head=RG.rz(-.10*point)@fwd(a*1.10+.03*point)@R0[K["c_head"]]; hb=(P0[K["l_upleg"]]+P0[K["r_upleg"]])/2; hips=hb+np.stack([0*t,.095*bow,-.012*bow],1)
 # elbows: round and a little lower than the hands
-el=np.stack([.325*np.ones(N),-.115-.165*bow,1.150-.005*bow],1); er=el*[-1,1,1]; wel=clasp*(1-point)
-WR=dict(index1_rz=.62,index2_rz=.70,index3_rz=.32,middle1_rz=.66,middle2_rz=.72,middle3_rz=.32,ring1_rz=.70,ring2_rz=.72,ring3_rz=.32,pinky1_rz=.74,pinky2_rz=.70,pinky3_rz=.32,index1_ry=-.03,ring1_ry=.05,pinky1_ry=.10,thumb0_rz=.20,thumb0_ry=-.05,thumb1_rz=.10,thumb2_rz=.25,thumb3_rz=.30)
-FS=dict(HAND["fist"]); base=BIND.numpy(); x0=np.tile(base,(N,1))
+el=np.stack([.350*np.ones(N),-.235-.170*bow,1.235-.020*bow],1); er=el*[-1,1,1]; wel=clasp*(1-point)
+OP=dict(index1_rz=.10,index2_rz=.13,index3_rz=.07,middle1_rz=.12,middle2_rz=.14,middle3_rz=.07,ring1_rz=.13,ring2_rz=.14,ring3_rz=.07,pinky1_rz=.14,pinky2_rz=.13,pinky3_rz=.06,index1_ry=-.135,ring1_ry=.13,pinky1_ry=.255,**json.loads(os.environ.get("TH",'{"thumb0_rz":-0.18,"thumb0_ry":-0.34,"thumb1_rz":-0.2,"thumb2_rz":0.05,"thumb3_rz":0.05}'))); WR=dict(OP,**{k:v for k,v in CJ.items() if k!='TK'}); FS=dict(OP,**{f+j:v for f in('index','middle','ring','pinky') for j,v in(('1_rz',.20),('2_rz',.20),('3_rz',.10))})
+base=BIND.numpy(); x0=np.tile(base,(N,1))
 for n_,v in WR.items(): i=PN.index("l_"+n_); x0[:,i]=base[i]+(v-base[i])*E(16,38)*(1-E(122,146))
 for n_,v in FS.items(): i=PN.index("r_"+n_); x0[:,i]=base[i]+(v-base[i])*E(14,32)*(1-E(126,150))+(HAND["point"].get(n_,0)-base[i])*E(162,182)
 x0=T_(x0); fr=torch.tensor([i for i in FREE if not any(q in PN[i] for q in("thumb","index","middle","ring","pinky"))]); idx=(torch.arange(N)[:,None].expand(-1,len(fr)),fr[None].expand(N,-1)); x=x0[:,fr].clone().requires_grad_(True); op=torch.optim.Adam([x],lr=.03); reg=T_([(.015 if any(q in PN[i] for q in("uparm","elbow","lowarm","knee","upleg","wrist")) else 0. if "root" in PN[i] else .10 if "clavicle" in PN[i] else .03) for i in fr]); TT={k:T_(v) for k,v in dict(lp=lp,rp=rp,OL=OL,OR=OR_,root=root,sp3=sp3,head=head,hips=hips,el=el,er=er,wel=wel,cl=clasp).items()}; feet={b:T_(P0[K[b]]) for b in("l_foot","r_foot","l_ball","r_ball")}
@@ -34,7 +35,7 @@ mid=T_(4*clasp*(1-clasp)+4*point*(1-point))          # on the way the hands may 
 for k in range(IT):
     if k==int(IT*.7): op.param_groups[0]["lr"]=.008
     th=x0.index_put(idx,x); Rw,P=fk(th); at=lambda n,q,w:(((P[:,K[n]]-q)**2).sum(1)*w).mean(); ax=lambda n,q,w:(((Rw[:,K[n]]-q)**2).sum((1,2))*w).mean(); one=1.+9*TT["cl"]
-    L=sum(at(n,q,3000.) for n,q in feet.items())+at("l_wrist",TT["lp"],900.*one)+at("r_wrist",TT["rp"],900.*one)+ax("l_wrist",TT["OL"],2.*one*(1-.85*mid))+ax("r_wrist",TT["OR"],2.*one*(1-.85*mid))+ax("root",TT["root"],50.)+ax("c_spine3",TT["sp3"],90.)+ax("c_head",TT["head"],40.)+(((P[:,K["l_upleg"]]+P[:,K["r_upleg"]])/2-TT["hips"])**2).sum(1).mean()*900+12000*shoulders(Rw,P)+at("l_lowarm",TT["el"],70.*TT["wel"])+at("r_lowarm",TT["er"],70.*TT["wel"])+(reg*(x-BIND[fr])**2).sum(1).mean()+20*(torch.relu(LO-th)**2+torch.relu(th-HI)**2).sum(1).mean()+((x[2:]-2*x[1:-1]+x[:-2])**2).sum(1).mean()*40
+    L=sum(at(n,q,3000.) for n,q in feet.items())+at("l_wrist",TT["lp"],900.*one)+at("r_wrist",TT["rp"],900.*one)+ax("l_wrist",TT["OL"],2.*one*(1-.85*mid))+ax("r_wrist",TT["OR"],2.*one*(1-.85*mid))+ax("root",TT["root"],50.)+ax("c_spine3",TT["sp3"],220.)+ax("c_head",TT["head"],40.)+(((P[:,K["l_upleg"]]+P[:,K["r_upleg"]])/2-TT["hips"])**2).sum(1).mean()*900+12000*shoulders(Rw,P)+at("l_lowarm",TT["el"],70.*TT["wel"])+at("r_lowarm",TT["er"],70.*TT["wel"])+(reg*(x-BIND[fr])**2).sum(1).mean()+20*(torch.relu(LO-th)**2+torch.relu(th-HI)**2).sum(1).mean()+((x[2:]-2*x[1:-1]+x[:-2])**2).sum(1).mean()*40
     op.zero_grad(); L.backward(); op.step()
 e=lambda n,q:round(float((P[:,K[n]]-q).norm(dim=1).max()*1000),1); print("loss",round(L.item(),3),"mm at most: wrists",e("l_wrist",TT["lp"]),e("r_wrist",TT["rp"]),"feet",[e(n,q) for n,q in feet.items()]); np.savez("two.npz",th=th.detach().numpy())
 G,_,Pn=mats(th.detach()); up=lambda n:np.degrees(np.arctan2(-G[:,K[n]][:,1,2],G[:,K[n]][:,2,2])).round(); i=[0,40,60,80,100,124,152,190]; print("frame",i); [print(" ",n,"forward",up(n)[i]) for n in("root","c_spine3","c_head")]

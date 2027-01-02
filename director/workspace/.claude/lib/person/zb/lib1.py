@@ -88,7 +88,7 @@ for o in list(bpy.data.objects):
         else: hang(o,k)
     elif k=="trousers": to(o,"战袍"); o.name="裤"; hang(o,"trousers")
 import swordmat; Z_=np.load("act_two.npz"); SO,SL,SLV,SLP=swordmat.build(fz); MS=Matrix(np.load("sword0.npy").tolist())
-bpy.context.view_layer.objects.active=rig; rig.hide_set(False); rig.select_set(True); bpy.ops.object.mode_set(mode="EDIT"); eb=ar.edit_bones.new("sword"); eb.head=MS@Vector((.365,0,0)); eb.tail=MS@Vector((.90,0,0)); eb.align_roll(MS.to_3x3()@Vector((0,0,1))); eb.parent=ar.edit_bones["root"]; bpy.ops.object.mode_set(mode="OBJECT"); rig.pose.bones["sword"].rotation_mode="XYZ"
+bpy.context.view_layer.objects.active=rig; rig.hide_set(False); rig.select_set(True); bpy.ops.object.mode_set(mode="EDIT"); eb=ar.edit_bones.new("sword"); eb.head=MS@Vector((.279,0,0)); eb.tail=MS@Vector((.90,0,0)); eb.align_roll(MS.to_3x3()@Vector((0,0,1))); eb.parent=ar.edit_bones["root"]; bpy.ops.object.mode_set(mode="OBJECT"); rig.pose.bones["sword"].rotation_mode="XYZ"
 def solid(o,b): g_=o.vertex_groups.new(name=b); g_.add(list(range(len(o.data.vertices))),1.,"REPLACE"); m_=o.modifiers.new("骨骼","ARMATURE"); m_.object=rig; o.parent=root
 for o in SO: o.matrix_world=MS; solid(o,"sword"); to(o,"佩剑")
 solid(SL,"root"); to(SL,"佩剑"); BNS=BN+["sword"]

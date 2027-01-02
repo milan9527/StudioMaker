@@ -20,14 +20,14 @@ n=700; s=np.linspace(.012,.172,n); w=.0122+.0018*np.sin(np.pi*np.clip((s-.012)/.
 S,A,B=bev(.172,.190,.0300,.0118,.0030); loft("bronze",S,A,B,3.4); q=np.linspace(0,1,8); loft("bronze",.190+.0075*q,.030*(1-q)**.8+.0015,.0112*(1-.35*q),2.6)
 # mouth of the scabbard, lacquered scabbard (wood in two halves), bronze mouth band
 S,A,B=bev(.191,.203,.0262,.0118,.0015); loft("bronze",S,A,B,3.); s=np.linspace(.202,.992,160); f=(s-.202)/.79; loft("lacquer",s,.0248-.0042*f,.0108-.0022*f,2.7)
-for c in(.300,.560,.760): S,A,B=bev(c-.0045,c+.0045,.0258-.0042*(c-.202)/.79,.0118-.0022*(c-.202)/.79,.0012); loft("bronze",S,A,B,2.7)
+for c in(.375,.600,.800): S,A,B=bev(c-.0045,c+.0045,.0258-.0042*(c-.202)/.79,.0118-.0022*(c-.202)/.79,.0012); loft("bronze",S,A,B,2.7)
 # chape of jade: widens a little to the end
 q=np.linspace(0,1,24); w=.0208+.0052*q**1.6; r=np.minimum(1,np.sqrt(np.clip(1-((q-.90)/.10).clip(0)**2,0,1))+.15*(q>.9)); loft("jade",.985+.062*q,w*np.where(q>.9,.94+.06*r,1),(.0098+.0012*q)*np.where(q>.9,.80+.20*r,1),3.)
 # slide of jade on the outer face, 9 cm long: plate, two feet, the belt goes between; ends curl
 def plank(name,P,hw,th,pw=3.2):          # a bent bar: middle line P (s,v), half width along u, thickness
     P=np.asarray(P,float); d=np.gradient(P,axis=0); d/=np.linalg.norm(d,axis=1,keepdims=True); nrm=np.stack([-d[:,1],d[:,0]],1); t=np.linspace(0,2*np.pi,28,endpoint=False); cs,sn=np.cos(t),np.sin(t); u=hw*np.sign(cs)*np.abs(cs)**(2/pw); v=th/2*np.sign(sn)*np.abs(sn)**(2/pw); V=np.stack([np.stack([P[i,0]+nrm[i,0]*v,u,P[i,1]+nrm[i,1]*v],1) for i in range(len(P))]); g=np.arange(len(P)*28).reshape(-1,28); F=np.stack([g[:-1],g[1:],np.roll(g[1:],-1,1),np.roll(g[:-1],-1,1)],-1).reshape(-1,4); V=V.reshape(-1,3); k=len(V); V=np.r_[V,[V[:28].mean(0)],[V[-28:].mean(0)]]; add(name,V,np.r_[F[:,[0,1,2]],F[:,[0,2,3]],np.stack([np.roll(g[0],-1),g[0],np.full(28,k)],1),np.stack([g[-1],np.roll(g[-1],-1),np.full(28,k+1)],1)])
-s0,s1=.318,.412; x=np.linspace(0,1,60); top=.0245; e=np.where(x<.10,1-np.cos((.10-x)/.10*np.pi/2),0)+np.where(x>.90,1-np.cos((x-.90)/.10*np.pi/2),0); plank("jade",np.stack([s0+(s1-s0)*x,top-.0052*e],1),.0118,.0050)
-for c in(.345,.386): plank("jade",np.stack([np.full(6,c),np.linspace(.0095,top,6)],1),.0108,.0060,4.)
+s0,s1=.232,.326; x=np.linspace(0,1,60); top=.0245; e=np.where(x<.10,1-np.cos((.10-x)/.10*np.pi/2),0)+np.where(x>.90,1-np.cos((x-.90)/.10*np.pi/2),0); plank("jade",np.stack([s0+(s1-s0)*x,top-.0052*e],1),.0118,.0050)
+for c in(.2585,.2995): plank("jade",np.stack([np.full(6,c),np.linspace(.0095,top,6)],1),.0108,.0060,4.)
 # grains in rows on the slide, as on Han jades
 for i in range(11):
     for j in(-1,0,1): a=np.linspace(0,np.pi/2,5); loft("jade",[0],[0],[0]) if 0 else None; c=(s0+.012+(s1-s0-.024)*i/10,j*.0062); r=.0021; V=[[c[0]+r*np.cos(h)*np.cos(k),c[1]+r*np.cos(h)*np.sin(k),top+.0023+.0011*np.sin(h)] for h in a for k in np.linspace(0,2*np.pi,12,endpoint=False)]; g=np.arange(60).reshape(5,12); add("jade",np.array(V),np.concatenate([np.stack([g[:-1],np.roll(g[:-1],-1,1),np.roll(g[1:],-1,1)],-1).reshape(-1,3),np.stack([g[:-1],np.roll(g[1:],-1,1),g[1:]],-1).reshape(-1,3)]))
