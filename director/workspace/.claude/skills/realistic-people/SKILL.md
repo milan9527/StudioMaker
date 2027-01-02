@@ -6,6 +6,8 @@ description: Near-realistic people (the look of a Chinese 3D animation film) wit
 
 The other engine (`drama.py`) makes stylised figures. This one makes people with real proportions, skin, hair strands, lip movements from the recorded voice, moods, glances and hands. Commands: head of `.claude/lib/real.py`; everything runs on GPU machines: `gpu run A 'bash $TOOLS/real.sh COMMAND ...'`.
 
+**Movement:** every realistic person can get a real human skeleton and recorded human motion (walks, turns, sitting, bows): skill `human-motion`. Use it for walking and for every gesture this engine lacks, and measure it there (sway, raised shoulders) before you show it.
+
 ## What it can and cannot do
 Good at: 1-2 people who walk in, stand, talk, listen, look away, look down, nod, smile, tilt the head, lay a hand on the heart, offer something, fold hands. Near faces. Period stories.
 Not possible: sitting, lying, running, fighting, touching each other, handling objects on camera, short hair or fair hair, modern tight clothes, children, animals. Write the story so that it needs none of this: things happen in looks, words, pauses and in cutaways of objects and places (kit3d, `sculpture`).

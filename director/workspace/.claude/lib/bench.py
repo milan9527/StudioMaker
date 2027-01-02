@@ -109,7 +109,8 @@ def _collect():
         o = i.object
         if o.type not in ("MESH", "CURVE", "SURFACE", "FONT") or not i.show_self or o.original.hide_render: continue
         carrier = i.parent.original if i.is_instance and i.parent else o.original
-        key = (o.data.name + "|" + "|".join(s.material.name if s.material else "" for s in o.material_slots), parts.get(carrier.name, "模型"))
+        own = o.original.data.name + ("|" + o.original.name if o.original.modifiers else "")          # the worked-out mesh of an object with modifiers has no name of its own: left and right would be taken for one
+        key = (own + "|" + "|".join(s.material.name if s.material else "" for s in o.material_slots), parts.get(carrier.name, "模型"))
         groups.setdefault(key, []).append(np.array(i.matrix_world, np.float64))
         if key[0] not in meshes:
             m = bpy.data.meshes.new_from_object(o, preserve_all_data_layers=False, depsgraph=dg)

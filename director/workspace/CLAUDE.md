@@ -1,2 +1,3 @@
 Project folder of one film. PLAN.md: plan and state (read it first when it exists). ref/: references with sources.json. glb/: sculptures. scenes/: .blend and their scripts. models/: packed models, own ones and from the library. film/: shots.py and edit.py. real/: realistic people and their scenes. pv/: previews. dr/: small moving drafts. stages/: sets for the page's 3D view. fr/: frames. snd/: voice. out/: results.
+Realistic people: build them after skill measured-people, move them after skill human-motion (real human skeleton + motion capture, .claude/lib/human); never by hand.
 Libraries: .claude/lib (kit3d.py, shoot3d.py, bench.py, cut.py, drama.py, real.py; the package studiomaker is importable). Commands: gpu, say, uploads, library.

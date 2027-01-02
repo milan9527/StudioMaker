@@ -1,0 +1,4 @@
+"""gaps.py : free space between neighbouring fingers, mm (minus = they run into each other), along the finger"""
+import numpy as np; from scipy.spatial import cKDTree; Z=np.load("../zb/d/hands.npz"); R=np.load("../real/linc/rel.npz"); V=Z["L_v"].astype(float)*1000; F=Z["f"]; e=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]); N=np.stack([np.bincount(F.ravel(),np.repeat(e[:,c],3),len(V)) for c in range(3)],1); N/=np.linalg.norm(N,axis=1,keepdims=True)+1e-12; N*=np.sign((N*(V-V.mean(0))).sum()); ff,top,tt=R["ff"],R["top"],R["tt"]; ok=(top>.9)&(tt>.55)
+for a,b in((1,2),(2,3),(3,4)):
+    A=np.flatnonzero(ok&(ff==a))[::3]; B=np.flatnonzero(ok&(ff==b)); d,i=cKDTree(V[B]).query(V[A]); s=((V[A]-V[B[i]])*N[B[i]]).sum(1); s=np.where(s<-.05,s,d); print(("index","middle","ring","little")[a-1],"-",("index","middle","ring","little")[b-1],[f"{t:.1f}:{s[(tt[A]>=t)&(tt[A]<t+.3)].min():.1f}" for t in np.arange(.6,2.9,.3)])

@@ -1,0 +1,10 @@
+"""wing.py : the fold round the wings of the nose: the narrow ridge beside it rounded off, the fold itself a little deeper -> D in d/bald_2_dense.npz, d/wing.npy (how deep in the fold, for the colour)"""
+import numpy as np; from scipy.sparse import coo_matrix
+S_=lambda x:np.clip(x,0,1)**2*(3-2*np.clip(x,0,1)); z=dict(np.load("d/bald_2_dense_v3.npz")); ML=np.load("d/bald_2_head.npz")["ML"].astype(float); X=z["X"].astype(float); q=z["q"].reshape(-1,4); n=len(X); N=z["N"].astype(float) if "N" in z else None
+e=np.cross(X[q[:,2]]-X[q[:,0]],X[q[:,3]]-X[q[:,1]]); N=np.stack([np.bincount(q.ravel(),np.repeat(e[:,c],4),n) for c in range(3)],1); N=float(z["sg"])*N/(np.linalg.norm(N,axis=1,keepdims=True)+1e-12)
+nt=ML[1]; R=(np.abs(X[:,0])<36)&(np.abs(X[:,2]-nt[2])<30)&(X[:,1]<-55)&(z["deep"]<.15); i=np.flatnonzero(R); mp=np.full(n,-1); mp[i]=np.arange(len(i)); Q=mp[q]; Q=Q[(Q>=0).all(1)]; E=np.unique(np.sort(np.concatenate([Q[:,[0,1]],Q[:,[1,2]],Q[:,[2,3]],Q[:,[3,0]]]),1),axis=0); m=len(i); A=coo_matrix((np.ones(2*len(E)),(np.r_[E[:,0],E[:,1]],np.r_[E[:,1],E[:,0]])),(m,m)).tocsr(); dg=np.maximum(np.asarray(A.sum(1)).ravel(),1)[:,None]; P=X[i]; l=np.median(np.linalg.norm(P[E[:,0]]-P[E[:,1]],axis=1)); print("points",m,"edge mm",l.round(3))
+def sm(a,mm):
+    for _ in range(int((mm/l)**2*2)): a=.5*a+.5*(A@a)/dg
+    return a
+h=lambda a,b:((sm(P,a)-sm(P,b))*N[i]).sum(1)          # + stands out, - lies in
+ax=np.abs(P[:,0]); al=[ML[129],ML[358]]; w=S_(1.6-np.hypot((ax-np.mean([abs(a[0]) for a in al])-.5)/6.5,(P[:,2]-np.mean([a[2] for a in al])-0)/10.)); d=h(.25,1.7); print("wing marks",np.round(al,1),"detail mm",np.percentile(d[w>.5],[1,10,50,90,99]).round(3)); ridge=np.clip(d-.03,0,None); fold=np.clip(-d-.02,0,None); dl=sm(((-ridge*1.0-np.minimum(fold,.35)*.9)*w)[:,None],.3)[:,0]; D=z["D"].astype(float); D[i]+=dl; z["D"]=D.astype(z["D"].dtype); z["X"]=X.astype(np.float32); z["X"][i]=(P+N[i]*dl[:,None]).astype(np.float32); np.savez("d/bald_2_dense.npz",**z); f=np.zeros(n,np.float32); f[i]=sm((S_(fold/.16)*w)[:,None],.3)[:,0]; np.save("d/wing.npy",f); print("moved mm",dl.min().round(3),dl.max().round(3),"fold points",(f>.3).sum())

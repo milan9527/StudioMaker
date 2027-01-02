@@ -1,0 +1,11 @@
+"""al.py : the sculptures torso / full laid on the man by face (place, turn) and shoulders (size) -> d/torso_al.npz"""
+import sys,numpy as np,trimesh; sys.path[:0]=["/home/ec2-user/lab","../zy2"]; from ras import raster; from PIL import Image; from lm import detect; S=np.load("d/stand.npz"); M=np.load("../zy2/d/bald_2_head.npz"); HM=S["HM"]; ML=(M["ML"]/1000)@HM[:3,:3].T+HM[:3,3]
+def load(n):
+    m=trimesh.load(f"glb/{n}.glb",process=False,force="mesh"); v=np.asarray(m.vertices,float); v=np.stack([-v[:,0],v[:,2],v[:,1]],1); f=np.asarray(m.faces); uv=np.asarray(m.visual.uv,float); T=np.asarray(m.visual.material.baseColorTexture.convert("RGB")); N=np.asarray(m.vertex_normals); N=np.stack([-N[:,0],N[:,2],N[:,1]],1); c=T[np.clip(((1-uv[:,1])*len(T)).astype(int),0,len(T)-1),np.clip((uv[:,0]*len(T)).astype(int),0,len(T)-1)]; return v,f,N,c
+def marks(v,f,c,top):
+    H=1400; z0=v[:,2].max(); k=H/top; P=np.c_[v[:,0]*k+H/2,(z0-v[:,2])*k+60,v[:,1]]; D,J,B=raster(P,f.astype(np.int64),H,H); m=J>=0; im=np.zeros((H,H,3),np.uint8)+70; im[m]=(c[f[J[m]]]*B[m][...,None]).sum(1).astype(np.uint8); L=detect(Image.fromarray(im)); x,y=np.clip(L[:,0].astype(int),0,H-1),np.clip(L[:,1].astype(int),0,H-1); return np.c_[(L[:,0]-H/2)/k,D[y,x],z0-(L[:,1]-60)/k]
+for n,top in((("torso",.45),) if len(sys.argv)<2 else ((sys.argv[1],float(sys.argv[2])),)):
+    v,f,N,c=load(n); L=marks(v,f,c,top); g=np.array([33,133,362,263,1,4,6,8,10,152,234,454,61,291,168,9,151]); g=g[(np.abs(L[g])<2).all(1)]; A,B=L[g],ML[g]; ma,mb=A.mean(0),B.mean(0); s=np.sqrt(((B-mb)[:,[0,2]]**2).sum()/((A-ma)[:,[0,2]]**2).sum()); print(n,"metres a unit from the face",s.round(3))
+    x=(v-ma)*s+mb; np.savez(f"d/{n}_al.npz",v=x.astype(np.float32),f=f,n=N.astype(np.float32),c=c,s=s); print("box",x.min(0).round(3),x.max(0).round(3))
+    for z in np.arange(1.0,1.62,.05):
+        k=np.abs(x[:,2]-z)<.004; q=x[k]; b=S["B"][np.abs(S["B"][:,2]-z)<.008]; b=b[np.abs(b[:,0])<.2]; m=np.abs(q[:,0])<.05; print(round(z,2),"sculpt x",q[:,0].min().round(3),q[:,0].max().round(3),"y mid",q[m][:,1].min().round(3),q[m][:,1].max().round(3),"| body y",b[np.abs(b[:,0])<.05][:,1].min().round(3),b[np.abs(b[:,0])<.05][:,1].max().round(3)) if m.any() and len(b) else None

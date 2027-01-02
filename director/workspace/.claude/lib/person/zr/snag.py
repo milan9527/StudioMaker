@@ -1,0 +1,5 @@
+# how many points of the robe lie inside the legs, per moment; and how far out of the plates
+import sys,numpy as np; from scipy.spatial import cKDTree; from wear import *
+w=Wear("rig.npz","../zb/d/"); z=np.load(f"act_{sys.argv[1]}.npz"); S=np.load(f"sim_{sys.argv[1]}.npz")["skirt"]; B=w.B; F=w.g["BF"]; dom=np.take_along_axis(w.g["i_body"],w.g["w_body"].argmax(1)[:,None],1)[:,0]; u=np.flatnonzero(np.isin(dom,[w.K[a+b] for a in("l_","r_") for b in("upleg","lowleg")])&(B[:,2]>.3)); e=np.cross(B[F[:,1]]-B[F[:,0]],B[F[:,2]]-B[F[:,0]]); N=np.stack([np.bincount(F.ravel(),np.repeat(e[:,c],3),len(B)) for c in range(3)],1); N*=np.sign((N*(B-B.mean(0))).sum()); N/=np.linalg.norm(N,axis=1,keepdims=True)+1e-12; o=[]
+for f in range(0,len(S),6): G=z["G"][f].astype(float); A=w.skin("body",B[u],G,u); q=np.einsum("nk,nkij,nj->ni",w.g["w_body"][u],G[w.g["i_body"][u]][...,:3],N[u]); d,i=cKDTree(A).query(S[f]); s=((S[f]-A[i])*q[i]).sum(1); o.append(int(((s<-.004)&(d<.06)).sum()))
+print(sys.argv[1],"points inside the legs, every 6th frame",o)

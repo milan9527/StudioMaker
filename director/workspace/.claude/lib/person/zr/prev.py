@@ -1,0 +1,10 @@
+"""prev.py poses.npz OUT.jpg names.. : quick clay pictures of the dressed man, front-left and side"""
+from move import *; sys.path.insert(0,"/home/ec2-user/lab"); from ras import raster; from PIL import Image
+Z3="/home/ec2-user/lab/zb/d/"; a=np.load(Z3+"arm.npz"); c=np.load(Z3+"cloth.npz"); b=np.load(Z3+"boots.npz"); h=np.load(Z3+"hands.npz"); tri=lambda F:F if F.shape[1]==3 else np.r_[F[:,:3],F[:,[0,2,3]]]
+OB=[("iron",a["iron_v"],a["iron_f"],(.45,.47,.5)),("cord",a["cord_v"],a["cord_f"],(.5,.1,.1)),("leather",a["leather_v"],a["leather_f"],(.3,.18,.1)),("bodice",c["b_v"],c["b_f"],(.45,.08,.08)),("skirt",c["s_v"],c["s_f"],(.45,.08,.08))]+[(k,c[k+"_v"],c[k+"_f"],(.8,.8,.75) if k[0]=="w" else (.4,.07,.07)) for k in("collarL","collarR","whiteL","whiteR")]+[("boot"+S,b[S+"_v"],b[S+"_t"],(.15,.13,.12)) for S in "LR"]+[("trousers",b["T_v"],b["T_f"],(.1,.1,.1))]+[("hand"+S,h[S+"_v"],h["f"][h[S+"_k"][h["f"]].all(1)],(.75,.55,.45)) for S in "LR"]+[("body",g_["BV"],g_["BF"][(g_["BV"][g_["BF"]][:,:,2]>1.55).all(1)],(.75,.55,.45))]
+def pic(G,an,W=330,H=440,ce=(0,0,.95),hi=2.05):
+    k=H/hi; an=np.radians(an); r=np.array([math.cos(an),math.sin(an),0]); f=np.array([-math.sin(an),math.cos(an),0]); Vs,Fs,Cs,n=[],[],[],0
+    for nm,V,F,col in OB: V=skin(nm,V.astype(float),G); F=tri(F); Vs.append(V); Fs.append(F+n); Cs.append(np.tile(col,(len(V),1))); n+=len(V)
+    V,F,C_=map(np.concatenate,(Vs,Fs,Cs)); q=V-np.array(ce); D,T,B=raster(np.c_[q@r*k+W/2,H/2-q[:,2]*k,q@f],F.astype(np.int64),W,H); m=T>=0; t=F[T[m]]; N=np.cross(V[t[:,1]]-V[t[:,0]],V[t[:,2]]-V[t[:,0]]); N/=np.linalg.norm(N,axis=1,keepdims=True)+1e-12; l=np.abs(N@(-f*.7+np.array([0,0,.5])+r*.4)); im=np.full((H,W,3),.25); im[m]=C_[t[:,0]]*(.35+.8*l)[:,None]; return (np.clip(im,0,1)**.6*255).astype(np.uint8)
+if __name__=="__main__":
+    z=np.load(sys.argv[1]); ns=sys.argv[3:] or z.files; G,_,_=mats(T_(np.stack([z[n] for n in ns]))); Image.fromarray(np.concatenate([np.concatenate([pic(G[i],a_) for i in range(len(ns))],1) for a_ in(-28,75)],0)).save(sys.argv[2],quality=88)
